@@ -4,7 +4,7 @@ applyTo: '**'
 # Laravel → React + Inertia SPA Migration Instructions
 
 ## Goal
-Convert the existing native Laravel Blade-based application into an SPA using **React + Inertia.js**, keeping backend logic intact and migrating the frontend gradually and safely.
+Convert the Blade-based Laravel app located in SPA-unilink/original-unilink/ into a **React + Inertia.js** SPA inside SPA-unilink/, migrating the frontend and backend gradually to maintain stability throughout the transition.
 
 ---
 
@@ -40,35 +40,33 @@ Convert the existing native Laravel Blade-based application into an SPA using **
 ---
 
 ## Add-ons / Special Rules
-1. If something in the original Laravel app is poorly structured, unnecessarily complicated, or inefficient, **improve it properly in `SPA-unilink`** while keeping behavior consistent.  
-2. **Do not convert** anything inside:
-    - `resources/views/auth/`
-    - Default Laravel auth templates  
-3. Ensure all existing routes still work via:
+1. If something in the original Laravel app is poorly structured, unnecessarily complicated, or inefficient, **improve it properly in `SPA-unilink`** while keeping behavior consistent.   
+2. Ensure all existing routes still work via:
     ```php
     return Inertia::render(...)
     ```  
-4. Maintain full compatibility with existing:
+3. Migrate all backend code to `SPA-unilink`:
     - Policies  
     - Middleware  
     - Form requests  
     - Validation rules  
     - Permissions  
     - Backend logic  
-5. Always ensure:
+4. Always ensure:
     - No page refreshes on navigation  
     - All links use `<Link>` from Inertia  
     - All forms use Inertia form helpers (`useForm`)  
-6. Every migrated page must:
+5. Every migrated page must:
     - Look visually consistent with the original  
     - Behave the same or better  
     - Avoid UX regressions  
-7. Keep file organization consistent:
+6. Keep file organization consistent:
     - Pages → `resources/js/Pages`  
     - Components → `resources/js/Components`  
     - Layouts → `resources/js/Layouts`  
     - Shared logic → `resources/js/hooks` or `resources/js/utils`
-
+7. Migrate assets (images, icons, styles) as needed, keeping paths updated.
+8. Use my existing color scheme and design system from the original app.
 ---
 
 ## Additional Instructions (Optional but Recommended)
@@ -90,6 +88,5 @@ Convert the existing native Laravel Blade-based application into an SPA using **
     - Authorization gates work  
     - Data stays consistent
 
-### Security
-- Keep CSRF intact via Laravel’s session-based auth.  
+### Security 
 - Avoid exposing sensitive data to the frontend through Inertia props.
