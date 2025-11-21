@@ -1,0 +1,402 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Attachment;
+use App\Models\Group;
+use App\Models\Organization;
+use App\Models\Post;
+use App\Models\PostMethod;
+use App\Models\Share;
+use App\Models\Tag;
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class DashboardController extends Controller
+{
+    public function __invoke(Request $request): Response
+    {
+        $filters = $this->resolveFilters($request);
+
+        return Inertia::render('dashboard', [
+            'filters' => $filters,
+            'stats' => $this->gatherStats(),
+            'feed' => $this->buildFeed($filters, $request->user()),
+            'announcements' => [],
+            'postComposer' => $this->postComposerOptions($request->user()),
+        ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function resolveFilters(Request $request): array
+    {
+        $type = $request->get('type', 'all');
+        $allowedTypes = ['all', 'posts', 'shares'];
+        $orgFilter = $request->string('organization_filter')->trim()->toString();
+
+        return [
+            'connected' => $request->boolean('connected'),
+            'type' => in_array($type, $allowedTypes, true) ? $type : 'all',
+            'organization' => $orgFilter ?: null,
+            'with_images' => $request->boolean('with_images'),
+            'pinned' => $request->boolean('pinned'),
+            'page' => max(1, (int) $request->get('page', 1)),
+        ];
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    protected function gatherStats(): array
+    {
+        return [
+            'totalPosts' => Post::count(),
+            'totalShares' => Share::count(),
+            'totalOrganizations' => Organization::count(),
+            'totalGroups' => Group::count(),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     * @return array<int, array<string, mixed>>
+     */
+    protected function buildFeed(array $filters, ?User $user): array
+    {
+        $items = collect();
+
+        if ($filters['type'] === 'all' || $filters['type'] === 'posts') {
+            $posts = $this->applyPostFilters($filters, $user)
+                ->forPage($filters['page'], 10)
+                ->get()
+                ->map(fn (Post $post) => $this->presentPost($post));
+
+            $items = $items->merge($posts);
+        }
+
+        if ($filters['type'] === 'all' || $filters['type'] === 'shares') {
+            $shares = $this->applyShareFilters($filters, $user)
+                ->forPage($filters['page'], 10)
+                ->get()
+                ->map(fn (Share $share) => $this->presentShare($share));
+
+            $items = $items->merge($shares);
+        }
+
+        return $items->sortByDesc('created_at')->values()->all();
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     */
+    protected function applyPostFilters(array $filters, ?User $user)
+    {
+        $query = Post::query()
+            ->with([
+                'user:id,name,avatar',
+                'organization:id,name,slug',
+                'group:id,name,slug',
+                'tags:id,name,color',
+                'fileAttachments:id,post_id,original_filename,file_path,file_size,mime_type,file_type',
+                'reactions' => fn ($query) => $query->where('user_id', $user?->id)->select('id', 'reactable_id', 'reactable_type', 'user_id', 'type'),
+            ])
+            ->withCount([
+                'comments as comments_count' => fn ($commentQuery) => $commentQuery->whereNull('parent_id'),
+                'shares',
+                'reactions',
+                'reactions as likes_count' => fn ($query) => $query->where('type', 'like'),
+                'reactions as loves_count' => fn ($query) => $query->where('type', 'love'),
+                'reactions as hahas_count' => fn ($query) => $query->where('type', 'haha'),
+                'reactions as wows_count' => fn ($query) => $query->where('type', 'wow'),
+                'reactions as sads_count' => fn ($query) => $query->where('type', 'sad'),
+                'reactions as angrys_count' => fn ($query) => $query->where('type', 'angry'),
+            ])
+            ->published()
+            ->visibleInFeedForUser($user)
+            ->visibleToUser($user)
+            ->latest('published_at')
+            ->latest('id');
+
+        if ($filters['organization']) {
+            $query->whereHas('organization', function ($organizationQuery) use ($filters) {
+                $organizationQuery->where('slug', $filters['organization']);
+            });
+        }
+
+        if ($filters['with_images']) {
+            $query->whereNotNull('images');
+        }
+
+        if ($filters['pinned']) {
+            $query->where('is_pinned', true);
+        }
+
+        if ($filters['connected']) {
+            if ($user) {
+                $query->whereHas('user.connections', function ($connectionQuery) use ($user) {
+                    $connectionQuery->where('user_connections.connector_id', $user->id);
+                });
+            } else {
+                $query->whereRaw('1 = 0');
+            }
+        }
+
+        return $query;
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     */
+    protected function applyShareFilters(array $filters, ?User $user)
+    {
+        $query = Share::query()
+            ->with([
+                'user:id,name,avatar',
+                'post:id,title,user_id,organization_id,group_id,published_at,content,visibility,is_pinned,images',
+                'post.user:id,name,avatar',
+                'post.organization:id,name,slug',
+                'post.group:id,name,slug',
+                'post.tags:id,name,color',
+                'post.fileAttachments:id,post_id,original_filename,file_path,file_size,mime_type,file_type',
+                'reactions' => fn ($query) => $query->where('user_id', $user?->id)->select('id', 'reactable_id', 'reactable_type', 'user_id', 'type'),
+            ])
+            ->withCount([
+                'comments as comments_count' => fn ($commentQuery) => $commentQuery->whereNull('parent_id'),
+                'reactions',
+                'reactions as likes_count' => fn ($query) => $query->where('type', 'like'),
+                'reactions as loves_count' => fn ($query) => $query->where('type', 'love'),
+                'reactions as hahas_count' => fn ($query) => $query->where('type', 'haha'),
+                'reactions as wows_count' => fn ($query) => $query->where('type', 'wow'),
+                'reactions as sads_count' => fn ($query) => $query->where('type', 'sad'),
+                'reactions as angrys_count' => fn ($query) => $query->where('type', 'angry'),
+            ])
+            ->visibleTo($user)
+            ->latest('created_at');
+
+        if ($filters['organization']) {
+            $query->whereHas('post.organization', function ($organizationQuery) use ($filters) {
+                $organizationQuery->where('slug', $filters['organization']);
+            });
+        }
+
+        if ($filters['with_images']) {
+            $query->whereHas('post', function ($postQuery) {
+                $postQuery->whereNotNull('images');
+            });
+        }
+
+        if ($filters['pinned']) {
+            $query->whereHas('post', function ($postQuery) {
+                $postQuery->where('is_pinned', true);
+            });
+        }
+
+        if ($filters['connected']) {
+            if ($user) {
+                $query->whereHas('user.connections', function ($connectionQuery) use ($user) {
+                    $connectionQuery->where('user_connections.connector_id', $user->id);
+                });
+            } else {
+                $query->whereRaw('1 = 0');
+            }
+        }
+
+        return $query;
+    }
+
+    protected function presentPost(Post $post): array
+    {
+        return [
+            'id' => $post->id,
+            'type' => 'post',
+            'created_at' => optional($post->published_at ?? $post->created_at)->toISOString(),
+            'data' => [
+                'id' => $post->id,
+                'title' => $post->title,
+                'content' => $post->content,
+                'body' => $post->content,
+                'user' => $post->user ? [
+                    'id' => $post->user->id,
+                    'name' => $post->user->name,
+                    'avatar' => $post->user->avatar ? Storage::disk('public')->url($post->user->avatar) : null,
+                ] : null,
+                'organization' => $post->organization?->only(['id', 'name', 'slug']),
+                'group' => $post->group?->only(['id', 'name', 'slug']),
+                'is_pinned' => $post->is_pinned,
+                'visibility' => $post->visibility,
+                'published_at' => optional($post->published_at)->toISOString(),
+                'images' => $this->formatImages($post->images ?? []),
+                'files' => $post->fileAttachments->map(fn ($attachment) => $this->formatAttachment($attachment))->all(),
+                'tags' => $post->tags->map(fn ($tag) => [
+                    'id' => $tag->id,
+                    'name' => $tag->name,
+                    'slug' => $tag->slug,
+                    'color' => $tag->color,
+                ])->all(),
+                'reactions_count' => $post->reactions_count ?? 0,
+                'comments_count' => $post->comments_count ?? 0,
+                'shares_count' => $post->shares_count ?? 0,
+                'current_user_reaction' => $post->reactions->first()?->type,
+                'reaction_counts' => [
+                    'like' => $post->likes_count ?? 0,
+                    'love' => $post->loves_count ?? 0,
+                    'haha' => $post->hahas_count ?? 0,
+                    'wow' => $post->wows_count ?? 0,
+                    'sad' => $post->sads_count ?? 0,
+                    'angry' => $post->angrys_count ?? 0,
+                ],
+            ],
+        ];
+    }
+
+    protected function presentShare(Share $share): array
+    {
+        return [
+            'id' => "share-{$share->id}",
+            'type' => 'share',
+            'created_at' => optional($share->created_at)->toISOString(),
+            'data' => [
+                'user' => $share->user ? [
+                    'id' => $share->user->id,
+                    'name' => $share->user->name,
+                    'avatar' => $share->user->avatar ? Storage::disk('public')->url($share->user->avatar) : null,
+                ] : null,
+                'author' => $share->user?->name,
+                'message' => $share->message,
+                'share_type' => $share->share_type,
+                'privacy_scope' => $share->privacy_scope,
+                'reactions_count' => $share->reactions_count ?? 0,
+                'comments_count' => $share->comments_count ?? 0,
+                'current_user_reaction' => $share->reactions->first()?->type,
+                'reaction_counts' => [
+                    'like' => $share->likes_count ?? 0,
+                    'love' => $share->loves_count ?? 0,
+                    'haha' => $share->hahas_count ?? 0,
+                    'wow' => $share->wows_count ?? 0,
+                    'sad' => $share->sads_count ?? 0,
+                    'angry' => $share->angrys_count ?? 0,
+                ],
+                'post' => $share->post ? [
+                    'title' => $share->post->title,
+                    'content' => $share->post->content,
+                    'user' => $share->post->user ? [
+                        'id' => $share->post->user->id,
+                        'name' => $share->post->user->name,
+                        'avatar' => $share->post->user->avatar ? Storage::disk('public')->url($share->post->user->avatar) : null,
+                    ] : null,
+                    'author' => $share->post->user?->name,
+                    'organization' => $share->post->organization?->only(['id', 'name', 'slug']),
+                    'group' => $share->post->group?->only(['id', 'name', 'slug']),
+                    'images' => $this->formatImages($share->post->images ?? []),
+                    'files' => $share->post->fileAttachments->map(fn ($attachment) => $this->formatAttachment($attachment))->all(),
+                ] : null,
+            ],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function formatAttachment(Attachment $attachment): array
+    {
+        return [
+            'id' => $attachment->id,
+            'name' => $attachment->original_filename,
+            'url' => $attachment->url,
+            'size' => $attachment->formatted_size,
+            'file_size' => $attachment->file_size,
+            'type' => $attachment->file_type,
+        ];
+    }
+
+    /**
+     * @param  array<int, string>  $images
+     * @return array<int, string>
+     */
+    protected function formatImages(array $images): array
+    {
+        return collect($images)
+            ->filter()
+            ->map(fn ($path) => Storage::disk('public')->url($path))
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function postComposerOptions(?User $user): array
+    {
+        $visibilityOptions = [
+            [
+                'value' => 'connections_only',
+                'label' => 'Connections',
+                'description' => 'Only people connected with you can see this post.',
+            ],
+            [
+                'value' => 'public',
+                'label' => 'Public',
+                'description' => 'Anyone on or off UniLink can see this post.',
+            ],
+            [
+                'value' => 'same_school_only',
+                'label' => 'Same school',
+                'description' => 'Limit visibility to students from your school.',
+            ],
+            [
+                'value' => 'same_campus_only',
+                'label' => 'Same campus',
+                'description' => 'Limit visibility to people from your campus.',
+            ],
+            [
+                'value' => 'private',
+                'label' => 'Only me',
+                'description' => 'Visible only to you.',
+            ],
+        ];
+
+        if (! $user) {
+            return [
+                'default_visibility' => 'public',
+                'visibility_options' => $visibilityOptions,
+                'organizations' => [],
+                'tags' => [],
+                'limits' => [
+                    'images' => 5,
+                    'attachments' => 10,
+                ],
+            ];
+        }
+
+        $organizations = $user->activeOrganizations()
+            ->select('organizations.id', 'organizations.name')
+            ->orderBy('organizations.name')
+            ->get()
+            ->map(fn ($organization) => $organization->only(['id', 'name']))
+            ->all();
+
+        $userMethod = PostMethod::query()->bySlug('user')->first();
+
+        $tagsQuery = Tag::query()->active()->select('id', 'name', 'slug', 'color')->orderBy('name');
+
+        if ($userMethod) {
+            $tagsQuery->where('post_method_id', $userMethod->id);
+        }
+
+        return [
+            'default_visibility' => Post::getDefaultVisibility('user'),
+            'visibility_options' => $visibilityOptions,
+            'organizations' => $organizations,
+            'tags' => $tagsQuery->get()->map(fn ($tag) => $tag->only(['id', 'name', 'slug', 'color']))->all(),
+            'limits' => [
+                'images' => 5,
+                'attachments' => 10,
+            ],
+        ];
+    }
+}

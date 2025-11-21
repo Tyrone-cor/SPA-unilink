@@ -1,0 +1,134 @@
+export type FeedItemType = 'post' | 'share';
+
+export interface FeedItem {
+    id?: number | string;
+    type: FeedItemType;
+    data: Record<string, unknown>;
+    created_at?: string;
+}
+
+export interface NormalizedFeedActor {
+    name: string;
+    avatar?: string;
+    subtitle?: string;
+}
+
+export interface NormalizedAttachment {
+    id: string;
+    type: 'image' | 'file' | 'link';
+    url: string;
+    previewUrl?: string;
+    name?: string;
+}
+
+export interface NormalizedTag {
+    id: string;
+    label: string;
+    color?: string;
+}
+
+export interface NormalizedSharePreview {
+    author?: NormalizedFeedActor;
+    body?: string;
+    attachments: NormalizedAttachment[];
+}
+
+export interface NormalizedFeedItem {
+    id: string;
+    kind: FeedItemType;
+    origin: 'user' | 'organization' | 'group';
+    primaryActor: NormalizedFeedActor;
+    secondaryActor?: NormalizedFeedActor;
+    visibility: string;
+    visibilityLabel: string;
+    visibilityTone: string;
+    publishedAt?: string;
+    publishedAtLabel?: string;
+    title?: string;
+    methodLabel?: string;
+    body?: string;
+    tags: NormalizedTag[];
+    attachments: NormalizedAttachment[];
+    imageAttachments: NormalizedAttachment[];
+    fileAttachments: NormalizedAttachment[];
+    linkAttachments: NormalizedAttachment[];
+    stats: { reactions: number; comments: number; shares: number };
+    hasImages: boolean;
+    isPinned: boolean;
+    share?: NormalizedSharePreview | null;
+    currentUserReaction?: string | null;
+    reactionCounts: Record<string, number>;
+}
+
+export interface PostComposerOptions {
+    default_visibility: string;
+    visibility_options: Array<{ value: string; label: string; description: string }>;
+    organizations: Array<{ id: number; name: string }>;
+    tags: Array<{ id: number; name: string; slug: string; color: string }>;
+    limits: {
+        images: number;
+        attachments: number;
+    };
+}
+
+export interface PostResponsePayload {
+    id: number | string;
+    title?: string | null;
+    content: string;
+    type?: string | null;
+    visibility: string;
+    status?: string;
+    is_pinned?: boolean;
+    published_at?: string | null;
+    images?: string[];
+    attachments?: unknown[];
+    facebook_embed_url?: string | null;
+    user?: {
+        id: number;
+        name: string;
+        avatar?: string | null;
+    } | null;
+    organization?: {
+        id: number;
+        name: string;
+        slug: string;
+    } | null;
+    group?: {
+        id: number;
+        name: string;
+        slug: string;
+    } | null;
+    post_method?: {
+        id: number;
+        name: string;
+        slug: string;
+    } | null;
+    tags?: Array<{
+        id: number;
+        name: string;
+        slug: string;
+        color?: string | null;
+    }>;
+    files?: Array<{
+        id: number | string;
+        name: string;
+        url: string;
+        size?: string | null;
+        file_size?: number | null;
+        type?: string | null;
+    }>;
+    counts?: {
+        comments: number;
+        reactions: number;
+        shares: number;
+    };
+    current_user_reaction?: string | null;
+    reaction_counts?: {
+        like: number;
+        love: number;
+        haha: number;
+        wow: number;
+        sad: number;
+        angry: number;
+    };
+}

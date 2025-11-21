@@ -1,19 +1,38 @@
 <?php
 
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\PostController;
+use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
-use Laravel\Fortify\Features;
 
-Route::get('/', function () {
-    return Inertia::render('welcome', [
-        'canRegister' => Features::enabled(Features::registration()),
-    ]);
-})->name('home');
+Route::redirect('/', '/dashboard')->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::get('dashboard', function () {
-        return Inertia::render('dashboard');
-    })->name('dashboard');
+    Route::get('dashboard', DashboardController::class)->name('dashboard');
+    Route::get('posts', [PostController::class, 'index'])->name('posts.index');
+    Route::post('posts', [PostController::class, 'store'])->name('posts.store');
+
+    // Profile routes
+    Route::get('profile/{user?}', [ProfileController::class, 'show'])->name('profile.show');
+    Route::patch('profile/background-photo', [ProfileController::class, 'uploadBackgroundPhoto'])->name('profile.background-photo.upload');
+    Route::delete('profile/background-photo', [ProfileController::class, 'deleteBackgroundPhoto'])->name('profile.background-photo.delete');
+    Route::post('profile/qr-code/generate', [ProfileController::class, 'generateQrCode'])->name('profile.qr-code.generate');
+    Route::get('profile/qr-code/download', [ProfileController::class, 'downloadQrCode'])->name('profile.qr-code.download');
+
+    // API Routes for School and Campus
+    Route::get('api/schools/{school}/campuses', function ($schoolId) {
+        return \App\Models\Campus::where('school_id', $schoolId)->active()->get();
+    });
+
+    // Reactions
+    Route::post('reactions/toggle', [\App\Http\Controllers\ReactionController::class, 'toggle'])->name('reactions.toggle');
+
+    // Comment routes
+    Route::get('posts/{post}/comments', [\App\Http\Controllers\CommentController::class, 'index'])->name('posts.comments.index');
+    Route::post('posts/{post}/comments', [\App\Http\Controllers\CommentController::class, 'store'])->name('posts.comments.store');
+    Route::put('comments/{comment}', [\App\Http\Controllers\CommentController::class, 'update'])->name('comments.update');
+    Route::delete('comments/{comment}', [\App\Http\Controllers\CommentController::class, 'destroy'])->name('comments.destroy');
+    Route::post('comments/{comment}/like', [\App\Http\Controllers\CommentController::class, 'toggleLike'])->name('comments.like');
 });
 
 require __DIR__.'/settings.php';

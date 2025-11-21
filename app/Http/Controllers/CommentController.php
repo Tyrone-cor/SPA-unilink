@@ -1,0 +1,196 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Comment;
+use App\Models\Post;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+
+class CommentController extends Controller
+{
+    /**
+     * Get comments for a post with sorting
+     */
+    public function index(Request $request, Post $post): JsonResponse
+    {
+        $sortBy = $request->get('sort', 'most_relevant');
+
+        $query = $post->comments()
+            ->with(['user:id,name,avatar', 'reactions'])
+            ->whereNull('parent_id');
+
+        $this->applySorting($query, $sortBy);
+
+        $comments = $query->get();
+
+        // Load replies for each comment
+        $comments->load(['replies' => function ($query) use ($sortBy) {
+            $this->applySorting($query, $sortBy);
+            $query->with('user:id,name,avatar', 'reactions');
+        }]);
+
+        // Add reaction data for current user
+        $user = auth()->user();
+        $comments->each(function ($comment) use ($user) {
+            $this->enrichComment($comment, $user);
+
+            // Also enrich replies
+            $comment->replies->each(function ($reply) use ($user) {
+                $this->enrichComment($reply, $user);
+            });
+        });
+
+        return response()->json([
+            'success' => true,
+            'comments' => $comments,
+            'sort' => $sortBy,
+        ]);
+    }
+
+    /**
+     * Store a newly created comment.
+     */
+    public function store(Request $request, Post $post): JsonResponse
+    {
+        $validated = $request->validate([
+            'content' => 'required|string|max:1000',
+            'parent_id' => 'nullable|exists:comments,id',
+        ]);
+
+        $validated['user_id'] = auth()->id();
+        $validated['commentable_type'] = Post::class;
+        $validated['commentable_id'] = $post->id;
+
+        $comment = Comment::create($validated);
+        $comment->load('user:id,name,avatar', 'reactions');
+
+        $this->enrichComment($comment, auth()->user());
+
+        return response()->json([
+            'success' => true,
+            'comment' => $comment,
+            'message' => 'Comment added successfully!',
+        ]);
+    }
+
+    /**
+     * Update the specified comment.
+     */
+    public function update(Request $request, Comment $comment): JsonResponse
+    {
+        // Check if user can edit this comment
+        if ($comment->user_id !== auth()->id() && ! auth()->user()?->isAdmin()) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        $validated = $request->validate([
+            'content' => 'required|string|max:1000',
+        ]);
+
+        $comment->update($validated);
+        $comment->load('user:id,name,avatar', 'reactions');
+
+        $this->enrichComment($comment, auth()->user());
+
+        return response()->json([
+            'success' => true,
+            'comment' => $comment,
+            'message' => 'Comment updated successfully!',
+        ]);
+    }
+
+    /**
+     * Remove the specified comment.
+     */
+    public function destroy(Comment $comment): JsonResponse
+    {
+        // Check if user can delete this comment
+        if ($comment->user_id !== auth()->id() && ! auth()->user()?->isAdmin()) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        $comment->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Comment deleted successfully!',
+        ]);
+    }
+
+    /**
+     * Toggle like on a comment
+     */
+    public function toggleLike(Comment $comment): JsonResponse
+    {
+        $user = auth()->user();
+        $existingReaction = $comment->reactions()->where('user_id', $user->id)->first();
+
+        if ($existingReaction) {
+            $existingReaction->delete();
+            $liked = false;
+        } else {
+            $comment->reactions()->create([
+                'user_id' => $user->id,
+                'type' => 'like',
+            ]);
+            $liked = true;
+        }
+
+        return response()->json([
+            'success' => true,
+            'liked' => $liked,
+            'likes_count' => $comment->reactions()->where('type', 'like')->count(),
+            'reactions_count' => $comment->reactions()->count(),
+        ]);
+    }
+
+    /**
+     * Apply sorting to comment query
+     */
+    private function applySorting($query, string $sortBy): void
+    {
+        switch ($sortBy) {
+            case 'newest':
+                $query->latest('created_at');
+                break;
+            case 'oldest':
+                $query->oldest('created_at');
+                break;
+            case 'most_relevant':
+            default:
+                // Most relevant: sort by likes count desc, then by newest
+                $query->withCount(['reactions as likes_count' => fn ($q) => $q->where('type', 'like')])
+                    ->orderByDesc('likes_count')
+                    ->latest('created_at');
+                break;
+        }
+    }
+
+    /**
+     * Enrich comment with additional data
+     */
+    private function enrichComment(Comment $comment, $user): void
+    {
+        $comment->is_liked_by_user = $comment->isLikedBy($user);
+        $comment->likes_count = $comment->reactions()->where('type', 'like')->count();
+        $comment->user_reaction = $comment->getUserReaction($user);
+        $comment->reactions_count = $comment->reactions()->count();
+
+        // Add reaction type counts
+        $comment->reaction_counts = $comment->reactions()
+            ->selectRaw('type, COUNT(*) as count')
+            ->groupBy('type')
+            ->pluck('count', 'type')
+            ->toArray();
+
+        // Add organization role identifier if applicable
+        $comment->organization_role_identifier = $comment->getOrganizationRoleIdentifier($comment->user);
+
+        // Format avatar URL
+        if ($comment->user && $comment->user->avatar) {
+            $comment->user->avatar_url = Storage::disk('public')->url($comment->user->avatar);
+        }
+    }
+}

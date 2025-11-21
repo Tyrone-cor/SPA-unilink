@@ -18,9 +18,15 @@ class ProfileController extends Controller
      */
     public function edit(Request $request): Response
     {
+        $schools = \App\Models\School::active()->with('activeCampuses')->get();
+
         return Inertia::render('settings/profile', [
             'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
             'status' => $request->session()->get('status'),
+            'schools' => $schools,
+            'campuses' => $request->user()->school_id
+                ? \App\Models\Campus::where('school_id', $request->user()->school_id)->active()->get()
+                : [],
         ]);
     }
 
@@ -29,7 +35,59 @@ class ProfileController extends Controller
      */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
-        $request->user()->fill($request->validated());
+        $validated = $request->validated();
+
+        // Handle avatar upload
+        if ($request->hasFile('avatar')) {
+            // Delete old avatar if exists
+            if ($request->user()->avatar) {
+                \Storage::disk('public')->delete($request->user()->avatar);
+            }
+
+            $avatarPath = $request->file('avatar')->store('avatars', 'public');
+            $validated['avatar'] = $avatarPath;
+        }
+
+        // Handle background photo upload
+        if ($request->hasFile('background_photo')) {
+            // Delete old background photo if exists
+            if ($request->user()->background_photo) {
+                \Storage::disk('public')->delete($request->user()->background_photo);
+            }
+
+            $backgroundPath = $request->file('background_photo')->store('backgrounds', 'public');
+            $validated['background_photo'] = $backgroundPath;
+        }
+
+        // Handle profile visibility settings
+        if (isset($validated['profile_visibility'])) {
+            $profileVisibility = [];
+            foreach ($validated['profile_visibility'] as $key => $value) {
+                $profileVisibility[$key] = (bool) $value;
+            }
+            $validated['profile_visibility'] = $profileVisibility;
+        }
+
+        // Ensure arrays are properly formatted
+        if (isset($validated['skills_interests']) && is_array($validated['skills_interests'])) {
+            $validated['skills_interests'] = array_filter($validated['skills_interests']);
+        }
+
+        if (isset($validated['achievements']) && is_array($validated['achievements'])) {
+            $validated['achievements'] = array_filter($validated['achievements']);
+        }
+
+        if (isset($validated['social_links']) && is_array($validated['social_links'])) {
+            $socialLinks = [];
+            foreach ($validated['social_links'] as $link) {
+                if (! empty($link['platform']) && ! empty($link['url'])) {
+                    $socialLinks[] = $link;
+                }
+            }
+            $validated['social_links'] = $socialLinks;
+        }
+
+        $request->user()->fill($validated);
 
         if ($request->user()->isDirty('email')) {
             $request->user()->email_verified_at = null;
@@ -37,7 +95,7 @@ class ProfileController extends Controller
 
         $request->user()->save();
 
-        return to_route('profile.edit');
+        return to_route('profile.edit')->with('status', 'profile-updated');
     }
 
     /**

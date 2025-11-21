@@ -1,0 +1,301 @@
+import { useInitials } from '@/hooks/use-initials';
+import { cn, resolveUrl } from '@/lib/utils';
+import { type SharedData } from '@/types';
+import { Link, usePage } from '@inertiajs/react';
+import {
+    Bell,
+    ChevronDown,
+    Grid3X3,
+    MessageCircle,
+    Moon,
+    Search,
+    Sun,
+} from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+
+interface UnilinkHeaderProps {
+    onToggleSidebar: () => void;
+}
+
+const mainNav = [
+    { label: 'Home', href: '/dashboard' },
+    { label: 'My Organizations', href: '/organizations/my' },
+    { label: 'My Groups', href: '/groups/my' },
+];
+
+const quickLinks = [
+    { label: 'Scholarships', href: '/scholarships' },
+    { label: 'Search Portal', href: '/search' },
+    { label: 'Student Services', href: '/university/offices' },
+    { label: 'University Overview', href: '/university' },
+];
+
+export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
+    const {
+        props: { auth },
+        url,
+    } = usePage<SharedData>();
+    const getInitials = useInitials();
+    const userInitials = getInitials(auth.user.name);
+    const [isDark, setIsDark] = useState<boolean>(() => {
+        if (typeof window === 'undefined') {
+            return false;
+        }
+
+        return document.documentElement.classList.contains('dark');
+    });
+    const [quickLinksOpen, setQuickLinksOpen] = useState(false);
+    const [userMenuOpen, setUserMenuOpen] = useState(false);
+    const quickLinksRef = useRef<HTMLDivElement | null>(null);
+    const userMenuRef = useRef<HTMLDivElement | null>(null);
+
+    useEffect(() => {
+        function handleClick(event: MouseEvent) {
+            if (
+                quickLinksRef.current &&
+                !quickLinksRef.current.contains(event.target as Node)
+            ) {
+                setQuickLinksOpen(false);
+            }
+
+            if (
+                userMenuRef.current &&
+                !userMenuRef.current.contains(event.target as Node)
+            ) {
+                setUserMenuOpen(false);
+            }
+        }
+
+        document.addEventListener('mousedown', handleClick);
+        return () => document.removeEventListener('mousedown', handleClick);
+    }, []);
+
+    const toggleTheme = () => {
+        if (typeof document === 'undefined') {
+            return;
+        }
+
+        const root = document.documentElement;
+        const nextTheme = root.classList.contains('dark') ? 'light' : 'dark';
+        root.classList.toggle('dark', nextTheme === 'dark');
+        localStorage.setItem('unilink-theme', nextTheme);
+        setIsDark(nextTheme === 'dark');
+
+        if (typeof window !== 'undefined') {
+            window.dispatchEvent(
+                new CustomEvent('theme-changed', {
+                    detail: { theme: nextTheme },
+                }),
+            );
+        }
+    };
+
+    const navItems = useMemo(
+        () =>
+            mainNav.map((item) => ({
+                ...item,
+                isActive: url.startsWith(resolveUrl(item.href)),
+            })),
+        [url],
+    );
+
+    return (
+        <nav className="fixed top-0 z-50 w-full bg-[var(--secondary)] border-b border-[var(--border)] theme-transition">
+            <div className="mx-auto max-w-screen-2xl px-2 sm:px-6 lg:px-8">
+                <div className="flex h-14 items-center justify-between sm:h-16">
+                    <div className="flex items-center gap-2 xl:gap-4">
+                        <button
+                            type="button"
+                            onClick={onToggleSidebar}
+                            className="inline-flex h-10 w-10 items-center justify-center rounded-md text-custom-second-darkest transition hover:bg-[var(--secondary-hover)] focus:outline-none focus:ring-2 focus:ring-inset focus:ring-custom-green xl:hidden dark:text-gray-400 dark:hover:text-gray-200"
+                            aria-label="Open navigation"
+                        >
+                            <Grid3X3 className="h-6 w-6" />
+                        </button>
+
+                        <Link
+                            href="/dashboard"
+                            className="flex items-center text-2xl font-bold text-custom-darkest dark:text-custom-lightest"
+                        >
+                            <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                viewBox="0 0 300 351"
+                                className="h-6 w-6"
+                                aria-hidden
+                            >
+                                <g transform="translate(0,351) scale(0.1,-0.1)" fill="#7bc74d" stroke="none">
+                                    <path d="M60 3290 l0 -160 73 0 c117 0 206 -32 313 -111 90 -66 147 -149 190 -274 l27 -80 2 -645 c1 -355 6 -661 10 -680 23 -107 92 -270 139 -327 8 -10 33 -41 55 -69 85 -110 262 -218 436 -266 92 -26 268 -27 380 -4 98 21 261 99 330 158 85 73 169 163 190 204 11 21 26 45 32 52 7 7 13 19 13 27 0 7 4 15 8 17 15 6 51 106 72 197 18 81 20 121 18 318 l-3 226 -156 -199 c-119 -153 -158 -210 -163 -240 -34 -184 -143 -327 -312 -411 -90 -45 -95 -46 -191 -47 -83 -1 -111 3 -182 28 -47 15 -101 38 -120 51 -79 49 -174 175 -214 282 -22 57 -22 69 -28 718 -3 363 -9 676 -13 695 -22 101 -85 245 -147 335 -48 70 -191 204 -249 235 -14 7 -27 16 -30 20 -3 3 -36 21 -73 39 -100 47 -204 71 -314 71 l-93 0 0 -160z" />
+                                    <path d="M2785 3416 c-91 -23 -197 -64 -203 -78 -2 -4 -9 -8 -16 -8 -23 0 -161 -98 -219 -155 -32 -32 -80 -87 -107 -123 -59 -77 -157 -271 -165 -326 -3 -22 -13 -60 -23 -85 -15 -41 -17 -102 -20 -516 -2 -260 1 -466 5 -460 25 29 81 104 98 130 10 17 39 55 65 85 26 30 69 84 96 119 l49 64 6 241 c5 223 14 304 40 361 5 11 15 39 23 62 14 41 78 138 133 201 35 41 145 115 218 147 31 14 85 31 120 37 l65 13 0 157 0 158 -37 -1 c-21 -1 -78 -11 -128 -23z" />
+                                    <path d="M78 2853 c-16 -4 -18 -52 -18 -751 0 -594 3 -764 14 -832 78 -471 372 -873 786 -1074 249 -121 451 -164 715 -153 135 6 323 41 400 76 22 10 64 27 94 39 70 28 231 117 262 145 13 12 42 35 64 52 59 44 184 170 247 250 57 71 158 232 158 250 0 6 11 30 24 55 49 93 83 212 111 385 20 123 22 1555 3 1555 -7 0 -40 -13 -73 -28 -101 -48 -190 -160 -218 -277 -6 -22 -13 -303 -17 -625 -7 -634 -5 -606 -67 -795 -21 -66 -95 -204 -151 -285 -98 -140 -275 -291 -433 -368 -275 -133 -600 -145 -884 -32 -299 118 -556 393 -661 706 -53 158 -54 183 -59 854 -3 344 -7 643 -11 665 -20 127 -162 221 -286 188z" />
+                                </g>
+                            </svg>
+                            <span className="inline-block text-custom-green">ni</span>
+                            <span className="inline-block text-gray-700 dark:text-custom-lightest">Link</span>
+                        </Link>
+
+                        <div className="hidden xl:ml-10 xl:flex xl:space-x-4">
+                            {navItems.map((item) => (
+                                <Link
+                                    key={item.label}
+                                    href={item.href}
+                                    className={cn(
+                                        'rounded-md px-3 py-2 text-sm font-medium transition-colors',
+                                        item.isActive
+                                            ? 'bg-[var(--tertiary)] hover:bg-[var(--tertiary-hover)] text-custom-green'
+                                            : 'text-custom-darkest hover:bg-[var(--tertiary)] hover:text-custom-green dark:text-gray-200',
+                                    )}
+                                >
+                                    {item.label}
+                                </Link>
+                            ))}
+                            <div className="relative" ref={quickLinksRef}>
+                                <button
+                                    type="button"
+                                    onClick={() => setQuickLinksOpen((prev) => !prev)}
+                                    className="flex items-center rounded-md px-3 py-2 text-sm font-medium text-custom-darkest transition hover:text-custom-green dark:text-gray-200"
+                                >
+                                    Quick Links
+                                    <ChevronDown className="ml-1 h-4 w-4" />
+                                </button>
+
+                                {quickLinksOpen && (
+                                    <div className="absolute left-0 mt-2 w-56 rounded-md border border-[var(--border)] bg-[var(--card)] py-1 shadow-lg">
+                                        <div className="px-4 py-2 text-xs font-semibold uppercase tracking-wider text-custom-second-darkest dark:text-gray-400">
+                                            Academic Resources
+                                        </div>
+                                        {quickLinks.map((link) => (
+                                            <Link
+                                                key={link.href}
+                                                href={link.href}
+                                                className="block px-4 py-2 text-sm text-custom-darkest transition hover:bg-[var(--secondary)] hover:text-custom-green dark:text-gray-200"
+                                            >
+                                                {link.label}
+                                            </Link>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="hidden flex-1 max-w-2xl px-4 sm:block lg:px-8">
+                        <div className="relative" id="header-search-container">
+                            <input
+                                type="search"
+                                placeholder="Search users, organizations, groups, scholarships..."
+                                className="w-full rounded-full border border-[var(--border)] bg-[var(--tertiary)] py-2 pl-4 pr-12 text-sm text-custom-darkest placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-custom-green dark:text-gray-100"
+                            />
+                            <button
+                                type="button"
+                                className="absolute inset-y-0 right-0 flex items-center pr-3 text-custom-second-darkest transition hover:text-custom-green dark:text-gray-400"
+                            >
+                                <Search className="h-5 w-5" />
+                            </button>
+                        </div>
+                    </div>
+
+                    <div className="sm:hidden">
+                        <Link
+                            href="/search"
+                            className="inline-flex items-center rounded-full p-2 text-custom-second-darkest transition hover:bg-[var(--secondary-hover)] hover:text-custom-darkest dark:text-gray-400 dark:hover:text-gray-200"
+                            aria-label="Search"
+                        >
+                            <Search className="h-6 w-6" />
+                        </Link>
+                    </div>
+
+                    <div className="flex items-center space-x-3">
+                        <button
+                            type="button"
+                            className="relative rounded-full p-2 text-custom-second-darkest transition hover:bg-[var(--secondary-hover)] hover:text-custom-darkest focus:outline-none focus:ring-2 focus:ring-custom-green dark:text-gray-400 dark:hover:text-gray-200"
+                            aria-label="Messages"
+                        >
+                            <MessageCircle className="h-5 w-5" />
+                        </button>
+
+                        <button
+                            type="button"
+                            className="relative rounded-full p-2 text-custom-second-darkest transition hover:bg-[var(--secondary-hover)] hover:text-custom-darkest focus:outline-none focus:ring-2 focus:ring-custom-green dark:text-gray-400 dark:hover:text-gray-200"
+                            aria-label="Notifications"
+                        >
+                            <Bell className="h-5 w-5" />
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={toggleTheme}
+                            className={cn(
+                                'relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-custom-green focus:ring-offset-2',
+                                isDark ? 'bg-custom-green' : 'bg-[var(--border)] hover:bg-[var(--secondary-hover)]',
+                            )}
+                            aria-label="Toggle theme"
+                        >
+                            <span
+                                className={cn(
+                                    'inline-block h-4 w-4 transform rounded-full bg-white shadow transition',
+                                    isDark ? 'translate-x-6' : 'translate-x-1',
+                                )}
+                            />
+                            <span className="sr-only">Toggle theme</span>
+                        </button>
+
+                        <div className="relative" ref={userMenuRef}>
+                            <button
+                                type="button"
+                                className="flex items-center gap-2 rounded-full bg-[var(--card)] px-2 py-1 text-left shadow-sm transition hover:border-custom-green focus:outline-none focus:ring-2 focus:ring-custom-green"
+                                onClick={() => setUserMenuOpen((prev) => !prev)}
+                            >
+                                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-custom-green/20 font-semibold text-custom-green">
+                                    {userInitials}
+                                </span>
+                                <span className="hidden text-sm font-medium text-custom-darkest dark:text-custom-lightest sm:flex sm:flex-col">
+                                    {auth.user.name}
+                                    <span className="text-xs font-normal text-gray-500 dark:text-gray-400">
+                                        View profile
+                                    </span>
+                                </span>
+                                <ChevronDown className="h-4 w-4 text-gray-500" />
+                            </button>
+
+                            {userMenuOpen && (
+                                <div className="absolute right-0 mt-2 w-60 rounded-2xl border bg-[var(--card)] shadow-xl">
+                                    <div className="px-4 py-3 text-sm text-custom-second-darkest dark:text-gray-300">
+                                        <p className="font-semibold text-custom-darkest dark:text-custom-lightest">
+                                            {auth.user.name}
+                                        </p>
+                                        <p className="text-xs text-gray-500 dark:text-gray-400">{auth.user.email}</p>
+                                    </div>
+                                    <div className="border-t">
+                                        <Link
+                                            href="/settings/profile"
+                                            className="block px-4 py-2 text-sm text-custom-darkest transition hover:bg-[var(--secondary-hover)] hover:text-custom-green dark:text-gray-200"
+                                            onClick={() => setUserMenuOpen(false)}
+                                        >
+                                            Profile & Settings
+                                        </Link>
+                                        <Link
+                                            href="/settings"
+                                            className="block px-4 py-2 text-sm text-custom-darkest transition hover:bg-[var(--secondary-hover)] hover:text-custom-green dark:text-gray-200"
+                                            onClick={() => setUserMenuOpen(false)}
+                                        >
+                                            Account Security
+                                        </Link>
+                                        <Link
+                                            href="/logout"
+                                            method="post"
+                                            as="button"
+                                            className="block w-full px-4 py-2 text-left text-sm text-red-600 transition hover:bg-red-50 dark:hover:bg-red-500/10"
+                                            onClick={() => setUserMenuOpen(false)}
+                                        >
+                                            Logout
+                                        </Link>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </nav>
+    );
+}

@@ -16,7 +16,7 @@ Convert the Blade-based Laravel app located in SPA-unilink/original-unilink/ int
 ---
 
 ## Main Instructions
-1. Convert the application **feature-by-feature**. Each feature must be fully functional before moving on.  
+1. Always follow the exact same design from the original Laravel app. Convert the application **feature-by-feature**. Each feature must be fully functional before moving on.  
 2. After completing each feature, **test it thoroughly**:
     - Navigation  
     - Data loading  
@@ -67,6 +67,7 @@ Convert the Blade-based Laravel app located in SPA-unilink/original-unilink/ int
     - Shared logic → `resources/js/hooks` or `resources/js/utils`
 7. Migrate assets (images, icons, styles) as needed, keeping paths updated.
 8. Use my existing color scheme and design system from the original app.
+9. Always use variables for colors, fonts, and spacing in CSS/Tailwind.
 ---
 
 ## Additional Instructions (Optional but Recommended)

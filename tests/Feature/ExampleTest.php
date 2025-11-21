@@ -1,7 +1,7 @@
 <?php
 
-it('returns a successful response', function () {
+it('redirects visitors to the dashboard entry point', function () {
     $response = $this->get('/');
 
-    $response->assertStatus(200);
+    $response->assertRedirect('/dashboard');
 });
