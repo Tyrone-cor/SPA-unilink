@@ -52,18 +52,18 @@ interface ProfileVisibility {
 }
 
 export default function Profile({
+    user,
     mustVerifyEmail,
     status,
     schools,
     campuses: initialCampuses,
 }: {
+    user: any;
     mustVerifyEmail: boolean;
     status?: string;
     schools: School[];
     campuses: Campus[];
 }) {
-    const { auth } = usePage<SharedData>().props;
-    const user = auth.user as any;
 
     const isTeacherOrPending =
         user.role === 'teacher' || user.role === 'pending_teacher';
@@ -253,7 +253,7 @@ export default function Profile({
                                     ),
                                 )}
 
-                                <div className="rounded-xl border bg-card p-6 shadow-sm">
+                                <div className="rounded-xl border p-6 shadow-sm">
                                     <div className="mb-4 flex items-center">
                                         <div className="mr-3 flex h-8 w-8 items-center justify-center rounded-lg bg-blue-100 dark:bg-blue-900">
                                             <svg
@@ -357,7 +357,7 @@ export default function Profile({
                                     </div>
                                 </div>
 
-                                <div className="rounded-xl border bg-card p-6 shadow-sm">
+                                <div className="rounded-xl border p-6 shadow-sm">
                                     <div className="mb-4 flex items-center">
                                         <div className="mr-3 flex h-8 w-8 items-center justify-center rounded-lg bg-green-100 dark:bg-green-900">
                                             <svg
@@ -440,7 +440,7 @@ export default function Profile({
                                     </div>
                                 </div>
 
-                                <div className="rounded-xl border bg-card p-6 shadow-sm">
+                                <div className="rounded-xl border p-6 shadow-sm">
                                     <div className="mb-4 flex items-center justify-between">
                                         <div className="flex items-center">
                                             <div className="mr-3 flex h-8 w-8 items-center justify-center rounded-lg bg-blue-100 dark:bg-blue-900">
@@ -773,7 +773,7 @@ export default function Profile({
                                     </div>
                                 </div>
 
-                                <div className="rounded-xl border bg-card p-6 shadow-sm">
+                                <div className="rounded-xl border p-6 shadow-sm">
                                     <div className="mb-4 flex items-center justify-between">
                                         <div className="flex items-center">
                                             <div className="mr-3 flex h-8 w-8 items-center justify-center rounded-lg bg-purple-100 dark:bg-purple-900">
@@ -908,7 +908,7 @@ export default function Profile({
                                     </div>
                                 </div>
 
-                                <div className="rounded-xl border bg-card p-6 shadow-sm">
+                                <div className="rounded-xl border p-6 shadow-sm">
                                     <div className="mb-4 flex items-center justify-between">
                                         <div className="flex items-center">
                                             <div className="mr-3 flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-100 dark:bg-indigo-900">
@@ -1026,7 +1026,7 @@ export default function Profile({
                                     </div>
                                 </div>
 
-                                <div className="rounded-xl border bg-card p-6 shadow-sm">
+                                <div className="rounded-xl border p-6 shadow-sm">
                                     <div className="mb-4 flex items-center">
                                         <div className="mr-3 flex h-8 w-8 items-center justify-center rounded-lg bg-cyan-100 dark:bg-cyan-900">
                                             <svg
@@ -1280,7 +1280,7 @@ export default function Profile({
                                     </div>
                                 </div>
 
-                                <div className="rounded-xl border bg-card p-6 shadow-sm">
+                                <div className="rounded-xl border p-6 shadow-sm">
                                     <div className="flex items-center justify-between">
                                         <div>
                                             <h4 className="text-lg font-medium">

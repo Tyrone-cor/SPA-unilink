@@ -20,12 +20,16 @@ class ProfileController extends Controller
     {
         $schools = \App\Models\School::active()->with('activeCampuses')->get();
 
+        // Load user with relationships
+        $user = $request->user()->load(['school', 'campusRelation']);
+
         return Inertia::render('settings/profile', [
-            'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
+            'user' => $user,
+            'mustVerifyEmail' => $user instanceof MustVerifyEmail,
             'status' => $request->session()->get('status'),
             'schools' => $schools,
-            'campuses' => $request->user()->school_id
-                ? \App\Models\Campus::where('school_id', $request->user()->school_id)->active()->get()
+            'campuses' => $user->school_id
+                ? \App\Models\Campus::where('school_id', $user->school_id)->active()->get()
                 : [],
         ]);
     }

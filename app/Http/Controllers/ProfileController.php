@@ -44,10 +44,14 @@ class ProfileController extends Controller
             'total_comments' => $user->posts()->withCount('comments')->get()->sum('comments_count'),
         ];
 
+        // Load school and campus relationships
+        $user->load(['school', 'campusRelation']);
+
         // Format user data for frontend
         $userData = [
             'id' => $user->id,
             'name' => $user->name,
+            'username' => $user->username,
             'email' => $user->email,
             'avatar' => $user->avatar ? Storage::disk('public')->url($user->avatar) : null,
             'background_photo' => $user->background_photo ? Storage::disk('public')->url($user->background_photo) : null,
@@ -56,6 +60,35 @@ class ProfileController extends Controller
             'role' => $user->role ?? null,
             'created_at' => $user->created_at->format('M Y'),
             'is_own_profile' => auth()->id() === $user->id,
+            // Academic information
+            'school_id' => $user->school_id,
+            'school' => $user->school ? [
+                'id' => $user->school->id,
+                'name' => $user->school->name,
+                'code' => $user->school->code,
+            ] : null,
+            'campus_id' => $user->campus_id,
+            'campus' => $user->campusRelation ? [
+                'id' => $user->campusRelation->id,
+                'name' => $user->campusRelation->name,
+                'code' => $user->campusRelation->code,
+            ] : null,
+            'course_program' => $user->course_program,
+            'year_level' => $user->year_level,
+            'section' => $user->section,
+            'enrollment_status' => $user->enrollment_status,
+            'college_department' => $user->college_department,
+            'faculty_id' => $user->faculty_id,
+            // Personal information
+            'contact_number' => $user->contact_number,
+            'address' => $user->address,
+            'birthdate' => $user->birthdate ? $user->birthdate->format('M d, Y') : null,
+            'phone' => $user->phone,
+            // Platform-specific info
+            'skills_interests' => $user->skills_interests ?? [],
+            'social_links' => $user->social_links ?? [],
+            'achievements' => $user->achievements ?? [],
+            'profile_visibility' => $user->profile_visibility ?? [],
         ];
 
         // Combine posts and shares for activity feed
@@ -66,7 +99,7 @@ class ProfileController extends Controller
             $currentUserReaction = $post->reactions()
                 ->where('user_id', auth()->id())
                 ->first();
-            
+
             $reactionCounts = [
                 'like' => $post->reactions()->where('type', 'like')->count(),
                 'love' => $post->reactions()->where('type', 'love')->count(),
@@ -75,7 +108,7 @@ class ProfileController extends Controller
                 'sad' => $post->reactions()->where('type', 'sad')->count(),
                 'angry' => $post->reactions()->where('type', 'angry')->count(),
             ];
-            
+
             $activityItems->push([
                 'id' => 'post_'.$post->id,
                 'type' => 'post',
@@ -116,7 +149,7 @@ class ProfileController extends Controller
                 $currentUserReaction = $share->reactions()
                     ->where('user_id', auth()->id())
                     ->first();
-                
+
                 $reactionCounts = [
                     'like' => $share->reactions()->where('type', 'like')->count(),
                     'love' => $share->reactions()->where('type', 'love')->count(),
@@ -125,7 +158,7 @@ class ProfileController extends Controller
                     'sad' => $share->reactions()->where('type', 'sad')->count(),
                     'angry' => $share->reactions()->where('type', 'angry')->count(),
                 ];
-                
+
                 $activityItems->push([
                     'id' => 'share_'.$share->id,
                     'type' => 'share',

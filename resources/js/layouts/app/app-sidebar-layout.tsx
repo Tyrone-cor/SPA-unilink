@@ -12,7 +12,7 @@ export default function AppSidebarLayout({
     const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
     return (
-        <div className="min-h-screen bg-green theme-transition">
+        <div className="min-h-screen theme-transition">
             <UnilinkHeader onToggleSidebar={() => setMobileSidebarOpen(true)} />
 
             <UnilinkLeftSidebar variant="desktop" />
