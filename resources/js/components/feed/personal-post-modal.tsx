@@ -256,7 +256,7 @@ export function PersonalPostModal({ open, onOpenChange, avatar, initials, name, 
                             {sections.title && (
                                 <input
                                     type="text"
-                                    className="w-full rounded-md border px-3 py-2 text-sm text-[var(--text-darkest)] shadow-sm focus:border-custom-green focus:outline-none bg-[var(--secondary)]"
+                                    className="w-full rounded-md border px-3 py-2 text-sm text-[var(--text-darkest)] shadow-sm focus:border-[var(--primary-color)] focus:outline-none bg-[var(--secondary)]"
                                     placeholder="Post title"
                                     value={form.data.title}
                                     onChange={(event) => form.setData('title', event.target.value)}
@@ -267,7 +267,7 @@ export function PersonalPostModal({ open, onOpenChange, avatar, initials, name, 
                                 <div className="rounded-lg border border bg-[var(--secondary)] p-3">
                                     <label className="text-sm font-semibold text-[var(--text-second-darkest)]">Who can see this?</label>
                                     <select
-                                        className="mt-2 w-full rounded-md border px-3 py-2 text-sm font-medium text-[var(--text-second-darkest)] focus:border-custom-green focus:outline-none bg-[var(--secondary)]"
+                                        className="mt-2 w-full rounded-md border px-3 py-2 text-sm font-medium text-[var(--text-second-darkest)] focus:border-[var(--primary-color)] focus:outline-none bg-[var(--secondary)]"
                                         value={form.data.visibility}
                                         onChange={(event) => form.setData('visibility', event.target.value)}
                                     >
@@ -330,7 +330,7 @@ export function PersonalPostModal({ open, onOpenChange, avatar, initials, name, 
                                         type="file"
                                         multiple
                                         accept="image/*"
-                                        className="mt-2 w-full cursor-pointer text-sm text-[var(--text-second-darkest)] file:mr-3 file:rounded-full file:border-0 file:bg-custom-green/10 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-custom-green hover:file:bg-custom-green/20"
+                                        className="mt-2 w-full cursor-pointer text-sm text-[var(--text-second-darkest)] file:mr-3 file:rounded-full file:border-0 file:bg-[var(--primary-lightest)] file:px-4 file:py-2 file:text-sm file:font-semibold file:text-[var(--primary-color)] hover:file:bg-[var(--primary-lightest)]"
                                         onChange={handleFileInput('images')}
                                     />
                                     {form.data.images.length > 0 && (
@@ -367,7 +367,7 @@ export function PersonalPostModal({ open, onOpenChange, avatar, initials, name, 
                                     <label className="text-sm font-semibold text-[var(--text-second-darkest)]">Facebook post URL</label>
                                     <input
                                         type="url"
-                                        className="mt-2 w-full rounded-md border px-3 py-2 text-sm text-[var(--text-second-darkest)] focus:border-custom-green focus:outline-none bg-[var(--secondary)]"
+                                        className="mt-2 w-full rounded-md border px-3 py-2 text-sm text-[var(--text-second-darkest)] focus:border-[var(--primary-color)] focus:outline-none bg-[var(--secondary)]"
                                         placeholder="https://www.facebook.com/..."
                                         value={form.data.facebook_embed_url}
                                         onChange={(event) => form.setData('facebook_embed_url', event.target.value)}
@@ -391,7 +391,7 @@ export function PersonalPostModal({ open, onOpenChange, avatar, initials, name, 
 
                             <button
                                 type="submit"
-                                className="inline-flex w-full items-center justify-center rounded-md bg-custom-green px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-custom-green/80 cursor-pointer disabled:opacity-60"
+                                className="inline-flex w-full items-center justify-center rounded-md bg-[var(--primary-color)] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-var(--primary-lightest) cursor-pointer disabled:opacity-60"
                                 disabled={submitting}
                             >
                                 {submitting ? (
@@ -430,7 +430,7 @@ function SectionButton({
             disabled={disabled}
             className={`inline-flex items-center gap-1 cursor-pointer rounded-full px-3 py-1 text-xs font-semibold transition ${
                 active
-                    ? 'bg-custom-green/15 text-custom-green'
+                    ? 'bg-[var(--primary-color)]/15 text-[var(--primary-color)]'
                     : 'text-[var(--text-second-darkest)] hover:bg-[var(--secondary)]'
             } ${disabled ? 'cursor-not-allowed opacity-40' : ''}`}
         >
@@ -446,7 +446,7 @@ function AvatarDisplay({ avatar, initials, name }: { avatar?: string; initials: 
     }
 
     return (
-        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-custom-green/20 text-sm font-semibold text-custom-green">
+        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--primary-lightest)] text-sm font-semibold text-[var(--primary-color)]">
             {initials}
         </span>
     );

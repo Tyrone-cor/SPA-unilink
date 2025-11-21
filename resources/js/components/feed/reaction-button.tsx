@@ -81,7 +81,7 @@ export function ReactionButton({ currentReaction, onReact, className }: Reaction
                             onReact(type);
                             setIsHovering(false);
                         }}
-                        className="group relative flex h-10 w-10 items-center justify-center rounded-full transition-transform hover:-translate-y-2 hover:scale-140 focus:outline-none"
+                        className="group relative flex h-10 w-10 items-center justify-center rounded-full transition-transform hover:-translate-y-2 hover:cursor-pointer hover:scale-140 focus:outline-none"
                         title={REACTION_META[type].label}
                     >
                         <div
@@ -104,9 +104,9 @@ export function ReactionButton({ currentReaction, onReact, className }: Reaction
                 type="button"
                 onClick={handleClick}
                 className={cn(
-                    'flex items-center space-x-1 sm:space-x-2 rounded-lg px-2 py-1.5 sm:px-4 sm:py-2 transition-colors theme-transition',
+                    'flex items-center space-x-1 cursor-pointer sm:space-x-2 rounded-lg px-2 py-1.5 sm:px-4 transition-colors theme-transition',
                     currentReaction
-                        ? 'bg-custom-green/10 text-custom-green dark:bg-custom-green/20'
+                        ? 'bg-[var(--secondary-hover)] text-[var(--primary-color)]'
                         : 'text-[var(--text-second-darkest)] cursor-pointer hover:bg-[var(--secondary-hover)]',
                     className
                 )}

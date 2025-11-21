@@ -247,7 +247,7 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
                                 className="h-8 w-8 rounded-full ring-1 ring-gray-300 dark:ring-gray-600"
                             />
                         ) : (
-                            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-custom-green/10 text-xs font-semibold text-custom-green">
+                            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--primary-lightest)] text-xs font-semibold text-[var(--primary-color)]">
                                 {initials}
                             </div>
                         )}
@@ -257,7 +257,7 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
                             value={newComment}
                             onChange={(e) => setNewComment(e.target.value)}
                             placeholder="Write a comment..."
-                            className="w-full px-4 py-3 bg-[var(--secondary)] border rounded-full focus:rounded-2xl shadow-sm resize-none text-sm transition-all duration-300 placeholder-[var(--text-third-darkest)] text-[var(--text-darkest)] focus:outline-none focus:ring-2 focus:ring-custom-green/25 focus:border-custom-green"
+                            className="w-full px-4 py-3 bg-[var(--secondary)] border rounded-full focus:rounded-2xl shadow-sm resize-none text-sm transition-all duration-300 placeholder-[var(--text-third-darkest)] text-[var(--text-darkest)] focus:outline-none focus:ring-2 focus:ring-[var(--primary-color)]/25 focus:border-[var(--primary-color)]"
                             rows={1}
                             onFocus={(e) => {
                                 e.target.style.minHeight = '100px';
@@ -271,7 +271,7 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
                         {newComment.trim() && (
                             <button
                                 type="submit"
-                                className="absolute right-2 top-1/2 transform -translate-y-1/2 p-2 bg-custom-green text-white rounded-full hover:bg-custom-second-darkest focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-custom-green shadow-sm transition-all duration-200 hover:scale-105"
+                                className="absolute right-2 top-1/2 transform -translate-y-1/2 p-2 bg-[var(--primary-color)] text-white rounded-full hover:bg-[var(--secondary-hover)] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--primary-color)] shadow-sm transition-all duration-200 hover:scale-105"
                             >
                                 <Send className="w-4 h-4" />
                             </button>
@@ -301,7 +301,7 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
             <div className="overflow-y-auto">
                 {isLoading ? (
                     <div className="flex items-center justify-center py-8">
-                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-custom-green"></div>
+                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--primary-color)]"></div>
                     </div>
                 ) : comments.length === 0 ? (
                     <div className="text-center py-12 px-4">
@@ -348,7 +348,7 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
                                                     className="h-8 w-8 rounded-full ring-1 ring-gray-300 dark:ring-gray-600"
                                                 />
                                             ) : (
-                                                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-custom-green/10 text-xs font-semibold text-custom-green">
+                                                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--primary-lightest)] text-xs font-semibold text-[var(--primary-color)]">
                                                     {initials}
                                                 </div>
                                             )}
@@ -358,7 +358,7 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
                                                 value={replyContent}
                                                 onChange={(e) => setReplyContent(e.target.value)}
                                                 placeholder="Write a reply..."
-                                                className="w-full px-3 py-2 bg-[var(--secondary)] text-[var(--text-darkest)] border rounded-lg focus:ring-2 focus:ring-custom-green/20 focus:border-custom-green resize-none text-sm"
+                                                className="w-full px-3 py-2 bg-[var(--secondary)] text-[var(--text-darkest)] border rounded-lg focus:ring-2 focus:ring-[var(--primary-lightest)] focus:border-[var(--primary-color)] resize-none text-sm"
                                                 rows={2}
                                             />
                                             <div className="mt-2 flex justify-end gap-2">
@@ -373,7 +373,7 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
                                                 </button>
                                                 <button
                                                     onClick={() => handleReply(comment.id)}
-                                                    className="px-3 py-1.5 bg-custom-green text-white text-sm font-medium rounded-md hover:bg-custom-second-darkest"
+                                                    className="px-3 py-1.5 bg-[var(--primary-color)] text-white text-sm font-medium rounded-md hover:bg-var(--secondary-hover)"
                                                 >
                                                     Reply
                                                 </button>
@@ -389,7 +389,7 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
                                     <textarea
                                         value={editContent}
                                         onChange={(e) => setEditContent(e.target.value)}
-                                        className="w-full px-3 py-2 bg-[var(--secondary)] text-[var(--text-darkest)] border rounded-lg focus:ring-2 focus:ring-custom-green/20 focus:border-custom-green resize-none text-sm"
+                                        className="w-full px-3 py-2 bg-[var(--secondary)] text-[var(--text-darkest)] border rounded-lg focus:ring-2 focus:ring-[var(--primary-lightest)] focus:border-[var(--primary-color)] resize-none text-sm"
                                         rows={2}
                                     />
                                     <div className="mt-2 flex justify-end gap-2">
@@ -404,7 +404,7 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
                                         </button>
                                         <button
                                             onClick={handleEditComment}
-                                            className="px-3 py-1.5 bg-custom-green text-white text-sm font-medium rounded-md hover:bg-custom-second-darkest"
+                                            className="px-3 py-1.5 bg-[var(--primary-color)] text-white text-sm font-medium rounded-md hover:bg-[var(--secondary-hover)]"
                                         >
                                             Save
                                         </button>
@@ -428,7 +428,7 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
                                 className="h-8 w-8 rounded-full ring-1 ring-gray-300 dark:ring-gray-600"
                             />
                         ) : (
-                            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-custom-green/10 text-xs font-semibold text-custom-green">
+                            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--primary-lightest)] text-xs font-semibold text-[var(--primary-color)]">
                                 {initials}
                             </div>
                         )}
@@ -438,7 +438,7 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
                             value={newComment}
                             onChange={(e) => setNewComment(e.target.value)}
                             placeholder="Write a comment..."
-                            className="w-full px-4 py-3 bg-[var(--secondary)] border rounded-full focus:rounded-2xl shadow-sm resize-none text-sm transition-all duration-300 placeholder-[var(--text-third-darkest)] text-[var(--text-darkest)] focus:outline-none focus:ring-2 focus:ring-custom-green/25 focus:border-custom-green"
+                            className="w-full px-4 py-3 bg-[var(--secondary)] border rounded-full focus:rounded-2xl shadow-sm resize-none text-sm transition-all duration-300 placeholder-[var(--text-third-darkest)] text-[var(--text-darkest)] focus:outline-none focus:ring-2 focus:ring-[var(--primary-color)]/25 focus:border-[var(--primary-color)]"
                             rows={1}
                             onFocus={(e) => {
                                 e.target.style.minHeight = '100px';
@@ -452,7 +452,7 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
                         {newComment.trim() && (
                             <button
                                 type="submit"
-                                className="absolute right-2 top-1/2 transform -translate-y-1/2 p-2 bg-custom-green text-white rounded-full hover:bg-custom-second-darkest focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-custom-green shadow-sm transition-all duration-200 hover:scale-105"
+                                className="absolute right-2 top-1/2 transform -translate-y-1/2 p-2 bg-[var(--primary-color)] text-white rounded-full hover:bg-[var(--secondary-hover)] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--primary-color)] shadow-sm transition-all duration-200 hover:scale-105"
                             >
                                 <Send className="w-4 h-4" />
                             </button>

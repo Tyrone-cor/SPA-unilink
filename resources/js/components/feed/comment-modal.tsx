@@ -67,7 +67,7 @@ export function CommentModal({ open, onOpenChange, post, onReact }: CommentModal
                                     className="h-10 w-10 rounded-full"
                                 />
                             ) : (
-                                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-custom-green/10 text-sm font-semibold text-custom-green">
+                                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--primary-lightest)] text-sm font-semibold text-[var(--primary-color)]">
                                     {getInitials(post.primaryActor.name)}
                                 </div>
                             )}

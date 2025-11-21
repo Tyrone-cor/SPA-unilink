@@ -431,7 +431,7 @@ function FeedFilters({
                             value={search}
                             onChange={(event) => onSearchChange(event.target.value)}
                             placeholder="Search posts..."
-                            className="w-full rounded-lg border border-[var(--border)] bg-[var(--secondary)] py-2 pl-10 pr-12 text-sm text-[var(--text-darkest)] placeholder:text-[var(--text-second-darkest)] focus:border-custom-green focus:outline-none focus:ring-2 focus:ring-custom-green/40"
+                            className="w-full rounded-lg border border-[var(--border)] bg-[var(--secondary)] py-2 pl-10 pr-12 text-sm text-[var(--text-darkest)] placeholder:text-[var(--text-second-darkest)] focus:border-[var(--primary-color)] focus:outline-none focus:ring-2 focus:ring-[var(--primary-lightest)]"
                         />
                         {search && (
                             <button
@@ -470,7 +470,7 @@ function FeedFilters({
                                     className={cn(
                                         'rounded-full px-3 py-1.5 text-sm font-medium transition-colors',
                                         origin === option.key
-                                            ? 'bg-custom-green text-white shadow'
+                                            ? 'bg-[var(--primary-color)] text-white shadow'
                                             : 'text-[var(--text-second-darkest)] hover:bg-[var(--secondary)] bg-[var(--secondary)] hover:bg-[var(--secondary-hover)] cursor-pointer',
                                     )}
                                 >
@@ -515,7 +515,7 @@ function FilterChip({
             className={cn(
                 'inline-flex items-center cursor-pointer gap-2 rounded-full px-3 py-1.5 font-medium transition-colors',
                 active
-                    ? 'border-custom-green bg-custom-green/10 text-custom-green'
+                    ? 'border-[var(--primary-color)] bg-[var(--primary-lightest)] text-[var(--primary-color)]'
                     : 'text-[var(--text-second-darkest)] bg-[var(--secondary)] hover:bg-[var(--secondary-hover)]',
             )}
         >
@@ -537,7 +537,7 @@ function VisibilitySelect({
             <select
                 value={value}
                 onChange={(event) => onChange(event.target.value)}
-                className="appearance-none rounded-full bg-[var(--secondary)] px-4 py-1.5 pr-9 text-sm font-medium text-[var(--text-second-darkest)] transition focus:border-custom-green focus:outline-none"
+                className="appearance-none rounded-full bg-[var(--secondary)] px-4 py-1.5 pr-9 text-sm font-medium text-[var(--text-second-darkest)] transition focus:border-[var(--primary-color)] focus:outline-none"
             >
                 <option value="all">All visibility</option>
                 {Object.entries(VISIBILITY_META).map(([key, meta]) => (
@@ -553,7 +553,7 @@ function VisibilitySelect({
 
 function AdvancedFilterHint() {
     return (
-        <div className="rounded-lg border border-custom-green/30 bg-custom-green/10 p-4 text-sm text-[var(--text-second-darkest)] dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-100">
+        <div className="rounded-lg border border-[var(--primary-lightest)] bg-[var(--primary-lightest)] p-4 text-sm text-[var(--text-second-darkest)] dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-100">
             More advanced tag and date filters are on the way. For now, the quick filters mirror the classic UniLink experience so you can narrow posts just like before.
         </div>
     );
@@ -635,7 +635,7 @@ function PostContentWithReadMore({ content }: { content: string }) {
             </div>
             <button
                 onClick={() => setExpanded(!expanded)}
-                className="text-custom-green hover:text-custom-green/80 font-medium ml-1 mt-1"
+                className="text-[var(--primary-color)] hover:text-[var(--primary-lightest)] font-medium ml-1 mt-1"
             >
                 {expanded ? 'Show less' : 'Read more'}
             </button>
@@ -821,7 +821,7 @@ function FileAttachmentList({ attachments }: { attachments: NormalizedAttachment
                                 href={attachment.url}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="inline-flex items-center px-2 py-1 bg-[var(--secondary)] text-xs rounded-md text-custom-green transition-colors"
+                                className="inline-flex items-center px-2 py-1 bg-[var(--secondary)] text-xs rounded-md text-[var(--primary-color)] transition-colors"
                             >
                                 <FileDown className="w-3 h-3 mr-1" />
                                 Download
@@ -932,7 +932,7 @@ function FeedActionButton({
 function EmptyFeedState() {
     return (
         <div className="border border-var(--border) p-8 text-center shadow-sm theme-transition sm:rounded-lg">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-custom-green/10 text-custom-green dark:bg-emerald-500/15 dark:text-emerald-200">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[var(--primary-lightest)] text-[var(--primary-color)] dark:bg-emerald-500/15 dark:text-emerald-200">
                 <Users2 className="h-6 w-6" />
             </div>
             <h3 className="mt-4 text-lg font-semibold text-[var(--text-darkest)]">
@@ -943,7 +943,7 @@ function EmptyFeedState() {
             </p>
             <button
                 type="button"
-                className="mt-4 inline-flex items-center justify-center rounded-full bg-custom-green px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-custom-darkest"
+                className="mt-4 inline-flex items-center justify-center rounded-full bg-[var(--primary-color)] px-5 py-2 text-sm font-semibold text-[var(--text-lightest)] shadow-sm transition hover:bg-[var(--button-hover)]"
             >
                 Create your first post
             </button>

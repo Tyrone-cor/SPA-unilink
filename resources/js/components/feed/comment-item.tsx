@@ -78,7 +78,7 @@ export function CommentItem({
                             className="h-8 w-8 rounded-full ring-1 ring-gray-300 dark:ring-gray-600"
                         />
                     ) : (
-                        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-custom-green/10 text-xs font-semibold text-custom-green ring-1 ring-gray-300 dark:ring-gray-600">
+                        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--primary-lightest)] text-xs font-semibold text-[var(--primary-color)] ring-1 ring-gray-300 dark:ring-gray-600">
                             {initials}
                         </div>
                     )}
@@ -94,7 +94,7 @@ export function CommentItem({
                                         {comment.user.name}
                                     </span>
                                     {comment.organization_role_identifier && (
-                                        <span className="text-xs text-custom-green">
+                                        <span className="text-xs text-[var(--primary-color)]">
                                             • {comment.organization_role_identifier}
                                         </span>
                                     )}

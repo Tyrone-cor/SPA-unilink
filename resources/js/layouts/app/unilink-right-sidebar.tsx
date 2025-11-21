@@ -39,7 +39,7 @@ export function UnilinkRightSidebar() {
                                         href={conversation.href}
                                         className="flex items-start rounded-lg border border-[var(--border)] px-3 py-2 text-[var(--text-darkest)] transition hover:bg-[var(--secondary)]"
                                     >
-                                        <MessageCircle className="mr-3 mt-0.5 h-4 w-4 text-custom-green" />
+                                        <MessageCircle className="mr-3 mt-0.5 h-4 w-4 text-[var(--primary-color)]" />
                                         <div>
                                             <p className="font-semibold">{conversation.title}</p>
                                             <p className="text-xs text-[var(--text-second-darkest)]">
@@ -52,7 +52,7 @@ export function UnilinkRightSidebar() {
                             <div className="flex justify-center py-3">
                                 <Link
                                     href="/chats"
-                                    className="inline-flex items-center text-xs font-medium text-custom-green hover:text-[var(--text-darkest)]"
+                                    className="inline-flex items-center text-xs font-medium text-[var(--primary-color)] hover:text-[var(--text-darkest)]"
                                 >
                                     Open Chats
                                 </Link>
@@ -66,7 +66,7 @@ export function UnilinkRightSidebar() {
                                 <h3 className="text-lg font-bold text-[var(--text-darkest)]">
                                     Suggested Connections
                                 </h3>
-                                <Users className="h-5 w-5 text-custom-green" />
+                                <Users className="h-5 w-5 text-[var(--primary-color)]" />
                             </div>
                             <div className="space-y-3 overflow-y-auto pr-2">
                                 {sampleSuggestions.map((suggestion) => (
@@ -82,7 +82,7 @@ export function UnilinkRightSidebar() {
                                         </div>
                                         <button
                                             type="button"
-                                            className="rounded-full border border-custom-green/40 px-3 py-1 text-xs font-semibold text-custom-green transition hover:border-custom-green"
+                                            className="rounded-full border border-[var(--primary-lightest)] px-3 py-1 text-xs font-semibold text-[var(--primary-color)] transition hover:border-[var(--primary-color)]"
                                         >
                                             Connect
                                         </button>

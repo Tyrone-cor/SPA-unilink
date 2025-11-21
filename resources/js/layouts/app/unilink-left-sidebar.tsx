@@ -82,15 +82,15 @@ export function UnilinkLeftSidebar({ variant, open = false, onClose }: UnilinkLe
             className={cn(
                 'flex items-center rounded-lg px-3 py-2 text-sm font-medium theme-transition',
                 isActive('/profile')
-                    ? 'text-custom-green bg-[var(--secondary)] dark:text-custom-green'
-                    : 'text-[var(--text-darkest)] hover:bg-[var(--secondary)] hover:text-custom-green',
+                    ? 'text-[var(--primary-color)] bg-[var(--secondary)] dark:text-[var(--primary-color)]'
+                    : 'text-[var(--text-darkest)] hover:bg-[var(--secondary)] hover:text-[var(--primary-color)]',
             )}
             onClick={onClose}
         >
             <img
                 src={auth.user.avatar ?? '/default-avatar.svg'}
                 alt={auth.user.name}
-                className="mr-3 h-9 w-9 rounded-full border-2 border-custom-green object-cover"
+                className="mr-3 h-9 w-9 rounded-full border-2 border-[var(--primary-color)] object-cover"
                 onError={(event) => {
                     (event.currentTarget as HTMLImageElement).src = '/default-avatar.svg';
                 }}
@@ -112,11 +112,11 @@ export function UnilinkLeftSidebar({ variant, open = false, onClose }: UnilinkLe
                 className={cn(
                     'flex w-full items-center rounded-lg px-3 py-2 text-left text-sm font-medium theme-transition',
                     sections[section]
-                        ? 'text-custom-green bg-[var(--secondary)] dark:text-custom-green'
+                        ? 'text-[var(--primary-color)] bg-[var(--secondary)] dark:text-[var(--primary-color)]'
                         : 'text-[var(--text-darkest)] hover:bg-[var(--secondary)]',
                 )}
             >
-                <span className="mr-3 text-lg text-custom-green">{icon}</span>
+                <span className="mr-3 text-lg text-[var(--primary-color)]">{icon}</span>
                 <span className="flex-1">{label}</span>
                 <ChevronRight
                     className={cn('h-4 w-4 transition-transform', sections[section] && 'rotate-90')}
@@ -131,7 +131,7 @@ export function UnilinkLeftSidebar({ variant, open = false, onClose }: UnilinkLe
                             className={cn(
                                 'flex items-center rounded-lg px-6 py-2 text-sm theme-transition',
                                 isActive(link.href)
-                                    ? 'text-custom-green dark:text-custom-green'
+                                    ? 'text-[var(--primary-color)] dark:text-[var(--primary-color)]'
                                     : 'text-[var(--text-darkest)] hover:bg-[var(--secondary)]',
                             )}
                             onClick={onClose}
@@ -161,7 +161,7 @@ export function UnilinkLeftSidebar({ variant, open = false, onClose }: UnilinkLe
                     className={cn(
                         'flex items-center rounded-lg px-3 py-2 text-sm font-medium theme-transition',
                         isActive('/organizations') && !url.startsWith('/organizations/my')
-                            ? 'text-custom-green dark:text-custom-green'
+                            ? 'text-[var(--primary-color)] dark:text-[var(--primary-color)]'
                             : 'text-[var(--text-darkest)] hover:bg-[var(--secondary)]',
                     )}
                     onClick={onClose}
@@ -175,7 +175,7 @@ export function UnilinkLeftSidebar({ variant, open = false, onClose }: UnilinkLe
                     className={cn(
                         'flex items-center rounded-lg px-3 py-2 text-sm font-medium theme-transition',
                         isActive('/groups') && !url.startsWith('/groups/my')
-                            ? 'text-custom-green dark:text-custom-green'
+                            ? 'text-[var(--primary-color)] dark:text-[var(--primary-color)]'
                             : 'text-[var(--text-darkest)] hover:bg-[var(--secondary)]',
                     )}
                     onClick={onClose}
@@ -196,7 +196,7 @@ export function UnilinkLeftSidebar({ variant, open = false, onClose }: UnilinkLe
                     className={cn(
                         'flex items-center rounded-lg px-3 py-2 text-sm font-medium theme-transition',
                         isActive('/scholarships')
-                            ? 'text-custom-green dark:text-custom-green'
+                            ? 'text-[var(--primary-color)] dark:text-[var(--primary-color)]'
                             : 'text-[var(--text-darkest)] hover:bg-[var(--secondary)]',
                     )}
                     onClick={onClose}
@@ -210,7 +210,7 @@ export function UnilinkLeftSidebar({ variant, open = false, onClose }: UnilinkLe
                     className={cn(
                         'flex items-center rounded-lg px-3 py-2 text-sm font-medium theme-transition',
                         isActive('/chats')
-                            ? 'text-custom-green dark:text-custom-green'
+                            ? 'text-[var(--primary-color)] dark:text-[var(--primary-color)]'
                             : 'text-[var(--text-darkest)] hover:bg-[var(--secondary)]',
                     )}
                     onClick={onClose}
@@ -225,7 +225,7 @@ export function UnilinkLeftSidebar({ variant, open = false, onClose }: UnilinkLe
                     href="/logout"
                     method="post"
                     as="button"
-                    className="flex w-full items-center rounded-lg px-3 py-2 text-left text-sm font-medium text-[var(--text-darkest)] transition hover:bg-[var(--secondary)] hover:text-custom-green"
+                    className="flex w-full items-center rounded-lg px-3 py-2 text-left text-sm font-medium text-[var(--text-darkest)] transition hover:bg-[var(--secondary)] hover:text-[var(--primary-color)]"
                     onClick={onClose}
                 >
                     Logout
@@ -262,7 +262,7 @@ export function UnilinkLeftSidebar({ variant, open = false, onClose }: UnilinkLe
                     <p className="text-sm font-semibold text-[var(--text-darkest)]">Navigation</p>
                     <button
                         type="button"
-                        className="text-sm font-medium text-[var(--text-second-darkest)] hover:text-custom-green"
+                        className="text-sm font-medium text-[var(--text-second-darkest)] hover:text-[var(--primary-color)]"
                         onClick={onClose}
                     >
                         Close
