@@ -125,9 +125,9 @@
     --tertiary-hover: oklch(42% 0.005 255);
 
     /* text dark mode*/
-    --background: oklch(100% 0.005 255);
-    --card: oklch(90% 0.005 255);
-    --border: oklch(80% 0.005 255);
+    --text-darkest: oklch(100% 0.005 255);
+    --text-second-darkest: oklch(90% 0.005 255);
+    --text-third-darkest: oklch(80% 0.005 255);
 
 
     --foreground: oklch(0.985 0 0);
