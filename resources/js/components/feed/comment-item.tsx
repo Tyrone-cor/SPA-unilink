@@ -90,17 +90,17 @@ export function CommentItem({
                         <div className="flex items-start justify-between gap-2">
                             <div className="flex-1 min-w-0">
                                 <div className="flex items-center gap-2 mb-1">
-                                    <span className="font-semibold text-sm text-gray-900 dark:text-gray-100">
+                                    <span className="font-semibold text-sm text-[var(--text-darkest)]">
                                         {comment.user.name}
                                     </span>
                                     {comment.organization_role_identifier && (
-                                        <span className="text-xs text-custom-green dark:text-green-400">
+                                        <span className="text-xs text-custom-green">
                                             • {comment.organization_role_identifier}
                                         </span>
                                     )}
-                                    <span className="text-xs text-gray-500 dark:text-gray-400">{timeAgo}</span>
+                                    <span className="text-xs text-[var(--text-second-darkest)]">{timeAgo}</span>
                                 </div>
-                                <div className="text-sm text-gray-800 dark:text-gray-200 whitespace-pre-wrap break-words">
+                                <div className="text-sm text-[var(--text-darkest)] whitespace-pre-wrap break-words">
                                     {comment.content}
                                 </div>
                             </div>
@@ -110,7 +110,7 @@ export function CommentItem({
                                 <div className="relative">
                                     <button
                                         onClick={() => setShowMenu(!showMenu)}
-                                        className="p-1 rounded-full hover:bg-[var(--secondary-hover)] text-gray-500 dark:text-gray-400"
+                                        className="p-1 rounded-full hover:bg-[var(--secondary-hover)] text-[var(--text-second-darkest)]"
                                     >
                                         <MoreVertical className="h-4 w-4" />
                                     </button>
@@ -127,7 +127,7 @@ export function CommentItem({
                                                         onEdit?.(comment);
                                                         setShowMenu(false);
                                                     }}
-                                                    className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-[var(--secondary-hover)] flex items-center gap-2"
+                                                    className="w-full text-left px-4 py-2 text-sm text-[var(--text-second-darkest)] hover:bg-[var(--secondary-hover)] flex items-center gap-2"
                                                 >
                                                     <Pencil className="h-4 w-4" />
                                                     Edit
@@ -161,7 +161,7 @@ export function CommentItem({
                         {!isReply && onReply && (
                             <button
                                 onClick={() => onReply(comment.id)}
-                                className="flex items-center gap-1 text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 font-medium"
+                                className="flex items-center gap-1 text-[var(--text-second-darkest)] hover:text-blue-600 font-medium"
                             >
                                 <Reply className="h-3 w-3" />
                                 Reply
@@ -169,7 +169,7 @@ export function CommentItem({
                         )}
 
                         {isEdited && (
-                            <span className="text-gray-400 dark:text-gray-500 italic">• edited</span>
+                            <span className="text-[var(--text-third-darkest)] italic">• edited</span>
                         )}
                     </div>
 
@@ -178,7 +178,7 @@ export function CommentItem({
                         <div className="mt-3">
                             <button
                                 onClick={() => setShowReplies(!showReplies)}
-                                className="flex items-center gap-2 text-sm font-medium text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 ml-2"
+                                className="flex items-center gap-2 text-sm font-medium text-[var(--text-second-darkest)] hover:text-[var(--text-darkest)] ml-2"
                             >
                                 <svg
                                     className={cn('w-4 h-4 transition-transform', showReplies && 'rotate-180')}

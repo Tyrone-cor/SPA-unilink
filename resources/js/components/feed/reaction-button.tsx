@@ -107,7 +107,7 @@ export function ReactionButton({ currentReaction, onReact, className }: Reaction
                     'flex items-center space-x-1 sm:space-x-2 rounded-lg px-2 py-1.5 sm:px-4 sm:py-2 transition-colors theme-transition',
                     currentReaction
                         ? 'bg-custom-green/10 text-custom-green dark:bg-custom-green/20'
-                        : 'text-gray-500 dark:text-gray-400 cursor-pointer hover:bg-[var(--secondary-hover)]',
+                        : 'text-[var(--text-second-darkest)] cursor-pointer hover:bg-[var(--secondary-hover)]',
                     className
                 )}
                 style={currentReaction ? { color: currentMeta?.color } : undefined}

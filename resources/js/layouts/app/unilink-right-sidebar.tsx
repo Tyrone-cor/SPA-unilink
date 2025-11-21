@@ -29,7 +29,7 @@ export function UnilinkRightSidebar() {
                 <div className="flex h-full flex-col theme-transition">
                     <div className="flex max-h-[50%] flex-col px-4 pt-4 pb-2">
                         <div className="flex flex-col rounded-lg">
-                            <h3 className="px-0 py-4 text-lg font-bold text-custom-darkest dark:text-custom-lightest">
+                            <h3 className="px-0 py-4 text-lg font-bold text-[var(--text-darkest)]">
                                 Recent Conversations
                             </h3>
                             <div className="space-y-3 overflow-y-auto pr-2 text-sm">
@@ -37,12 +37,12 @@ export function UnilinkRightSidebar() {
                                     <Link
                                         key={conversation.id}
                                         href={conversation.href}
-                                        className="flex items-start rounded-lg border border-[var(--border)] px-3 py-2 text-custom-darkest transition hover:bg-[var(--secondary)] dark:text-gray-200"
+                                        className="flex items-start rounded-lg border border-[var(--border)] px-3 py-2 text-[var(--text-darkest)] transition hover:bg-[var(--secondary)]"
                                     >
                                         <MessageCircle className="mr-3 mt-0.5 h-4 w-4 text-custom-green" />
                                         <div>
                                             <p className="font-semibold">{conversation.title}</p>
-                                            <p className="text-xs text-gray-500 dark:text-gray-400">
+                                            <p className="text-xs text-[var(--text-second-darkest)]">
                                                 {conversation.preview}
                                             </p>
                                         </div>
@@ -52,7 +52,7 @@ export function UnilinkRightSidebar() {
                             <div className="flex justify-center py-3">
                                 <Link
                                     href="/chats"
-                                    className="inline-flex items-center text-xs font-medium text-custom-green hover:text-custom-darkest"
+                                    className="inline-flex items-center text-xs font-medium text-custom-green hover:text-[var(--text-darkest)]"
                                 >
                                     Open Chats
                                 </Link>
@@ -63,7 +63,7 @@ export function UnilinkRightSidebar() {
                     <div className="flex min-h-[50%] flex-col px-4 pb-4">
                         <div className="flex flex-col rounded-lg theme-transition">
                             <div className="flex items-center justify-between px-0 py-4">
-                                <h3 className="text-lg font-bold text-custom-darkest dark:text-custom-lightest">
+                                <h3 className="text-lg font-bold text-[var(--text-darkest)]">
                                     Suggested Connections
                                 </h3>
                                 <Users className="h-5 w-5 text-custom-green" />
@@ -72,11 +72,11 @@ export function UnilinkRightSidebar() {
                                 {sampleSuggestions.map((suggestion) => (
                                     <div
                                         key={suggestion.id}
-                                        className="flex items-center justify-between rounded-lg border border-[var(--border)] px-3 py-2 text-sm text-custom-darkest transition hover:bg-[var(--secondary)] dark:text-gray-200"
+                                        className="flex items-center justify-between rounded-lg border border-[var(--border)] px-3 py-2 text-sm text-[var(--text-darkest)] transition hover:bg-[var(--secondary)]"
                                     >
                                         <div>
                                             <p className="font-semibold">{suggestion.name}</p>
-                                            <p className="text-xs text-gray-500 dark:text-gray-400">
+                                            <p className="text-xs text-[var(--text-second-darkest)]">
                                                 {suggestion.title}
                                             </p>
                                         </div>

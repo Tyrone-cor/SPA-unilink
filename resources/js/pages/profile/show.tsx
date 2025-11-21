@@ -77,9 +77,9 @@ function ProfileInfoSection({ title, icon, colorClass, items }: ProfileInfoSecti
                     onClick={() => setIsExpanded(!isExpanded)}
                     className="w-full flex items-center justify-between text-left"
                 >
-                    <h2 className="text-lg font-semibold text-gray-900 dark:text-white">{title}</h2>
+                    <h2 className="text-lg font-semibold text-[var(--text-darkest)]">{title}</h2>
                     <svg
-                        className={`w-5 h-5 text-gray-400 dark:text-gray-500 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
+                        className={`w-5 h-5 text-[var(--text-third-darkest)] transition-transform ${isExpanded ? 'rotate-180' : ''}`}
                         fill="none"
                         stroke="currentColor"
                         viewBox="0 0 24 24"
@@ -100,8 +100,8 @@ function ProfileInfoSection({ title, icon, colorClass, items }: ProfileInfoSecti
                                     <div className="w-4 h-4" />
                                 </div>
                                 <div className="flex-1 min-w-0">
-                                    <p className="text-sm text-gray-500 dark:text-gray-400">{item.label}</p>
-                                    <p className="text-sm font-medium text-gray-900 dark:text-white break-words">
+                                    <p className="text-sm text-[var(--text-second-darkest)]">{item.label}</p>
+                                    <p className="text-sm font-medium text-[var(--text-darkest)] break-words">
                                         {item.value}
                                     </p>
                                 </div>
@@ -331,7 +331,7 @@ export default function ProfileShow({ user, stats, recentActivity, qrCode }: Pro
                                 />
                                 {user.is_own_profile && (
                                     <button className="absolute bottom-1 right-1 sm:bottom-2 sm:right-2 bg-[var(--secondary)] hover:bg-[var(--secondary-hover)] rounded-full p-1.5 sm:p-2 shadow-lg transition-all">
-                                        <Camera className="w-3 h-3 sm:w-4 sm:h-4 text-gray-600 dark:text-gray-400" />
+                                        <Camera className="w-3 h-3 sm:w-4 sm:h-4 text-[var(--text-second-darkest)]" />
                                     </button>
                                 )}
                             </div>
@@ -340,15 +340,15 @@ export default function ProfileShow({ user, stats, recentActivity, qrCode }: Pro
                             <div className="flex-1 min-w-0">
                                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
                                     <div className="flex-1 min-w-0">
-                                        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white truncate">
+                                        <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text-darkest)] truncate">
                                             {user.name}
                                         </h1>
                                         {user.bio && (
-                                            <p className="text-gray-600 dark:text-gray-400 mt-1 text-sm sm:text-base line-clamp-2">
+                                            <p className="text-[var(--text-second-darkest)] mt-1 text-sm sm:text-base line-clamp-2">
                                                 {user.bio}
                                             </p>
                                         )}
-                                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-xs sm:text-sm text-gray-500 dark:text-gray-400">
+                                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-xs sm:text-sm text-[var(--text-second-darkest)]">
                                             {user.student_id && (
                                                 <span className="flex items-center">
                                                     <MapPin className="w-4 h-4 mr-1" />
@@ -373,14 +373,14 @@ export default function ProfileShow({ user, stats, recentActivity, qrCode }: Pro
                                                     <MessageCircle className="w-4 h-4 mr-1" />
                                                     Message
                                                 </button>
-                                                <button className="bg-[var(--secondary)] text-gray-700 dark:text-gray-300 px-4 py-2 rounded-lg hover:bg-[var(--secondary-hover)] transition-all font-medium text-sm">
+                                                <button className="bg-[var(--secondary)] text-[var(--text-second-darkest)] px-4 py-2 rounded-lg hover:bg-[var(--secondary-hover)] transition-all font-medium text-sm">
                                                     Connect
                                                 </button>
                                             </>
                                         ) : (
                                             <Link
                                                 href="/settings/profile"
-                                                className="bg-[var(--secondary)] text-gray-700 dark:text-gray-300 px-4 py-2 rounded-lg hover:bg-[var(--secondary-hover)] transition-all font-medium text-sm inline-flex items-center"
+                                                className="bg-[var(--secondary)] text-[var(--text-second-darkest)] px-4 py-2 rounded-lg hover:bg-[var(--secondary-hover)] transition-all font-medium text-sm inline-flex items-center"
                                             >
                                                 <Settings className="w-4 h-4 mr-1" />
                                                 Edit Profile
@@ -413,7 +413,7 @@ export default function ProfileShow({ user, stats, recentActivity, qrCode }: Pro
                                 className={`whitespace-nowrap py-2 px-4 border-b-2 font-medium text-sm transition-all rounded-t-lg ${
                                     activeTab === 'posts'
                                         ? 'border-custom-green text-custom-green bg-custom-green/5'
-                                        : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
+                                        : 'border-transparent text-[var(--text-second-darkest)] hover:text-[var(--text-darkest)]'
                                 }`}
                             >
                                 Recent Posts
@@ -423,7 +423,7 @@ export default function ProfileShow({ user, stats, recentActivity, qrCode }: Pro
                                 className={`whitespace-nowrap py-2 px-4 border-b-2 font-medium text-sm transition-all rounded-t-lg ${
                                     activeTab === 'profile'
                                         ? 'border-custom-green text-custom-green bg-custom-green/5'
-                                        : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
+                                        : 'border-transparent text-[var(--text-second-darkest)] hover:text-[var(--text-darkest)]'
                                 }`}
                             >
                                 Profile Info
@@ -434,7 +434,7 @@ export default function ProfileShow({ user, stats, recentActivity, qrCode }: Pro
                                     className={`whitespace-nowrap py-2 px-4 border-b-2 font-medium text-sm transition-all rounded-t-lg flex items-center ${
                                         activeTab === 'qrcode'
                                             ? 'border-custom-green text-custom-green bg-custom-green/5'
-                                            : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
+                                            : 'border-transparent text-[var(--text-second-darkest)] hover:text-[var(--text-darkest)]'
                                     }`}
                                 >
                                     QR Code
@@ -468,10 +468,10 @@ export default function ProfileShow({ user, stats, recentActivity, qrCode }: Pro
                                 })
                             ) : (
                                 <div className="bg-[var(--secondary)] sm:rounded-xl shadow-sm p-12 text-center">
-                                    <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
-                                        No activity yet
+                                    <h3 className="text-lg font-medium text-[var(--text-darkest)] mb-2">
+                                        No posts yet
                                     </h3>
-                                    <p className="text-gray-500 dark:text-gray-400">
+                                    <p className="text-[var(--text-second-darkest)]">
                                         {user.is_own_profile
                                             ? "You haven't created any posts yet."
                                             : `${user.name} hasn't shared any posts yet.`}
@@ -504,8 +504,8 @@ export default function ProfileShow({ user, stats, recentActivity, qrCode }: Pro
                             />
 
                             {user.is_own_profile && (
-                                <div className="bg-[var(--secondary)] sm:rounded-xl shadow-sm p-6 text-center">
-                                    <p className="text-gray-500 dark:text-gray-400">
+                                <div className="p-6 text-center">
+                                    <p className="text-[var(--text-second-darkest)]">
                                         Complete your profile information in{' '}
                                         <Link href="/settings/profile" className="text-custom-green hover:underline font-medium">
                                             settings
@@ -535,7 +535,7 @@ export default function ProfileShow({ user, stats, recentActivity, qrCode }: Pro
 
                                     <div className="p-8">
                                         <div className="text-center mb-6">
-                                            <p className="text-gray-700 dark:text-gray-300 text-lg mb-4">
+                                            <p className="text-[var(--text-second-darkest)] text-lg mb-4">
                                                 You need to complete your profile before generating a QR code.
                                             </p>
                                         </div>
@@ -608,7 +608,7 @@ export default function ProfileShow({ user, stats, recentActivity, qrCode }: Pro
                                             </div>
                                         ) : (
                                             <div className="space-y-6">
-                                                <p className="text-gray-600 dark:text-gray-400">
+                                                <p className="text-[var(--text-second-darkest)]">
                                                     Generate a QR code to share your profile
                                                 </p>
                                                 <form method="POST" action="/profile/qr-code/generate">
@@ -659,13 +659,20 @@ function StatCard({ label, value, color }: { label: string; value: number; color
 
     return (
         <div className="hover:bg-[var(--secondary-hover)] rounded-lg p-2 sm:p-4 transition-all cursor-pointer">
-            <div className={`text-xl sm:text-2xl font-bold ${colorClasses[color as keyof typeof colorClasses]}`}>
-                {value}
+            {/* NEW: consistent alignment */}
+            <div className="flex flex-col items-center justify-center">
+                <div className={`text-xl sm:text-2xl font-bold ${colorClasses[color as keyof typeof colorClasses]}`}>
+                    {value}
+                </div>
+
+                <div className="text-xs sm:text-sm text-[var(--text-second-darkest)]">
+                    {label}
+                </div>
             </div>
-            <div className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">{label}</div>
         </div>
     );
 }
+
 
 // Normalization helper functions
 function normalizeFeedItem(item: any): NormalizedFeedItem {
@@ -704,7 +711,7 @@ function normalizeFeedItem(item: any): NormalizedFeedItem {
             organization_only: { label: 'Organization', tone: 'bg-orange-50 text-orange-600 dark:bg-orange-500/15 dark:text-orange-200' },
             group_members_only: { label: 'Group members', tone: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-200' },
             officers_only: { label: 'Officers', tone: 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-200' },
-            private: { label: 'Private', tone: 'bg-[var(--secondary)] text-gray-700 dark:text-gray-200' },
+            private: { label: 'Private', tone: 'bg-[var(--secondary)] text-[var(--text-second-darkest)]' },
         };
         
         const visibility = item.visibility || 'public';
@@ -772,7 +779,7 @@ function normalizeFeedItem(item: any): NormalizedFeedItem {
         organization_only: { label: 'Organization', tone: 'bg-orange-50 text-orange-600 dark:bg-orange-500/15 dark:text-orange-200' },
         group_members_only: { label: 'Group members', tone: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-200' },
         officers_only: { label: 'Officers', tone: 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-200' },
-        private: { label: 'Private', tone: 'bg-[var(--secondary)] text-gray-700 dark:text-gray-200' },
+        private: { label: 'Private', tone: 'bg-[var(--secondary)] text-[var(--text-second-darkest)]' },
     };
 
     const visibilityMeta = VISIBILITY_META[visibility] ?? VISIBILITY_META.public;

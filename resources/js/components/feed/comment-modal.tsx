@@ -39,7 +39,7 @@ export function CommentModal({ open, onOpenChange, post, onReact }: CommentModal
                 {/* Modal Header */}
                 <DialogHeader className="flex-shrink-0 p-4 py-3 border-b border-var(--border)">
                     <div className="flex items-center justify-between">
-                        <DialogTitle className="text-md sm:text-lg text-gray-900 dark:text-gray-100">
+                        <DialogTitle className="text-md sm:text-lg text-[var(--text-darkest)]">
                             {postTitle}
                         </DialogTitle>
                         <DialogDescription className="sr-only">
@@ -47,7 +47,7 @@ export function CommentModal({ open, onOpenChange, post, onReact }: CommentModal
                         </DialogDescription>
                         <button
                             onClick={() => onOpenChange(false)}
-                            className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 transition-colors"
+                            className="text-[var(--text-second-darkest)] hover:text-[var(--text-darkest)] transition-colors"
                         >
                             <X className="w-6 h-6" />
                         </button>
@@ -72,26 +72,26 @@ export function CommentModal({ open, onOpenChange, post, onReact }: CommentModal
                                 </div>
                             )}
                             <div>
-                                <p className="font-semibold text-gray-900 dark:text-gray-100">
+                                <p className="font-semibold text-[var(--text-darkest)]">
                                     {post.primaryActor.name}
                                 </p>
                                 {post.secondaryActor && (
-                                    <p className="text-xs text-gray-500 dark:text-gray-400">
+                                    <p className="text-xs text-[var(--text-second-darkest)]">
                                         via {post.secondaryActor.name}
                                     </p>
                                 )}
-                                <p className="text-sm text-gray-500 dark:text-gray-400">{post.publishedAtLabel}</p>
+                                <p className="text-sm text-[var(--text-second-darkest)]">{post.publishedAtLabel}</p>
                             </div>
                         </div>
 
                         {/* Post Title and Content */}
                         {post.title && (
-                            <h4 className="text-base sm:text-xl font-semibold text-gray-900 dark:text-gray-100 mb-2">
+                            <h4 className="text-base sm:text-xl font-semibold text-[var(--text-darkest)] mb-2">
                                 {post.title}
                             </h4>
                         )}
                         {post.body && (
-                            <div className="text-sm sm:text-base text-gray-700 dark:text-gray-300 mb-4 whitespace-pre-line">
+                            <div className="text-sm sm:text-base text-[var(--text-second-darkest)] mb-4 whitespace-pre-line">
                                 {post.body}
                             </div>
                         )}
@@ -132,7 +132,7 @@ export function CommentModal({ open, onOpenChange, post, onReact }: CommentModal
                     {/* Summary Bar */}
                     {(post.stats.reactions > 0 || post.stats.comments > 0 || post.stats.shares > 0) && (
                         <div className="px-4 py-3 border-b">
-                            <div className="flex items-center justify-between text-sm text-gray-400 dark:text-gray-400">
+                            <div className="flex items-center justify-between text-sm text-[var(--text-third-darkest)]">
                                 {/* Left: Reactions */}
                                 <div className="flex items-center gap-2">
                                     {post.stats.reactions > 0 && (
@@ -182,7 +182,7 @@ export function CommentModal({ open, onOpenChange, post, onReact }: CommentModal
 
                             <button
                                 type="button"
-                                className="flex items-center gap-2 text-gray-600 dark:text-gray-400 transition-colors py-2 px-4 rounded-lg hover:bg-[var(--secondary-hover)]"
+                                className="flex items-center gap-2 text-[var(--text-second-darkest)] transition-colors py-2 px-4 rounded-lg hover:bg-[var(--secondary-hover)]"
                             >
                                 <MessageCircle className="h-5 w-5" />
                                 <span className="text-sm">Comment</span>
@@ -190,7 +190,7 @@ export function CommentModal({ open, onOpenChange, post, onReact }: CommentModal
 
                             <button
                                 type="button"
-                                className="flex items-center gap-2 text-gray-600 dark:text-gray-400 transition-colors py-2 px-4 rounded-lg hover:bg-[var(--secondary-hover)]"
+                                className="flex items-center gap-2 text-[var(--text-second-darkest)] transition-colors py-2 px-4 rounded-lg hover:bg-[var(--secondary-hover)]"
                             >
                                 <Share2 className="h-5 w-5" />
                                 <span className="text-sm">Share</span>

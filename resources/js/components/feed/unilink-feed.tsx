@@ -88,7 +88,7 @@ const VISIBILITY_META: Record<
         label: 'Officers',
         tone: 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-200',
     },
-    private: { label: 'Private', tone: 'bg-[var(--card)] text-gray-700 dark:text-gray-200' },
+    private: { label: 'Private', tone: 'bg-[var(--card)] text-[var(--text-second-darkest)]' },
 };
 
 const VISIBILITY_ICONS: Record<string, LucideIcon> = {
@@ -340,12 +340,12 @@ function CreatePostComposer({
                     <button
                         type="button"
                         onClick={handleOpen}
-                        className="flex-1 rounded-full px-4 py-2 text-left text-sm cursor-pointer font-medium text-custom-second-darkest transition bg-[var(--secondary)] dark:text-gray-200"
+                        className="flex-1 rounded-full px-4 py-2 text-left text-sm cursor-pointer font-medium transition bg-[var(--secondary)] text-[var(--text-third-darkest)]"
                     >
                         Any updates from school, {firstName}?
                     </button>
                 </div>
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-2 text-sm font-medium text-custom-second-darkest dark:text-gray-300">
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-2 text-sm font-medium text-[var(--text-second-darkest)]">
                     <ComposerAction icon={Sparkles} label="Title" tone="text-emerald-500" onClick={handleOpen} />
                     <ComposerAction icon={Users2} label="Audience" tone="text-orange-500" onClick={handleOpen} />
                     <ComposerAction icon={Tag} label="Tags" tone="text-sky-500" onClick={handleOpen} />
@@ -383,9 +383,9 @@ function ComposerAction({
         <button
             type="button"
             onClick={onClick}
-            className="flex items-center cursor-pointer gap-2 rounded-full px-3 py-1.5 text-sm font-semibold text-custom-second-darkest transition hover:bg-[var(--secondary-hover)] dark:text-gray-200"
+            className="flex items-center cursor-pointer gap-2 rounded-full px-3 py-1.5 text-sm font-semibold text-[var(--text-second-darkest)] transition hover:bg-[var(--secondary-hover)]"
         >
-            <span className={cn('rounded-full p-1.5 text-gray-500 bg-[var(--secondary)] dark:text-gray-200', tone)}>
+            <span className={cn('rounded-full p-1.5 text-[var(--text-second-darkest)] bg-[var(--secondary)]', tone)}>
                 <Icon className="h-4 w-4" />
             </span>
             {label}
@@ -425,19 +425,19 @@ function FeedFilters({
             <div className="space-y-3 p-3 sm:space-y-0 sm:p-4 sm:px-5">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
                     <div className="relative flex-1">
-                        <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                        <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-third-darkest)]" />
                         <input
                             type="search"
                             value={search}
                             onChange={(event) => onSearchChange(event.target.value)}
                             placeholder="Search posts..."
-                            className="w-full rounded-lg border border-[var(--border)] bg-[var(--secondary)] py-2 pl-10 pr-12 text-sm text-custom-darkest placeholder:text-gray-500 focus:border-custom-green focus:outline-none focus:ring-2 focus:ring-custom-green/40 dark:text-gray-100"
+                            className="w-full rounded-lg border border-[var(--border)] bg-[var(--secondary)] py-2 pl-10 pr-12 text-sm text-[var(--text-darkest)] placeholder:text-[var(--text-second-darkest)] focus:border-custom-green focus:outline-none focus:ring-2 focus:ring-custom-green/40"
                         />
                         {search && (
                             <button
                                 type="button"
                                 onClick={() => onSearchChange('')}
-                                className="absolute inset-y-0 right-3 flex items-center text-gray-400 transition hover:text-custom-darkest"
+                                className="absolute inset-y-0 right-3 flex items-center text-[var(--text-third-darkest)] transition hover:text-[var(--text-darkest)]"
                                 aria-label="Clear search"
                             >
                                 <X className="h-4 w-4" />
@@ -447,9 +447,9 @@ function FeedFilters({
                     <button
                         type="button"
                         onClick={onToggleAdvanced}
-                        className="inline-flex items-center justify-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-4 py-2 text-sm font-semibold text-custom-second-darkest shadow-sm transition hover:bg-[var(--secondary-hover)] cursor-pointer dark:text-gray-100"
+                        className="inline-flex items-center justify-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-4 py-2 text-sm font-semibold text-[var(--text-second-darkest)] shadow-sm transition hover:bg-[var(--secondary-hover)] cursor-pointer"
                     >
-                        <SlidersHorizontal className="h-4 w-4 text-gray-400" />
+                        <SlidersHorizontal className="h-4 w-4 text-[var(--text-third-darkest)]" />
                         {showAdvanced ? 'Hide filters' : 'Show filters'}
                     </button>
                 </div>
@@ -458,7 +458,7 @@ function FeedFilters({
             {showAdvanced && (
                 <div className="space-y-4 border-t border-[var(--border)] px-3 pb-3 pt-3 sm:px-5 sm:pb-5">
                     <div>
-                        <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-custom-second-darkest dark:text-gray-400">
+                        <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[var(--text-second-darkest)]">
                             Origin
                         </p>
                         <div className="mt-2 flex flex-wrap gap-2">
@@ -471,7 +471,7 @@ function FeedFilters({
                                         'rounded-full px-3 py-1.5 text-sm font-medium transition-colors',
                                         origin === option.key
                                             ? 'bg-custom-green text-white shadow'
-                                            : 'text-custom-second-darkest hover:bg-[var(--secondary)] bg-[var(--secondary)] hover:bg-[var(--secondary-hover)] cursor-pointer dark:text-gray-200',
+                                            : 'text-[var(--text-second-darkest)] hover:bg-[var(--secondary)] bg-[var(--secondary)] hover:bg-[var(--secondary-hover)] cursor-pointer',
                                     )}
                                 >
                                     {option.label}
@@ -516,7 +516,7 @@ function FilterChip({
                 'inline-flex items-center cursor-pointer gap-2 rounded-full px-3 py-1.5 font-medium transition-colors',
                 active
                     ? 'border-custom-green bg-custom-green/10 text-custom-green'
-                    : 'text-custom-second-darkest bg-[var(--secondary)] hover:bg-[var(--secondary-hover)] dark:text-gray-200',
+                    : 'text-[var(--text-second-darkest)] bg-[var(--secondary)] hover:bg-[var(--secondary-hover)]',
             )}
         >
             <Tag className="h-3.5 w-3.5" />
@@ -537,7 +537,7 @@ function VisibilitySelect({
             <select
                 value={value}
                 onChange={(event) => onChange(event.target.value)}
-                className="appearance-none rounded-full bg-[var(--secondary)] px-4 py-1.5 pr-9 text-sm font-medium text-custom-second-darkest transition focus:border-custom-green focus:outline-none dark:text-gray-100"
+                className="appearance-none rounded-full bg-[var(--secondary)] px-4 py-1.5 pr-9 text-sm font-medium text-[var(--text-second-darkest)] transition focus:border-custom-green focus:outline-none"
             >
                 <option value="all">All visibility</option>
                 {Object.entries(VISIBILITY_META).map(([key, meta]) => (
@@ -546,14 +546,14 @@ function VisibilitySelect({
                     </option>
                 ))}
             </select>
-            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-third-darkest)]" />
         </div>
     );
 }
 
 function AdvancedFilterHint() {
     return (
-        <div className="rounded-lg border border-custom-green/30 bg-custom-green/10 p-4 text-sm text-custom-second-darkest dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-100">
+        <div className="rounded-lg border border-custom-green/30 bg-custom-green/10 p-4 text-sm text-[var(--text-second-darkest)] dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-100">
             More advanced tag and date filters are on the way. For now, the quick filters mirror the classic UniLink experience so you can narrow posts just like before.
         </div>
     );
@@ -573,7 +573,7 @@ export function PostCard({ post, onReact, onCommentClick }: { post: NormalizedFe
                 {(post.methodLabel || post.tags.length > 0) && (
                     <div className="mb-2 sm:mb-3 flex items-center gap-1 sm:gap-2 overflow-x-auto scrollbar-hide">
                         {post.methodLabel && (
-                            <span className="inline-flex items-center px-1.5 sm:px-2.5 py-0.5 rounded-full text-xs font-medium bg-[var(--secondary)] text-gray-800 dark:text-gray-300">
+                            <span className="inline-flex items-center px-1.5 sm:px-2.5 py-0.5 rounded-full text-xs font-medium bg-[var(--secondary)] text-[var(--text-darkest)]">
                                 {post.methodLabel}
                             </span>
                         )}
@@ -590,7 +590,7 @@ export function PostCard({ post, onReact, onCommentClick }: { post: NormalizedFe
                 )}
 
                 {post.title && (
-                    <h4 className="text-base sm:text-lg md:text-xl font-semibold text-gray-900 dark:text-gray-100 mb-2 theme-transition">
+                    <h4 className="text-base sm:text-lg md:text-xl font-semibold text-[var(--text-darkest)] mb-2 theme-transition">
                         {post.title}
                     </h4>
                 )}
@@ -622,14 +622,14 @@ function PostContentWithReadMore({ content }: { content: string }) {
 
     if (content.length <= CHAR_LIMIT) {
         return (
-            <div className="text-sm sm:text-base text-gray-700 dark:text-gray-300 mb-3 sm:mb-4 theme-transition whitespace-pre-line">
+            <div className="text-sm sm:text-base text-[var(--text-second-darkest)] mb-3 sm:mb-4 theme-transition whitespace-pre-line">
                 {content}
             </div>
         );
     }
 
     return (
-        <div className="text-sm sm:text-base text-gray-700 dark:text-gray-300 mb-3 sm:mb-4 theme-transition">
+        <div className="text-sm sm:text-base text-[var(--text-second-darkest)] mb-3 sm:mb-4 theme-transition">
             <div className="whitespace-pre-line">
                 {expanded ? content : `${content.substring(0, CHAR_LIMIT)}...`}
             </div>
@@ -690,11 +690,11 @@ function PostHeader({ post }: { post: NormalizedFeedItem }) {
             />
             <div className="flex-1 min-w-0">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <p className="text-sm font-semibold text-custom-darkest dark:text-gray-100">
+                    <p className="text-sm font-semibold text-[var(--text-darkest)]">
                         {post.primaryActor.name}
                     </p>
                     {post.secondaryActor && (
-                        <p className="text-xs text-gray-500 dark:text-gray-400">via {post.secondaryActor.name}</p>
+                        <p className="text-xs text-[var(--text-second-darkest)]">via {post.secondaryActor.name}</p>
                     )}
                     <VisibilityBadge
                         label={post.visibilityLabel}
@@ -702,14 +702,14 @@ function PostHeader({ post }: { post: NormalizedFeedItem }) {
                         visibility={post.visibility}
                     />
                 </div>
-                <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
+                <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[var(--text-second-darkest)]">
                     {post.publishedAtLabel && <span>{post.publishedAtLabel}</span>}
                     {post.isPinned && <PinnedBadge />}
                 </div>
             </div>
             <button
                 type="button"
-                className="rounded-full p-2 text-gray-400 transition hover:bg-[var(--secondary-hover)] hover:text-gray-600 dark:text-gray-500 cursor-pointer"
+                className="rounded-full p-2 text-[var(--text-third-darkest)] transition hover:bg-[var(--secondary-hover)] hover:text-[var(--text-second-darkest)] cursor-pointer"
                 aria-label="Post actions"
             >
                 <MoreHorizontal className="h-5 w-5" />
@@ -740,8 +740,8 @@ function PostSummaryBar({ post }: { post: NormalizedFeedItem }) {
         .map(([type]) => type as ReactionType);
 
     return (
-        <div className="px-3 sm:px-4 py-2 border theme-transition">
-            <div className="flex items-center justify-between text-xs sm:text-sm text-gray-400 dark:text-gray-400 theme-transition">
+        <div className="px-3 sm:px-4 py-2 theme-transition">
+            <div className="flex items-center justify-between text-xs sm:text-sm text-[var(--text-third-darkest)] theme-transition">
                 {/* Left: Reactions */}
                 <div className="flex items-center space-x-1 sm:space-x-2">
                     {post.stats.reactions > 0 && (
@@ -806,13 +806,13 @@ function FileAttachmentList({ attachments }: { attachments: NormalizedAttachment
                         className="flex items-center space-x-3 p-1 sm:p-2 border rounded-lg hover:bg-[var(--secondary-hover)] transition-colors theme-transition"
                     >
                         <div className="flex-shrink-0">
-                            <Paperclip className="h-4 w-4 text-gray-500 dark:text-gray-400" />
+                            <Paperclip className="h-4 w-4 text-[var(--text-second-darkest)]" />
                         </div>
                         <div className="flex-1 min-w-0">
-                            <p className="text-xs text-gray-900 dark:text-gray-100 truncate">
+                            <p className="text-xs text-[var(--text-darkest)] truncate">
                                 {attachment.name ?? 'Attachment'}
                             </p>
-                            <p className="text-xs text-gray-500 dark:text-gray-400">
+                            <p className="text-xs text-[var(--text-second-darkest)]">
                                 {/* File size could be added here if available */}
                             </p>
                         </div>
@@ -858,7 +858,7 @@ function TagPill({ tag }: { tag: NormalizedTag }) {
 
     return (
         <span
-            className="rounded-full border px-3 py-0.5 text-xs font-semibold text-custom-second-darkest bg-[var(--secondary)] dark:text-gray-100"
+            className="rounded-full border px-3 py-0.5 text-xs font-semibold text-[var(--text-second-darkest)] bg-[var(--secondary)]"
             style={
                 accent
                     ? {
@@ -884,19 +884,19 @@ function SharePreview({ share }: { share: NormalizedSharePreview }) {
     return (
         <div className="mt-4 rounded-xl border p-4 theme-transition bg-[var(--secondary)]">
             {share.author?.name && (
-                <p className="text-sm font-semibold text-custom-darkest dark:text-gray-100">
+                <p className="text-sm font-semibold text-[var(--text-darkest)]">
                     {share.author.name}
                 </p>
             )}
             {share.body && (
-                <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">{share.body}</p>
+                <p className="mt-2 text-sm text-[var(--text-second-darkest)]">{share.body}</p>
             )}
             {share.attachments.length > 0 && (
                 <div className="mt-3 rounded-lg bg-[var(--secondary)] p-2">
                     {share.attachments.slice(0, 2).map((attachment) => (
                         <div
                             key={`share-${attachment.id}`}
-                            className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-gray-600 hover:bg-[var(--secondary-hover)] dark:text-gray-300"
+                            className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-[var(--text-second-darkest)] hover:bg-[var(--secondary-hover)]"
                         >
                             <ImageIcon className="h-4 w-4" />
                             <span className="truncate">{attachment.name ?? attachment.url}</span>
@@ -921,7 +921,7 @@ function FeedActionButton({
         <button
             type="button"
             onClick={onClick}
-            className="flex items-center space-x-1 sm:space-x-2 text-gray-500 dark:text-gray-400 cursor-pointer transition-colors py-1.5 sm:py-2 px-2 sm:px-4 rounded-lg hover:bg-[var(--secondary-hover)] theme-transition"
+            className="flex items-center space-x-1 sm:space-x-2 text-[var(--text-second-darkest)] cursor-pointer transition-colors py-1.5 sm:py-2 px-2 sm:px-4 rounded-lg hover:bg-[var(--secondary-hover)] theme-transition"
         >
             <Icon className="h-5 w-5" />
             <span className="text-xs sm:text-sm font-medium">{label}</span>
@@ -935,10 +935,10 @@ function EmptyFeedState() {
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-custom-green/10 text-custom-green dark:bg-emerald-500/15 dark:text-emerald-200">
                 <Users2 className="h-6 w-6" />
             </div>
-            <h3 className="mt-4 text-lg font-semibold text-custom-darkest dark:text-gray-100">
+            <h3 className="mt-4 text-lg font-semibold text-[var(--text-darkest)]">
                 No posts yet
             </h3>
-            <p className="mt-2 text-sm text-custom-second-darkest dark:text-gray-300">
+            <p className="mt-2 text-sm text-[var(--text-second-darkest)]">
                 Once your campus teams start sharing updates, they will appear here just like in the legacy UniLink feed.
             </p>
             <button
@@ -999,7 +999,7 @@ function normalizeFeedItem(item: FeedItem): NormalizedFeedItem {
     const visibility = String(data.visibility ?? 'public');
     const visibilityMeta = VISIBILITY_META[visibility] ?? {
         label: 'Public',
-        tone: 'bg-[var(--card)] text-gray-700 dark:text-gray-200',
+        tone: 'bg-[var(--card)] text-[var(--text-second-darkest)]',
     };
     const body =
         (data.body as string) ||

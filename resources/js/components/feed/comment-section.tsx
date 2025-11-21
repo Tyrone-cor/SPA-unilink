@@ -257,7 +257,7 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
                             value={newComment}
                             onChange={(e) => setNewComment(e.target.value)}
                             placeholder="Write a comment..."
-                            className="w-full px-4 py-3 bg-[var(--secondary)] border rounded-full focus:rounded-2xl shadow-sm resize-none text-sm transition-all duration-300 placeholder-gray-400 dark:placeholder-gray-500 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-custom-green/25 dark:focus:ring-custom-green/40 focus:border-custom-green dark:focus:border-custom-green"
+                            className="w-full px-4 py-3 bg-[var(--secondary)] border rounded-full focus:rounded-2xl shadow-sm resize-none text-sm transition-all duration-300 placeholder-[var(--text-third-darkest)] text-[var(--text-darkest)] focus:outline-none focus:ring-2 focus:ring-custom-green/25 focus:border-custom-green"
                             rows={1}
                             onFocus={(e) => {
                                 e.target.style.minHeight = '100px';
@@ -289,7 +289,7 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
                 <select
                     value={sortBy}
                     onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-                    className="text-sm bg-transparent border-none text-gray-900 dark:text-gray-200 focus:ring-0 cursor-pointer"
+                    className="text-sm bg-transparent border-none text-[var(--text-darkest)] focus:ring-0 cursor-pointer"
                 >
                     <option value="most_relevant">Most relevant</option>
                     <option value="newest">Newest</option>
@@ -307,7 +307,7 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
                     <div className="text-center py-12 px-4">
                         <div className="w-16 h-16 mx-auto mb-4 bg-[var(--secondary)] rounded-full flex items-center justify-center">
                             <svg
-                                className="w-8 h-8 text-gray-400 dark:text-gray-500"
+                                className="w-8 h-8 text-[var(--text-third-darkest)]"
                                 fill="none"
                                 stroke="currentColor"
                                 viewBox="0 0 24 24"
@@ -320,8 +320,8 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
                                 />
                             </svg>
                         </div>
-                        <h3 className="text-lg font-medium text-gray-700 dark:text-gray-300 mb-2">No comments yet</h3>
-                        <p className="text-gray-500 dark:text-gray-400">Be the first to share what you think!</p>
+                        <h3 className="text-lg font-medium text-[var(--text-second-darkest)] mb-2">No comments yet</h3>
+                        <p className="text-[var(--text-second-darkest)]">Be the first to share what you think!</p>
                     </div>
                 ) : (
                     comments.map((comment) => (
@@ -358,7 +358,7 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
                                                 value={replyContent}
                                                 onChange={(e) => setReplyContent(e.target.value)}
                                                 placeholder="Write a reply..."
-                                                className="w-full px-3 py-2 bg-[var(--secondary)] text-gray-900 dark:text-gray-100 border rounded-lg focus:ring-2 focus:ring-custom-green/20 focus:border-custom-green resize-none text-sm"
+                                                className="w-full px-3 py-2 bg-[var(--secondary)] text-[var(--text-darkest)] border rounded-lg focus:ring-2 focus:ring-custom-green/20 focus:border-custom-green resize-none text-sm"
                                                 rows={2}
                                             />
                                             <div className="mt-2 flex justify-end gap-2">
@@ -367,7 +367,7 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
                                                         setReplyingTo(null);
                                                         setReplyContent('');
                                                     }}
-                                                    className="px-3 py-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 rounded-md hover:bg-[var(--secondary-hover)]"
+                                                    className="px-3 py-1.5 text-sm text-[var(--text-second-darkest)] hover:text-[var(--text-darkest)] rounded-md hover:bg-[var(--secondary-hover)]"
                                                 >
                                                     Cancel
                                                 </button>
@@ -389,7 +389,7 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
                                     <textarea
                                         value={editContent}
                                         onChange={(e) => setEditContent(e.target.value)}
-                                        className="w-full px-3 py-2 bg-[var(--secondary)] text-gray-900 dark:text-gray-100 border rounded-lg focus:ring-2 focus:ring-custom-green/20 focus:border-custom-green resize-none text-sm"
+                                        className="w-full px-3 py-2 bg-[var(--secondary)] text-[var(--text-darkest)] border rounded-lg focus:ring-2 focus:ring-custom-green/20 focus:border-custom-green resize-none text-sm"
                                         rows={2}
                                     />
                                     <div className="mt-2 flex justify-end gap-2">
@@ -398,7 +398,7 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
                                                 setEditingComment(null);
                                                 setEditContent('');
                                             }}
-                                            className="px-3 py-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 rounded-md hover:bg-[var(--secondary-hover)]"
+                                            className="px-3 py-1.5 text-sm text-[var(--text-second-darkest)] hover:text-[var(--text-darkest)] rounded-md hover:bg-[var(--secondary-hover)]"
                                         >
                                             Cancel
                                         </button>
@@ -438,7 +438,7 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
                             value={newComment}
                             onChange={(e) => setNewComment(e.target.value)}
                             placeholder="Write a comment..."
-                            className="w-full px-4 py-3 bg-[var(--secondary)] border rounded-full focus:rounded-2xl shadow-sm resize-none text-sm transition-all duration-300 placeholder-gray-400 dark:placeholder-gray-500 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-custom-green/25 dark:focus:ring-custom-green/40 focus:border-custom-green dark:focus:border-custom-green"
+                            className="w-full px-4 py-3 bg-[var(--secondary)] border rounded-full focus:rounded-2xl shadow-sm resize-none text-sm transition-all duration-300 placeholder-[var(--text-third-darkest)] text-[var(--text-darkest)] focus:outline-none focus:ring-2 focus:ring-custom-green/25 focus:border-custom-green"
                             rows={1}
                             onFocus={(e) => {
                                 e.target.style.minHeight = '100px';

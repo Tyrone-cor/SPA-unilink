@@ -107,7 +107,7 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
                         <button
                             type="button"
                             onClick={onToggleSidebar}
-                            className="inline-flex h-10 w-10 items-center justify-center rounded-md text-custom-second-darkest transition hover:bg-[var(--secondary-hover)] focus:outline-none focus:ring-2 focus:ring-inset focus:ring-custom-green xl:hidden dark:text-gray-400 dark:hover:text-gray-200"
+                            className="inline-flex h-10 w-10 items-center justify-center rounded-md text-[var(--text-second-darkest)] transition hover:bg-[var(--secondary-hover)] focus:outline-none focus:ring-2 focus:ring-inset focus:ring-custom-green xl:hidden"
                             aria-label="Open navigation"
                         >
                             <Grid3X3 className="h-6 w-6" />
@@ -115,7 +115,7 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
 
                         <Link
                             href="/dashboard"
-                            className="flex items-center text-2xl font-bold text-custom-darkest dark:text-custom-lightest"
+                            className="flex items-center text-2xl font-bold text-[var(--text-darkest)]"
                         >
                             <svg
                                 xmlns="http://www.w3.org/2000/svg"
@@ -130,7 +130,7 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
                                 </g>
                             </svg>
                             <span className="inline-block text-custom-green">ni</span>
-                            <span className="inline-block text-gray-700 dark:text-custom-lightest">Link</span>
+                            <span className="inline-block text-[var(--text-darkest)]">Link</span>
                         </Link>
 
                         <div className="hidden xl:ml-10 xl:flex xl:space-x-4">
@@ -142,7 +142,7 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
                                         'rounded-md px-3 py-2 text-sm font-medium transition-colors',
                                         item.isActive
                                             ? 'bg-[var(--tertiary)] hover:bg-[var(--tertiary-hover)] text-custom-green'
-                                            : 'text-custom-darkest hover:bg-[var(--tertiary)] hover:text-custom-green dark:text-gray-200',
+                                            : 'text-[var(--text-darkest)] hover:bg-[var(--tertiary)] hover:text-custom-green',
                                     )}
                                 >
                                     {item.label}
@@ -152,7 +152,7 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
                                 <button
                                     type="button"
                                     onClick={() => setQuickLinksOpen((prev) => !prev)}
-                                    className="flex items-center rounded-md px-3 py-2 text-sm font-medium text-custom-darkest transition hover:text-custom-green dark:text-gray-200"
+                                    className="flex items-center rounded-md px-3 py-2 text-sm font-medium text-[var(--text-darkest)] transition hover:text-custom-green"
                                 >
                                     Quick Links
                                     <ChevronDown className="ml-1 h-4 w-4" />
@@ -160,14 +160,14 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
 
                                 {quickLinksOpen && (
                                     <div className="absolute left-0 mt-2 w-56 rounded-md border border-[var(--border)] bg-[var(--card)] py-1 shadow-lg">
-                                        <div className="px-4 py-2 text-xs font-semibold uppercase tracking-wider text-custom-second-darkest dark:text-gray-400">
+                                        <div className="px-4 py-2 text-xs font-semibold uppercase tracking-wider text-[var(--text-second-darkest)]">
                                             Academic Resources
                                         </div>
                                         {quickLinks.map((link) => (
                                             <Link
                                                 key={link.href}
                                                 href={link.href}
-                                                className="block px-4 py-2 text-sm text-custom-darkest transition hover:bg-[var(--secondary)] hover:text-custom-green dark:text-gray-200"
+                                                className="block px-4 py-2 text-sm text-[var(--text-darkest)] transition hover:bg-[var(--secondary)] hover:text-custom-green"
                                             >
                                                 {link.label}
                                             </Link>
@@ -183,11 +183,11 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
                             <input
                                 type="search"
                                 placeholder="Search users, organizations, groups, scholarships..."
-                                className="w-full rounded-full border border-[var(--border)] bg-[var(--tertiary)] py-2 pl-4 pr-12 text-sm text-custom-darkest placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-custom-green dark:text-gray-100"
+                                className="w-full rounded-full border border-[var(--border)] bg-[var(--tertiary)] py-2 pl-4 pr-12 text-sm text-[var(--text-darkest)] placeholder:text-[var(--text-second-darkest)] focus:outline-none focus:ring-2 focus:ring-custom-green"
                             />
                             <button
                                 type="button"
-                                className="absolute inset-y-0 right-0 flex items-center pr-3 text-custom-second-darkest transition hover:text-custom-green dark:text-gray-400"
+                                className="absolute inset-y-0 right-0 flex items-center pr-3 text-[var(--text-second-darkest)] transition hover:text-custom-green"
                             >
                                 <Search className="h-5 w-5" />
                             </button>
@@ -197,7 +197,7 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
                     <div className="sm:hidden">
                         <Link
                             href="/search"
-                            className="inline-flex items-center rounded-full p-2 text-custom-second-darkest transition hover:bg-[var(--secondary-hover)] hover:text-custom-darkest dark:text-gray-400 dark:hover:text-gray-200"
+                            className="inline-flex items-center rounded-full p-2 text-[var(--text-second-darkest)] transition hover:bg-[var(--secondary-hover)] hover:text-[var(--text-darkest)]"
                             aria-label="Search"
                         >
                             <Search className="h-6 w-6" />
@@ -207,7 +207,7 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
                     <div className="flex items-center space-x-3">
                         <button
                             type="button"
-                            className="relative rounded-full p-2 text-custom-second-darkest transition hover:bg-[var(--secondary-hover)] hover:text-custom-darkest focus:outline-none focus:ring-2 focus:ring-custom-green dark:text-gray-400 dark:hover:text-gray-200"
+                            className="relative rounded-full p-2 text-[var(--text-second-darkest)] transition hover:bg-[var(--secondary-hover)] hover:text-[var(--text-darkest)] focus:outline-none focus:ring-2 focus:ring-custom-green"
                             aria-label="Messages"
                         >
                             <MessageCircle className="h-5 w-5" />
@@ -215,7 +215,7 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
 
                         <button
                             type="button"
-                            className="relative rounded-full p-2 text-custom-second-darkest transition hover:bg-[var(--secondary-hover)] hover:text-custom-darkest focus:outline-none focus:ring-2 focus:ring-custom-green dark:text-gray-400 dark:hover:text-gray-200"
+                            className="relative rounded-full p-2 text-[var(--text-second-darkest)] transition hover:bg-[var(--secondary-hover)] hover:text-[var(--text-darkest)] focus:outline-none focus:ring-2 focus:ring-custom-green"
                             aria-label="Notifications"
                         >
                             <Bell className="h-5 w-5" />
@@ -248,34 +248,34 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
                                 <span className="flex h-9 w-9 items-center justify-center rounded-full bg-custom-green/20 font-semibold text-custom-green">
                                     {userInitials}
                                 </span>
-                                <span className="hidden text-sm font-medium text-custom-darkest dark:text-custom-lightest sm:flex sm:flex-col">
+                                <span className="hidden text-sm font-medium text-[var(--text-darkest)] sm:flex sm:flex-col">
                                     {auth.user.name}
-                                    <span className="text-xs font-normal text-gray-500 dark:text-gray-400">
+                                    <span className="text-xs font-normal text-[var(--text-second-darkest)]">
                                         View profile
                                     </span>
                                 </span>
-                                <ChevronDown className="h-4 w-4 text-gray-500" />
+                                <ChevronDown className="h-4 w-4 text-[var(--text-second-darkest)]" />
                             </button>
 
                             {userMenuOpen && (
                                 <div className="absolute right-0 mt-2 w-60 rounded-2xl border bg-[var(--card)] shadow-xl">
-                                    <div className="px-4 py-3 text-sm text-custom-second-darkest dark:text-gray-300">
-                                        <p className="font-semibold text-custom-darkest dark:text-custom-lightest">
+                                    <div className="px-4 py-3 text-sm text-[var(--text-second-darkest)]">
+                                        <p className="font-semibold text-[var(--text-darkest)]">
                                             {auth.user.name}
                                         </p>
-                                        <p className="text-xs text-gray-500 dark:text-gray-400">{auth.user.email}</p>
+                                        <p className="text-xs text-[var(--text-second-darkest)]">{auth.user.email}</p>
                                     </div>
                                     <div className="border-t">
                                         <Link
                                             href="/settings/profile"
-                                            className="block px-4 py-2 text-sm text-custom-darkest transition hover:bg-[var(--secondary-hover)] hover:text-custom-green dark:text-gray-200"
+                                            className="block px-4 py-2 text-sm text-[var(--text-darkest)] transition hover:bg-[var(--secondary-hover)] hover:text-custom-green"
                                             onClick={() => setUserMenuOpen(false)}
                                         >
                                             Profile & Settings
                                         </Link>
                                         <Link
                                             href="/settings"
-                                            className="block px-4 py-2 text-sm text-custom-darkest transition hover:bg-[var(--secondary-hover)] hover:text-custom-green dark:text-gray-200"
+                                            className="block px-4 py-2 text-sm text-[var(--text-darkest)] transition hover:bg-[var(--secondary-hover)] hover:text-custom-green"
                                             onClick={() => setUserMenuOpen(false)}
                                         >
                                             Account Security

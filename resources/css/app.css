@@ -77,9 +77,9 @@
     --tertiary-hover: oklch(89% 0.005 255);
 
     /* Text light mode*/
-    --text-darkest: oklch(1% 0.005 255);
-    --text-second-darkest: oklch(10% 0.005 255);
-    --text-third-darkest: oklch(20% 0.005 255);
+    --text-darkest: oklch(1% 0.00002 271.152);
+    --text-second-darkest: oklch(30% 0.00003 271.152);
+    --text-third-darkest: oklch(50% 0.00004 271.152);
 
 
 
@@ -127,7 +127,7 @@
     /* text dark mode*/
     --text-darkest: oklch(100% 0.005 255);
     --text-second-darkest: oklch(90% 0.005 255);
-    --text-third-darkest: oklch(80% 0.005 255);
+    --text-third-darkest: oklch(70% 0.005 255);
 
 
     --foreground: oklch(0.985 0 0);
