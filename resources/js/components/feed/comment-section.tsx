@@ -271,7 +271,7 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
                         {newComment.trim() && (
                             <button
                                 type="submit"
-                                className="absolute right-2 top-1/2 transform -translate-y-1/2 p-2 bg-[var(--primary-color)] text-white rounded-full hover:bg-[var(--secondary-hover)] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--primary-color)] shadow-sm transition-all duration-200 hover:scale-105"
+                                className="absolute right-2 top-1/2 transform -translate-y-1/2 p-2 bg-[var(--primary-color)] text-white rounded-full hover:bg-[var(--secondary-hover)] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--primary-color)] shadow-sm transition-all duration-200 hover:scale-105 cursor-pointer"
                             >
                                 <Send className="w-4 h-4" />
                             </button>
@@ -367,13 +367,13 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
                                                         setReplyingTo(null);
                                                         setReplyContent('');
                                                     }}
-                                                    className="px-3 py-1.5 text-sm text-[var(--text-second-darkest)] hover:text-[var(--text-darkest)] rounded-md hover:bg-[var(--secondary-hover)]"
+                                                        className="px-3 py-1.5 text-sm text-[var(--text-second-darkest)] hover:text-[var(--text-darkest)] rounded-md hover:bg-[var(--secondary-hover)] cursor-pointer"
                                                 >
                                                     Cancel
                                                 </button>
                                                 <button
                                                     onClick={() => handleReply(comment.id)}
-                                                    className="px-3 py-1.5 bg-[var(--primary-color)] text-white text-sm font-medium rounded-md hover:bg-var(--secondary-hover)"
+                                                        className="px-3 py-1.5 bg-[var(--primary-color)] text-white text-sm font-medium rounded-md hover:bg-var(--secondary-hover) cursor-pointer"
                                                 >
                                                     Reply
                                                 </button>
@@ -398,13 +398,13 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
                                                 setEditingComment(null);
                                                 setEditContent('');
                                             }}
-                                            className="px-3 py-1.5 text-sm text-[var(--text-second-darkest)] hover:text-[var(--text-darkest)] rounded-md hover:bg-[var(--secondary-hover)]"
+                                                className="px-3 py-1.5 text-sm text-[var(--text-second-darkest)] hover:text-[var(--text-darkest)] rounded-md hover:bg-[var(--secondary-hover)] cursor-pointer"
                                         >
                                             Cancel
                                         </button>
                                         <button
                                             onClick={handleEditComment}
-                                            className="px-3 py-1.5 bg-[var(--primary-color)] text-white text-sm font-medium rounded-md hover:bg-[var(--secondary-hover)]"
+                                                className="px-3 py-1.5 bg-[var(--primary-color)] text-white text-sm font-medium rounded-md hover:bg-[var(--secondary-hover)] cursor-pointer"
                                         >
                                             Save
                                         </button>
@@ -452,7 +452,7 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
                         {newComment.trim() && (
                             <button
                                 type="submit"
-                                className="absolute right-2 top-1/2 transform -translate-y-1/2 p-2 bg-[var(--primary-color)] text-white rounded-full hover:bg-[var(--secondary-hover)] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--primary-color)] shadow-sm transition-all duration-200 hover:scale-105"
+                                    className="absolute right-2 top-1/2 transform -translate-y-1/2 p-2 bg-[var(--primary-color)] text-white rounded-full hover:bg-[var(--secondary-hover)] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--primary-color)] shadow-sm transition-all duration-200 hover:scale-105 cursor-pointer"
                             >
                                 <Send className="w-4 h-4" />
                             </button>

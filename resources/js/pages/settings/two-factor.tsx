@@ -93,6 +93,7 @@ export default function TwoFactor({
                                 {hasSetupData ? (
                                     <Button
                                         onClick={() => setShowSetupModal(true)}
+                                        className="cursor-pointer"
                                     >
                                         <ShieldCheck />
                                         Continue Setup

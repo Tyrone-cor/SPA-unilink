@@ -437,7 +437,7 @@ function FeedFilters({
                             <button
                                 type="button"
                                 onClick={() => onSearchChange('')}
-                                className="absolute inset-y-0 right-3 flex items-center text-[var(--text-third-darkest)] transition hover:text-[var(--text-darkest)]"
+                                className="absolute inset-y-0 right-3 flex items-center text-[var(--text-third-darkest)] transition hover:text-[var(--text-darkest)] cursor-pointer"
                                 aria-label="Clear search"
                             >
                                 <X className="h-4 w-4" />
@@ -635,7 +635,7 @@ function PostContentWithReadMore({ content }: { content: string }) {
             </div>
             <button
                 onClick={() => setExpanded(!expanded)}
-                className="text-[var(--primary-color)] hover:text-[var(--primary-lightest)] font-medium ml-1 mt-1"
+                className="text-[var(--primary-color)] hover:text-[var(--primary-lightest)] font-medium ml-1 mt-1 cursor-pointer"
             >
                 {expanded ? 'Show less' : 'Read more'}
             </button>
@@ -943,7 +943,7 @@ function EmptyFeedState() {
             </p>
             <button
                 type="button"
-                className="mt-4 inline-flex items-center justify-center rounded-full bg-[var(--primary-color)] px-5 py-2 text-sm font-semibold text-[var(--text-lightest)] shadow-sm transition hover:bg-[var(--button-hover)]"
+                className="mt-4 inline-flex items-center justify-center rounded-full bg-[var(--primary-color)] px-5 py-2 text-sm font-semibold text-[var(--text-lightest)] shadow-sm transition hover:bg-[var(--button-hover)] cursor-pointer"
             >
                 Create your first post
             </button>

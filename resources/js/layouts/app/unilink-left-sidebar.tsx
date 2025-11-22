@@ -80,7 +80,7 @@ export function UnilinkLeftSidebar({ variant, open = false, onClose }: UnilinkLe
         <Link
             href="/profile"
             className={cn(
-                'flex items-center rounded-lg px-3 py-2 text-sm font-medium theme-transition',
+                'flex items-center rounded-lg px-3 py-2 text-sm font-medium theme-transition cursor-pointer',
                 isActive('/profile')
                     ? 'text-[var(--primary-color)] bg-[var(--secondary)] dark:text-[var(--primary-color)]'
                     : 'text-[var(--text-darkest)] hover:bg-[var(--secondary)] hover:text-[var(--primary-color)]',
@@ -110,7 +110,7 @@ export function UnilinkLeftSidebar({ variant, open = false, onClose }: UnilinkLe
                 type="button"
                 onClick={() => toggleSection(section)}
                 className={cn(
-                    'flex w-full items-center rounded-lg px-3 py-2 text-left text-sm font-medium theme-transition',
+                    'flex w-full items-center rounded-lg px-3 py-2 text-left text-sm font-medium theme-transition cursor-pointer',
                     sections[section]
                         ? 'text-[var(--primary-color)] bg-[var(--secondary)] dark:text-[var(--primary-color)]'
                         : 'text-[var(--text-darkest)] hover:bg-[var(--secondary)]',
@@ -129,7 +129,7 @@ export function UnilinkLeftSidebar({ variant, open = false, onClose }: UnilinkLe
                             key={link.href}
                             href={link.href}
                             className={cn(
-                                'flex items-center rounded-lg px-6 py-2 text-sm theme-transition',
+                                'flex items-center rounded-lg px-6 py-2 text-sm theme-transition cursor-pointer',
                                 isActive(link.href)
                                     ? 'text-[var(--primary-color)] dark:text-[var(--primary-color)]'
                                     : 'text-[var(--text-darkest)] hover:bg-[var(--secondary)]',
@@ -159,7 +159,7 @@ export function UnilinkLeftSidebar({ variant, open = false, onClose }: UnilinkLe
                 <Link
                     href="/organizations"
                     className={cn(
-                        'flex items-center rounded-lg px-3 py-2 text-sm font-medium theme-transition',
+                        'flex items-center rounded-lg px-3 py-2 text-sm font-medium theme-transition cursor-pointer',
                         isActive('/organizations') && !url.startsWith('/organizations/my')
                             ? 'text-[var(--primary-color)] dark:text-[var(--primary-color)]'
                             : 'text-[var(--text-darkest)] hover:bg-[var(--secondary)]',
@@ -173,7 +173,7 @@ export function UnilinkLeftSidebar({ variant, open = false, onClose }: UnilinkLe
                 <Link
                     href="/groups"
                     className={cn(
-                        'flex items-center rounded-lg px-3 py-2 text-sm font-medium theme-transition',
+                        'flex items-center rounded-lg px-3 py-2 text-sm font-medium theme-transition cursor-pointer',
                         isActive('/groups') && !url.startsWith('/groups/my')
                             ? 'text-[var(--primary-color)] dark:text-[var(--primary-color)]'
                             : 'text-[var(--text-darkest)] hover:bg-[var(--secondary)]',
@@ -194,7 +194,7 @@ export function UnilinkLeftSidebar({ variant, open = false, onClose }: UnilinkLe
                 <Link
                     href="/scholarships"
                     className={cn(
-                        'flex items-center rounded-lg px-3 py-2 text-sm font-medium theme-transition',
+                        'flex items-center rounded-lg px-3 py-2 text-sm font-medium theme-transition cursor-pointer',
                         isActive('/scholarships')
                             ? 'text-[var(--primary-color)] dark:text-[var(--primary-color)]'
                             : 'text-[var(--text-darkest)] hover:bg-[var(--secondary)]',
@@ -208,7 +208,7 @@ export function UnilinkLeftSidebar({ variant, open = false, onClose }: UnilinkLe
                 <Link
                     href="/chats"
                     className={cn(
-                        'flex items-center rounded-lg px-3 py-2 text-sm font-medium theme-transition',
+                        'flex items-center rounded-lg px-3 py-2 text-sm font-medium theme-transition cursor-pointer',
                         isActive('/chats')
                             ? 'text-[var(--primary-color)] dark:text-[var(--primary-color)]'
                             : 'text-[var(--text-darkest)] hover:bg-[var(--secondary)]',
@@ -262,7 +262,7 @@ export function UnilinkLeftSidebar({ variant, open = false, onClose }: UnilinkLe
                     <p className="text-sm font-semibold text-[var(--text-darkest)]">Navigation</p>
                     <button
                         type="button"
-                        className="text-sm font-medium text-[var(--text-second-darkest)] hover:text-[var(--primary-color)]"
+                        className="text-sm font-medium text-[var(--text-second-darkest)] hover:text-[var(--primary-color)] cursor-pointer"
                         onClick={onClose}
                     >
                         Close

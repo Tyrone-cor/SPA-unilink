@@ -107,7 +107,7 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
                         <button
                             type="button"
                             onClick={onToggleSidebar}
-                            className="inline-flex h-10 w-10 items-center justify-center rounded-md text-[var(--text-second-darkest)] transition hover:bg-[var(--secondary-hover)] focus:outline-none focus:ring-2 focus:ring-inset focus:ring-[var(--primary-color)] xl:hidden"
+                            className="inline-flex h-10 w-10 items-center justify-center rounded-md text-[var(--text-second-darkest)] transition hover:bg-[var(--secondary-hover)] focus:outline-none focus:ring-2 focus:ring-inset focus:ring-[var(--primary-color)] cursor-pointer xl:hidden"
                             aria-label="Open navigation"
                         >
                             <Grid3X3 className="h-6 w-6" />
@@ -115,7 +115,7 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
 
                         <Link
                             href="/dashboard"
-                            className="flex items-center text-2xl font-bold text-[var(--text-darkest)]"
+                            className="flex items-center text-2xl font-bold text-[var(--text-darkest)] cursor-pointer"
                         >
                             <svg
                                 xmlns="http://www.w3.org/2000/svg"
@@ -133,17 +133,17 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
                             <span className="inline-block text-[var(--text-darkest)]">Link</span>
                         </Link>
 
-                        <div className="hidden xl:ml-10 xl:flex xl:space-x-4">
+                            <div className="hidden xl:ml-10 xl:flex xl:space-x-4">
                             {navItems.map((item) => (
                                 <Link
                                     key={item.label}
                                     href={item.href}
-                                    className={cn(
-                                        'rounded-md px-3 py-2 text-sm font-medium transition-colors',
-                                        item.isActive
-                                            ? 'bg-[var(--tertiary)] hover:bg-[var(--tertiary-hover)] text-[var(--primary-color)]'
-                                            : 'text-[var(--text-darkest)] hover:bg-[var(--tertiary)] hover:text-[var(--primary-color)]',
-                                    )}
+                                        className={cn(
+                                            'rounded-md px-3 py-2 text-sm font-medium transition-colors cursor-pointer',
+                                            item.isActive
+                                                ? 'bg-[var(--tertiary)] hover:bg-[var(--tertiary-hover)] text-[var(--primary-color)]'
+                                                : 'text-[var(--text-darkest)] hover:bg-[var(--tertiary)] hover:text-[var(--primary-color)]',
+                                        )}
                                 >
                                     {item.label}
                                 </Link>
@@ -152,7 +152,7 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
                                 <button
                                     type="button"
                                     onClick={() => setQuickLinksOpen((prev) => !prev)}
-                                    className="flex items-center rounded-md px-3 py-2 text-sm font-medium text-[var(--text-darkest)] transition hover:text-[var(--primary-color)]"
+                                    className="flex items-center rounded-md px-3 py-2 text-sm font-medium text-[var(--text-darkest)] transition hover:text-[var(--primary-color)] cursor-pointer"
                                 >
                                     Quick Links
                                     <ChevronDown className="ml-1 h-4 w-4" />
@@ -167,7 +167,7 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
                                             <Link
                                                 key={link.href}
                                                 href={link.href}
-                                                className="block px-4 py-2 text-sm text-[var(--text-darkest)] transition hover:bg-[var(--secondary)] hover:text-[var(--primary-color)]"
+                                                className="block px-4 py-2 text-sm text-[var(--text-darkest)] transition hover:bg-[var(--secondary)] hover:text-[var(--primary-color)] cursor-pointer"
                                             >
                                                 {link.label}
                                             </Link>
@@ -187,7 +187,7 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
                             />
                             <button
                                 type="button"
-                                className="absolute inset-y-0 right-0 flex items-center pr-3 text-[var(--text-second-darkest)] transition hover:text-[var(--primary-color)]"
+                                className="absolute inset-y-0 right-0 flex items-center pr-3 text-[var(--text-second-darkest)] transition hover:text-[var(--primary-color)] cursor-pointer"
                             >
                                 <Search className="h-5 w-5" />
                             </button>
@@ -197,7 +197,7 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
                     <div className="sm:hidden">
                         <Link
                             href="/search"
-                            className="inline-flex items-center rounded-full p-2 text-[var(--text-second-darkest)] transition hover:bg-[var(--secondary-hover)] hover:text-[var(--text-darkest)]"
+                            className="inline-flex items-center rounded-full p-2 text-[var(--text-second-darkest)] transition hover:bg-[var(--secondary-hover)] hover:text-[var(--text-darkest)] cursor-pointer"
                             aria-label="Search"
                         >
                             <Search className="h-6 w-6" />
@@ -207,7 +207,7 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
                     <div className="flex items-center space-x-3">
                         <button
                             type="button"
-                            className="relative rounded-full p-2 text-[var(--text-second-darkest)] transition hover:bg-[var(--secondary-hover)] hover:text-[var(--text-darkest)] focus:outline-none focus:ring-2 focus:ring-[var(--primary-color)]"
+                            className="relative rounded-full p-2 text-[var(--text-second-darkest)] transition hover:bg-[var(--secondary-hover)] hover:text-[var(--text-darkest)] focus:outline-none focus:ring-2 focus:ring-[var(--primary-color)] cursor-pointer"
                             aria-label="Messages"
                         >
                             <MessageCircle className="h-5 w-5" />
@@ -215,7 +215,7 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
 
                         <button
                             type="button"
-                            className="relative rounded-full p-2 text-[var(--text-second-darkest)] transition hover:bg-[var(--secondary-hover)] hover:text-[var(--text-darkest)] focus:outline-none focus:ring-2 focus:ring-[var(--primary-color)]"
+                            className="relative rounded-full p-2 text-[var(--text-second-darkest)] transition hover:bg-[var(--secondary-hover)] hover:text-[var(--text-darkest)] focus:outline-none focus:ring-2 focus:ring-[var(--primary-color)] cursor-pointer"
                             aria-label="Notifications"
                         >
                             <Bell className="h-5 w-5" />
@@ -225,7 +225,7 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
                             type="button"
                             onClick={toggleTheme}
                             className={cn(
-                                'relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--primary-color)] focus:ring-offset-2',
+                                'relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--primary-color)] focus:ring-offset-2 cursor-pointer',
                                 isDark ? 'bg-[var(--primary-color)]' : 'bg-[var(--border)] hover:bg-[var(--secondary-hover)]',
                             )}
                             aria-label="Toggle theme"
@@ -242,7 +242,7 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
                         <div className="relative" ref={userMenuRef}>
                             <button
                                 type="button"
-                                className="flex items-center gap-2 rounded-full bg-[var(--card)] px-2 py-1 text-left shadow-sm transition hover:border-[var(--primary-color)] focus:outline-none focus:ring-2 focus:ring-[var(--primary-color)]"
+                                className="flex items-center gap-2 rounded-full bg-[var(--card)] px-2 py-1 text-left shadow-sm transition hover:border-[var(--primary-color)] focus:outline-none focus:ring-2 focus:ring-[var(--primary-color)] cursor-pointer"
                                 onClick={() => setUserMenuOpen((prev) => !prev)}
                             >
                                 <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--primary-lightest)] font-semibold text-[var(--primary-color)]">
@@ -268,14 +268,14 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
                                     <div className="border-t">
                                         <Link
                                             href="/settings/profile"
-                                            className="block px-4 py-2 text-sm text-[var(--text-darkest)] transition hover:bg-[var(--secondary-hover)] hover:text-[var(--primary-color)]"
+                                            className="block px-4 py-2 text-sm text-[var(--text-darkest)] transition hover:bg-[var(--secondary-hover)] hover:text-[var(--primary-color)] cursor-pointer"
                                             onClick={() => setUserMenuOpen(false)}
                                         >
                                             Profile & Settings
                                         </Link>
                                         <Link
                                             href="/settings"
-                                            className="block px-4 py-2 text-sm text-[var(--text-darkest)] transition hover:bg-[var(--secondary-hover)] hover:text-[var(--primary-color)]"
+                                            className="block px-4 py-2 text-sm text-[var(--text-darkest)] transition hover:bg-[var(--secondary-hover)] hover:text-[var(--primary-color)] cursor-pointer"
                                             onClick={() => setUserMenuOpen(false)}
                                         >
                                             Account Security
@@ -284,7 +284,7 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
                                             href="/logout"
                                             method="post"
                                             as="button"
-                                            className="block w-full px-4 py-2 text-left text-sm text-red-600 transition hover:bg-red-50 dark:hover:bg-red-500/10"
+                                            className="block w-full px-4 py-2 text-left text-sm text-red-600 transition hover:bg-red-50 dark:hover:bg-red-500/10 cursor-pointer"
                                             onClick={() => setUserMenuOpen(false)}
                                         >
                                             Logout

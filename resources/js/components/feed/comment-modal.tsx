@@ -47,7 +47,7 @@ export function CommentModal({ open, onOpenChange, post, onReact }: CommentModal
                         </DialogDescription>
                         <button
                             onClick={() => onOpenChange(false)}
-                            className="text-[var(--text-second-darkest)] hover:text-[var(--text-darkest)] transition-colors"
+                            className="text-[var(--text-second-darkest)] hover:text-[var(--third-darkest)] cursor-pointer transition-colors"
                         >
                             <X className="w-6 h-6" />
                         </button>

@@ -209,7 +209,7 @@ export function PersonalPostModal({ open, onOpenChange, avatar, initials, name, 
                         <button
                             type="button"
                             onClick={closeModal}
-                            className="rounded-full p-1 text-[var(--text-third-darkest)] transition hover:bg-[var(--secondary-hover)] hover:text-[var(--text-second-darkest)]"
+                            className="rounded-full p-1 text-[var(--text-third-darkest)] transition hover:bg-[var(--secondary-hover)] hover:text-[var(--text-second-darkest)] cursor-pointer"
                         >
                             <X className="h-5 w-5" />
                         </button>

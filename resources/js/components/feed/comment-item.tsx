@@ -110,7 +110,7 @@ export function CommentItem({
                                 <div className="relative">
                                     <button
                                         onClick={() => setShowMenu(!showMenu)}
-                                        className="p-1 rounded-full hover:bg-[var(--secondary-hover)] text-[var(--text-second-darkest)]"
+                                        className="p-1 rounded-full hover:bg-[var(--secondary-hover)] text-[var(--text-second-darkest)] cursor-pointer"
                                     >
                                         <MoreVertical className="h-4 w-4" />
                                     </button>
@@ -127,7 +127,7 @@ export function CommentItem({
                                                         onEdit?.(comment);
                                                         setShowMenu(false);
                                                     }}
-                                                    className="w-full text-left px-4 py-2 text-sm text-[var(--text-second-darkest)] hover:bg-[var(--secondary-hover)] flex items-center gap-2"
+                                                    className="w-full text-left px-4 py-2 text-sm text-[var(--text-second-darkest)] hover:bg-[var(--secondary-hover)] flex items-center gap-2 cursor-pointer"
                                                 >
                                                     <Pencil className="h-4 w-4" />
                                                     Edit
@@ -137,7 +137,7 @@ export function CommentItem({
                                                         onDelete?.(comment.id);
                                                         setShowMenu(false);
                                                     }}
-                                                    className="w-full text-left px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 flex items-center gap-2"
+                                                    className="w-full text-left px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 flex items-center gap-2 cursor-pointer"
                                                 >
                                                     <Trash2 className="h-4 w-4" />
                                                     Delete
@@ -161,7 +161,7 @@ export function CommentItem({
                         {!isReply && onReply && (
                             <button
                                 onClick={() => onReply(comment.id)}
-                                className="flex items-center gap-1 text-[var(--text-second-darkest)] hover:text-blue-600 font-medium"
+                                className="flex items-center gap-1 text-[var(--text-second-darkest)] hover:text-blue-600 font-medium cursor-pointer"
                             >
                                 <Reply className="h-3 w-3" />
                                 Reply
@@ -178,7 +178,7 @@ export function CommentItem({
                         <div className="mt-3">
                             <button
                                 onClick={() => setShowReplies(!showReplies)}
-                                className="flex items-center gap-2 text-sm font-medium text-[var(--text-second-darkest)] hover:text-[var(--text-darkest)] ml-2"
+                                className="flex items-center gap-2 text-sm font-medium text-[var(--text-second-darkest)] hover:text-[var(--text-darkest)] ml-2 cursor-pointer"
                             >
                                 <svg
                                     className={cn('w-4 h-4 transition-transform', showReplies && 'rotate-180')}
