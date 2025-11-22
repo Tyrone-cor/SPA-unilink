@@ -293,4 +293,5 @@ class ProfileController extends Controller
 
         return response()->download($path, 'qr_code_'.$user->id.'.png');
     }
+
 }

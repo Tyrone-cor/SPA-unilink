@@ -31,7 +31,7 @@ class User extends Authenticatable
         'phone',
         'student_id',
         'role',
-        'qr_code_path',
+        
         'school_id',
         'campus_id',
         'campus',
@@ -160,69 +160,9 @@ class User extends Authenticatable
     }
 
     /**
-     * Check if user has a QR code
-     */
-    public function hasQrCode(): bool
-    {
-        return ! empty($this->qr_code_path) && \Storage::disk('public')->exists($this->qr_code_path);
-    }
-
-    /**
-     * Get QR code URL
-     */
-    public function getQrCodeUrl(): ?string
-    {
-        if ($this->hasQrCode()) {
-            return \Storage::disk('public')->url($this->qr_code_path);
-        }
-
-        return null;
-    }
-
-    /**
-     * Generate QR code for user profile
-     */
-    public function generateQrCode(): bool
-    {
-        if (! $this->isProfileComplete()) {
-            return false;
-        }
-
-        try {
-            // Endroid QR Code v5: size and margin are constructor parameters
-            $qrCode = new \Endroid\QrCode\QrCode(
-                data: route('profile.show', $this),
-                encoding: new \Endroid\QrCode\Encoding\Encoding('UTF-8'),
-                errorCorrectionLevel: \Endroid\QrCode\ErrorCorrectionLevel::Low,
-                size: 300,
-                margin: 10,
-                roundBlockSizeMode: \Endroid\QrCode\RoundBlockSizeMode::Margin,
-                foregroundColor: new \Endroid\QrCode\Color\Color(0, 0, 0),
-                backgroundColor: new \Endroid\QrCode\Color\Color(255, 255, 255)
-            );
-
-            $writer = new \Endroid\QrCode\Writer\PngWriter;
-            $result = $writer->write($qrCode);
-
-            // Save QR code
-            $filename = 'qr_'.$this->id.'.png';
-            $path = 'qrcodes/'.$filename;
-
-            \Storage::disk('public')->put($path, $result->getString());
-
-            $this->qr_code_path = $path;
-            $this->save();
-
-            return true;
-        } catch (\Exception $e) {
-            \Log::error('QR Code generation failed: '.$e->getMessage());
-
-            return false;
-        }
-    }
-
-    /**
-     * Get missing profile fields for QR code generation
+     * Return a list of human-readable profile fields that are missing.
+     *
+     * @return array<int, string>
      */
     public function getMissingProfileFields(): array
     {
@@ -234,7 +174,257 @@ class User extends Authenticatable
         if (empty($this->email)) {
             $missing[] = 'Email';
         }
+        if (empty($this->student_id)) {
+            $missing[] = 'Student ID';
+        }
+        if (empty($this->phone) && empty($this->contact_number)) {
+            $missing[] = 'Phone';
+        }
+        if (empty($this->school_id) && empty($this->campus) && empty($this->campus_id)) {
+            $missing[] = 'School / Campus';
+        }
 
         return $missing;
     }
+
+    /**
+     * Check if user has a QR code
+     */
+    public function hasQrCode(): bool
+    {
+        return $this->getQrCodePath() !== null;
+    }
+
+    /**
+     * Get relative storage path (under storage/app/public) for the user's QR code.
+     *
+     * @return string|null
+     */
+    public function getQrCodePath(): ?string
+    {
+        $filename = 'qrcodes/qr_' . $this->id . '.png';
+        $full = storage_path('app/public/' . $filename);
+
+        return file_exists($full) ? $filename : null;
+    }
+
+    /**
+     * Get public URL for the user's QR code (or null when missing).
+     *
+     * @return string|null
+     */
+    public function getQrCodeUrl(): ?string
+    {
+        $path = $this->getQrCodePath();
+        if (! $path) {
+            return null;
+        }
+
+        return asset('storage/' . $path);
+    }
+
+    /**
+     * Generate QR code for user profile with custom logo
+     * 
+     * @return string|null Path to generated QR code (relative to storage/app/public) or null on failure
+     */
+    public function generateQrCode(): ?string
+    {
+        if (! $this->isProfileComplete()) {
+            \Log::warning('QR Code generation skipped for user ' . $this->id . ': Profile not complete');
+            return null;
+        }
+
+        try {
+            // Use named route if it exists; otherwise fall back to app URL + profile path
+            if (\Illuminate\Support\Facades\Route::has('profile.qr-info')) {
+                $url = route('profile.qr-info', $this->id);
+            } else {
+                $url = rtrim(config('app.url'), '/') . '/profile/' . $this->id;
+            }
+
+            $logoPath = public_path('qr-code-logo.png');
+            $hasLogo = file_exists($logoPath);
+
+            \Log::info('QR generation: initializing builder for user '.$this->id);
+            $builder = new \Endroid\QrCode\Builder\Builder(
+                writer: new \Endroid\QrCode\Writer\PngWriter(),
+                writerOptions: [],
+                validateResult: false,
+                data: $url,
+                encoding: new \Endroid\QrCode\Encoding\Encoding('UTF-8'),
+                errorCorrectionLevel: \Endroid\QrCode\ErrorCorrectionLevel::High,
+                size: 600,
+                margin: 30,
+                roundBlockSizeMode: \Endroid\QrCode\RoundBlockSizeMode::Margin,
+                foregroundColor: new \Endroid\QrCode\Color\Color(0, 0, 0),
+                backgroundColor: new \Endroid\QrCode\Color\Color(255, 255, 255),
+            );
+
+            $result = $builder->build();
+            \Log::info('QR generation: builder->build() completed for user '.$this->id);
+
+            // Ensure directory exists
+            $qrDirectory = storage_path('app/public/qrcodes');
+            if (!file_exists($qrDirectory)) {
+                mkdir($qrDirectory, 0755, true);
+                \Log::info('QR generation: created directory '.$qrDirectory);
+            }
+
+            $filename = 'qr_' . $this->id . '.png';
+            $path = storage_path('app/public/qrcodes/' . $filename);
+
+            // Delete old QR code if exists
+            if (file_exists($path)) {
+                @unlink($path);
+                \Log::info('QR generation: deleted old QR at '.$path);
+            }
+
+            $result->saveToFile($path);
+            \Log::info('QR generation: saved QR to file '.$path);
+
+            // Attempt to post-process with Intervention Image to add a centered logo
+            if ($hasLogo) {
+                    if (class_exists(\Intervention\Image\ImageManager::class)) {
+                        // Use the library's static constructor for GD driver
+                        $manager = \Intervention\Image\ImageManager::gd();
+
+                        // Load images using read()
+                        $qrImage = $manager->read($path);
+                        $logo = $manager->read($logoPath);
+
+                        $qrWidth = $qrImage->width();
+                            // Increase logo to ~22% so it's more prominent
+                            $logoSize = (int) ($qrWidth * 0.15);
+                        $newHeight = (int) ($logo->height() * ($logoSize / max($logo->width(), 1)));
+                        // Resize maintaining aspect ratio by computing height
+                        $logo->resize($logoSize, $newHeight);
+
+                        // Create white center with inner and outer borders behind the logo
+                            // Increase padding so the white center fully covers the logo area
+                            $squarePadding = 5; // space between logo and white center edge
+                        $innerWhiteSize = $logoSize + ($squarePadding * 2);
+
+                            $innerBorderWidth = 6; // inner (thin) border width
+                            $outerBorderWidth = 10; // outer (thicker) border width
+
+                            // Use stronger colors so borders are clearly visible on white QR backgrounds
+                            $middleBorderColor = '#e5e7eb'; // light gray (inner border)
+                            // Force outer border to pure black for maximum contrast
+                            $outerBorderColor = '#000000'; // black (outer border)
+
+                        // Sizes for each layer
+                        $middleSize = $innerWhiteSize + ($innerBorderWidth * 2);
+                        $outerSize = $middleSize + ($outerBorderWidth * 2);
+
+                        // Build outer border, middle border, and white center
+                        $outer = $manager->create($outerSize, $outerSize, $outerBorderColor);
+                        $middle = $manager->create($middleSize, $middleSize, $middleBorderColor);
+                        $inner = $manager->create($innerWhiteSize, $innerWhiteSize, '#ffffff');
+
+                        // Compose borders and white center, then place the logo
+                        $outer->place($middle, 'center');
+                        $outer->place($inner, 'center');
+                        $outer->place($logo, 'center');
+
+                        // Compose on a truecolor canvas to avoid palette/1-bit issues
+                        $qrCanvas = $manager->create($qrWidth, $qrImage->height(), '#ffffff');
+                        $qrCanvas->place($qrImage, 'center');
+                        // Place overlay using exact top-left offsets to avoid any centering discrepancies
+                        $offsetX = (int)(($qrWidth - $outerSize) / 2);
+                        $offsetY = (int)(($qrImage->height() - $outerSize) / 2);
+                        $qrCanvas->place($outer, 'top-left', $offsetX, $offsetY);
+
+                        // Save final image (force PNG)
+                        $qrCanvas->save($path);
+
+                                    // Post-process with GD to add an unmistakable white center + inner/outer borders and the logo
+                                    if ($hasLogo) {
+                                        try {
+                                            if (function_exists('imagecreatefrompng')) {
+                                                // Load QR and logo via GD
+                                                $qrIm = imagecreatefrompng($path);
+                                                imagesavealpha($qrIm, true);
+                                                $w = imagesx($qrIm);
+                                                $h = imagesy($qrIm);
+
+                                                $logoIm = imagecreatefrompng($logoPath);
+                                                imagesavealpha($logoIm, true);
+                                                $logoW = imagesx($logoIm);
+                                                $logoH = imagesy($logoIm);
+
+                                                // Target logo width as percentage of QR width
+                                                $targetLogoW = (int) ($w * 0.12);
+                                                $targetLogoH = (int) ($logoH * ($targetLogoW / max($logoW, 1)));
+
+                                                // Resize logo into a truecolor canvas with alpha
+                                                $resizedLogo = imagecreatetruecolor($targetLogoW, $targetLogoH);
+                                                imagesavealpha($resizedLogo, true);
+                                                $trans = imagecolorallocatealpha($resizedLogo, 0, 0, 0, 127);
+                                                imagefill($resizedLogo, 0, 0, $trans);
+                                                imagecopyresampled($resizedLogo, $logoIm, 0, 0, 0, 0, $targetLogoW, $targetLogoH, $logoW, $logoH);
+
+                                                // Define sizes for white center and borders
+                                                $squarePadding = (int) ($targetLogoW * 0.08); // generous padding
+                                                $innerWhiteSize = $targetLogoW + ($squarePadding * 2);
+                                                $innerBorderW = 6;
+                                                $outerBorderW = 15;
+
+                                                $middleSize = $innerWhiteSize + ($innerBorderW * 2);
+                                                $outerSize = $middleSize + ($outerBorderW * 2);
+
+                                                // Coordinates to center the outer block
+                                                $outerX = (int)(($w - $outerSize) / 2);
+                                                $outerY = (int)(($h - $outerSize) / 2);
+
+                                                // Colors
+                                                $outerColor = imagecolorallocate($qrIm, 255, 255, 255); // white outer border
+                                                $middleColor = imagecolorallocate($qrIm, 126, 182, 55); // primary inner border
+                                                $white = imagecolorallocate($qrIm, 255, 255, 255);
+
+                                                // Draw outer border (filled)
+                                                imagefilledrectangle($qrIm, $outerX, $outerY, $outerX + $outerSize - 1, $outerY + $outerSize - 1, $outerColor);
+
+                                                // Draw middle border inset by outerBorderW
+                                                $midX = $outerX + $outerBorderW;
+                                                $midY = $outerY + $outerBorderW;
+                                                imagefilledrectangle($qrIm, $midX, $midY, $midX + $middleSize - 1, $midY + $middleSize - 1, $middleColor);
+
+                                                // Draw inner white square inset by outer+inner border widths
+                                                $inX = $midX + $innerBorderW;
+                                                $inY = $midY + $innerBorderW;
+                                                imagefilledrectangle($qrIm, $inX, $inY, $inX + $innerWhiteSize - 1, $inY + $innerWhiteSize - 1, $white);
+
+                                                // Paste resized logo centered inside inner white
+                                                $logoDestX = $inX + (int)(($innerWhiteSize - $targetLogoW) / 2);
+                                                $logoDestY = $inY + (int)(($innerWhiteSize - $targetLogoH) / 2);
+                                                imagecopy($qrIm, $resizedLogo, $logoDestX, $logoDestY, 0, 0, $targetLogoW, $targetLogoH);
+
+                                                // Save PNG (preserve alpha)
+                                                imagepng($qrIm, $path);
+
+                                                imagedestroy($qrIm);
+                                                imagedestroy($logoIm);
+                                                imagedestroy($resizedLogo);
+
+                                                \Log::info('QR generation: GD logo overlay applied for user '.$this->id);
+                                            } else {
+                                                \Log::warning('GD functions not available; skipping logo overlay');
+                                            }
+                                        } catch (\Exception $e) {
+                                            \Log::warning('Could not add GD logo overlay: ' . $e->getMessage());
+                                        }
+                                    }
+                                } // end if function_exists(imagecreatefrompng)
+                        } // end if class_exists(Intervention\Image\ImageManager)
+
+            // Return relative path on success
+            return 'qrcodes/' . $filename;
+
+        } catch (\Exception $e) {
+            \Log::error('QR generation failed for user ' . $this->id . ': ' . $e->getMessage());
+            return null;
+        }
+    }
+
 }

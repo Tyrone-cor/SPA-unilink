@@ -582,7 +582,7 @@ export default function ProfileShow({ user, stats, recentActivity, qrCode }: Pro
                                     );
                                 })
                             ) : (
-                                <div className="bg-[var(--secondary)] sm:rounded-xl shadow-sm p-12 text-center">
+                                <div className="p-12 text-center">
                                     <h3 className="text-lg font-medium text-[var(--text-darkest)] mb-2">
                                         No posts yet
                                     </h3>

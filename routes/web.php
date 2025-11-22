@@ -3,6 +3,7 @@
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\QrCodeController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/dashboard')->name('home');
@@ -16,8 +17,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('profile/{user?}', [ProfileController::class, 'show'])->name('profile.show');
     Route::patch('profile/background-photo', [ProfileController::class, 'uploadBackgroundPhoto'])->name('profile.background-photo.upload');
     Route::delete('profile/background-photo', [ProfileController::class, 'deleteBackgroundPhoto'])->name('profile.background-photo.delete');
-    Route::post('profile/qr-code/generate', [ProfileController::class, 'generateQrCode'])->name('profile.qr-code.generate');
-    Route::get('profile/qr-code/download', [ProfileController::class, 'downloadQrCode'])->name('profile.qr-code.download');
+    Route::post('profile/qr-code/generate', [QrCodeController::class, 'generate'])->name('profile.qr-code.generate');
+    Route::get('profile/qr-code/download', [QrCodeController::class, 'download'])->name('profile.qr-code.download');
 
     // API Routes for School and Campus
     Route::get('api/schools/{school}/campuses', function ($schoolId) {
