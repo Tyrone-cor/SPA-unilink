@@ -255,7 +255,7 @@ export function UnilinkFeed({ items, composer }: UnilinkFeedProps) {
     }, [normalized, origin, pinnedOnly, search, visibility, withMediaOnly]);
 
     return (
-        <section className="space-y-3 sm:space-y-4 theme-transition">
+        <section className="space-y-1 sm:space-y-3 theme-transition">
             <CreatePostComposer
                 avatar={auth.user.avatar}
                 name={auth.user.name}
@@ -283,7 +283,7 @@ export function UnilinkFeed({ items, composer }: UnilinkFeedProps) {
                 <AdvancedFilterHint />
             )}
 
-            <div className="space-y-4 sm:space-y-5">
+            <div className="space-y-1 sm:space-y-3">
                 {filtered.length === 0 ? (
                     <EmptyFeedState />
                 ) : (
@@ -784,7 +784,7 @@ function PostSummaryBar({ post }: { post: NormalizedFeedItem }) {
 
 function PostActions({ post, onReact, onCommentClick }: { post: NormalizedFeedItem; onReact: (type: ReactionType) => void; onCommentClick?: () => void }) {
     return (
-        <div className="px-3 mx-3 sm:mx-4 sm:px-4 py-1 bg-[var(--card)] border-t border-[var(--border)] theme-transition">
+        <div className="sm:px-3 sm:mx-3 sm:mx-4 sm:px-4 py-1 bg-[var(--card)] border-t border-[var(--border)] theme-transition">
             <div className="flex items-center justify-between">
                 <div className="flex items-center justify-around w-full gap-1 sm:gap-0">
                     <ReactionButton currentReaction={post.currentUserReaction as ReactionType | null} onReact={onReact} />

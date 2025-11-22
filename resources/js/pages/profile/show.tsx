@@ -386,7 +386,7 @@ export default function ProfileShow({ user, stats, recentActivity, qrCode }: Pro
         <AppLayout>
             <Head title={`${user.name}'s Profile`} />
 
-            <div className="space-y-3">
+            <div className="space-y-1 sm:space-y-3">
                 {/* Profile Header */}
                 <div className="bg-[var(--card)] sm:rounded-xl shadow-sm overflow-hidden">
                     {/* Cover Photo */}
@@ -563,9 +563,9 @@ export default function ProfileShow({ user, stats, recentActivity, qrCode }: Pro
                 </div>
 
                 {/* Tab Content */}
-                <div className="space-y-3">
+                <div className="space-y-1 sm:space-y-3">
                     {activeTab === 'posts' && (
-                        <div className="space-y-3">
+                        <div className="space-y-1 sm:space-y-3">
                             {feedItems.length > 0 ? (
                                 feedItems.map((activity) => {
                                     const normalizedPost = normalizeFeedItem(activity);
@@ -597,7 +597,7 @@ export default function ProfileShow({ user, stats, recentActivity, qrCode }: Pro
                     )}
 
                     {activeTab === 'profile' && (
-                        <div className="space-y-3">
+                        <div className="space-y-1 sm:space-y-3">
                             <ProfileInfoSection
                                 title="📘 Academic Information"
                                 icon="academic"
@@ -676,7 +676,7 @@ export default function ProfileShow({ user, stats, recentActivity, qrCode }: Pro
                     )}
 
                     {activeTab === 'qrcode' && user.is_own_profile && (
-                        <div className="space-y-3">
+                        <div className="space-y-1 sm:space-y-3">
                             {!qrCode.isProfileComplete ? (
                                 <div className="bg-[var(--card)] sm:rounded-xl shadow-sm overflow-hidden">
                                     <div className="bg-gradient-to-r from-yellow-500 to-orange-500 p-6 text-white">

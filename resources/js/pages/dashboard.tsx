@@ -42,7 +42,7 @@ export default function Dashboard({ feed, postComposer }: DashboardProps) {
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Dashboard" />
-            <div className="flex flex-1 flex-col gap-4 pb-12 pt-4 sm:gap-5">
+            <div className="flex flex-1 flex-col gap-4 pt-1 sm:pt-4 sm:gap-5">
                 <UnilinkFeed items={feed} composer={postComposer} />
             </div>
         </AppLayout>
