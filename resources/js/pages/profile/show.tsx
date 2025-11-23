@@ -386,7 +386,7 @@ export default function ProfileShow({ user, stats, recentActivity, qrCode }: Pro
         <AppLayout>
             <Head title={`${user.name}'s Profile`} />
 
-            <div className="space-y-1 sm:space-y-3">
+            <div className="space-y-1 sm:mt-3 sm:space-y-3">
                 {/* Profile Header */}
                 <div className="bg-[var(--card)] sm:rounded-xl shadow-sm overflow-hidden">
                     {/* Cover Photo */}
