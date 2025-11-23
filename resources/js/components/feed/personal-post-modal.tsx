@@ -203,13 +203,13 @@ export function PersonalPostModal({ open, onOpenChange, avatar, initials, name, 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="flex h-full max-h-[90vh] flex-col overflow-hidden border-0 p-0 sm:h-auto sm:max-h-[70vh] sm:max-w-lg">
-                <div className="flex min-h-0 flex-1 flex-col bg-[var(--card)]">
+                <div className="flex min-h-0 flex-1 flex-col bg-card">
                     <div className="flex items-center justify-between border-b p-4">
-                        <DialogTitle className="text-lg font-semibold text-[var(--text-darkest)]">Create Post</DialogTitle>
+                        <DialogTitle className="text-lg font-semibold text-darkest">Create Post</DialogTitle>
                         <button
                             type="button"
                             onClick={closeModal}
-                            className="rounded-full p-1 text-[var(--text-third-darkest)] transition hover:bg-[var(--secondary-hover)] hover:text-[var(--text-second-darkest)] cursor-pointer"
+                            className="rounded-full p-1 text-third-darkest transition hover:bg-secondary-hover hover:text-second-darkest cursor-pointer"
                         >
                             <X className="h-5 w-5" />
                         </button>
@@ -220,9 +220,9 @@ export function PersonalPostModal({ open, onOpenChange, avatar, initials, name, 
                             <div className="flex items-center gap-3">
                                 <AvatarDisplay avatar={avatar} initials={initials} name={name} />
                                 <div className="flex-1">
-                                    <p className="text-sm font-medium text-[var(--text-darkest)]">{name}</p>
+                                    <p className="text-sm font-medium text-darkest">{name}</p>
                                     <select
-                                        className="mt-0.5 w-full border-0 bg-transparent text-xs text-[var(--text-second-darkest)] focus:outline-none focus:ring-0"
+                                        className="mt-0.5 w-full border-0 bg-transparent text-xs text-second-darkest focus:outline-none focus:ring-0"
                                         value={form.data.organization_id}
                                         onChange={(event) => form.setData('organization_id', event.target.value)}
                                     >
@@ -245,7 +245,7 @@ export function PersonalPostModal({ open, onOpenChange, avatar, initials, name, 
                             )}
 
                             <textarea
-                                className="w-full resize-none border-0 bg-transparent text-lg font-medium text-[var(--text-darkest)] placeholder:text-[var(--text-third-darkest)] focus:outline-none"
+                                className="w-full resize-none border-0 bg-transparent text-lg font-medium text-darkest placeholder:text-third-darkest focus:outline-none"
                                 rows={4}
                                 placeholder="Any updates from school?"
                                 value={form.data.content}
@@ -256,7 +256,7 @@ export function PersonalPostModal({ open, onOpenChange, avatar, initials, name, 
                             {sections.title && (
                                 <input
                                     type="text"
-                                    className="w-full rounded-md border px-3 py-2 text-sm text-[var(--text-darkest)] shadow-sm focus:border-[var(--primary-color)] focus:outline-none bg-[var(--secondary)]"
+                                    className="w-full rounded-md border px-3 py-2 text-sm text-darkest shadow-sm focus:border-primary focus:outline-none bg-secondary"
                                     placeholder="Post title"
                                     value={form.data.title}
                                     onChange={(event) => form.setData('title', event.target.value)}
@@ -264,10 +264,10 @@ export function PersonalPostModal({ open, onOpenChange, avatar, initials, name, 
                             )}
 
                             {sections.visibility && (
-                                <div className="rounded-lg border border bg-[var(--secondary)] p-3">
-                                    <label className="text-sm font-semibold text-[var(--text-second-darkest)]">Who can see this?</label>
+                                <div className="rounded-lg border border bg-secondary p-3">
+                                    <label className="text-sm font-semibold text-second-darkest">Who can see this?</label>
                                     <select
-                                        className="mt-2 w-full rounded-md border px-3 py-2 text-sm font-medium text-[var(--text-second-darkest)] focus:border-[var(--primary-color)] focus:outline-none bg-[var(--secondary)]"
+                                        className="mt-2 w-full rounded-md border px-3 py-2 text-sm font-medium text-second-darkest focus:border-primary focus:outline-none bg-secondary"
                                         value={form.data.visibility}
                                         onChange={(event) => form.setData('visibility', event.target.value)}
                                     >
@@ -278,7 +278,7 @@ export function PersonalPostModal({ open, onOpenChange, avatar, initials, name, 
                                         ))}
                                     </select>
                                     {visibilityOptions.find((entry) => entry.value === form.data.visibility)?.description && (
-                                        <p className="mt-1 text-xs text-[var(--text-second-darkest)]">
+                                        <p className="mt-1 text-xs text-second-darkest">
                                             {visibilityOptions.find((entry) => entry.value === form.data.visibility)?.description}
                                         </p>
                                     )}
@@ -286,15 +286,15 @@ export function PersonalPostModal({ open, onOpenChange, avatar, initials, name, 
                             )}
 
                             {sections.tags && options?.tags?.length ? (
-                                <div className="rounded-lg border border bg-[var(--secondary)] p-3">
-                                    <label className="text-sm font-semibold text-[var(--text-second-darkest)]">Post tags</label>
+                                <div className="rounded-lg border border bg-secondary p-3">
+                                    <label className="text-sm font-semibold text-second-darkest">Post tags</label>
                                     <div className="mt-3 grid grid-cols-2 gap-2 max-h-48 overflow-y-auto">
                                         {options.tags.map((tag) => {
                                             const active = form.data.tags.includes(tag.id);
                                             return (
                                                 <label
                                                     key={tag.id}
-                                                    className="flex cursor-pointer items-center rounded-lg border p-3 transition hover:bg-[var(--secondary-hover)]"
+                                                    className="flex cursor-pointer items-center rounded-lg border p-3 transition hover:bg-secondary-hover"
                                                 >
                                                     <input
                                                         type="checkbox"
@@ -314,7 +314,7 @@ export function PersonalPostModal({ open, onOpenChange, avatar, initials, name, 
                                                             className="inline-block h-3 w-3 rounded-full mr-2"
                                                             style={{ backgroundColor: tag.color || '#7BC74D' }}
                                                         />
-                                                        <span className="text-sm text-[var(--text-second-darkest)]">{tag.name}</span>
+                                                        <span className="text-sm text-second-darkest">{tag.name}</span>
                                                     </div>
                                                 </label>
                                             );
@@ -324,17 +324,17 @@ export function PersonalPostModal({ open, onOpenChange, avatar, initials, name, 
                             ) : null}
 
                             {sections.images && (
-                                <div className="rounded-lg border border bg-[var(--secondary)] p-3">
-                                    <label className="text-sm font-semibold text-[var(--text-second-darkest)]">Add images</label>
+                                <div className="rounded-lg border border bg-secondary p-3">
+                                    <label className="text-sm font-semibold text-second-darkest">Add images</label>
                                     <input
                                         type="file"
                                         multiple
                                         accept="image/*"
-                                        className="mt-2 w-full cursor-pointer text-sm text-[var(--text-second-darkest)] file:mr-3 file:rounded-full file:border-0 file:bg-[var(--primary-lightest)] file:px-4 file:py-2 file:text-sm file:font-semibold file:text-[var(--primary-color)] hover:file:bg-[var(--primary-lightest)]"
+                                        className="mt-2 w-full cursor-pointer text-sm text-second-darkest file:mr-3 file:rounded-full file:border-0 file:bg-primary-lightest file:px-4 file:py-2 file:text-sm file:font-semibold file:text-primary hover:file:bg-primary-lightest"
                                         onChange={handleFileInput('images')}
                                     />
                                     {form.data.images.length > 0 && (
-                                        <ul className="mt-2 space-y-1 text-xs text-[var(--text-second-darkest)]">
+                                        <ul className="mt-2 space-y-1 text-xs text-second-darkest">
                                             {form.data.images.map((file, index) => (
                                                 <li key={`${file.name}-${index}`}>{file.name}</li>
                                             ))}
@@ -344,16 +344,16 @@ export function PersonalPostModal({ open, onOpenChange, avatar, initials, name, 
                             )}
 
                             {sections.files && (
-                                <div className="rounded-lg border border bg-[var(--secondary)] p-3">
-                                    <label className="text-sm font-semibold text-[var(--text-second-darkest)]">Attach files</label>
+                                <div className="rounded-lg border border bg-secondary p-3">
+                                    <label className="text-sm font-semibold text-second-darkest">Attach files</label>
                                     <input
                                         type="file"
                                         multiple
-                                        className="mt-2 w-full cursor-pointer text-sm text-[var(--text-second-darkest)] file:mr-3 file:rounded-full file:border-0 file:bg-[var(--secondary)] file:px-4 file:py-2 file:text-sm file:font-semibold file:text-[var(--text-second-darkest)] hover:file:bg-[var(--secondary-hover)]"
+                                        className="mt-2 w-full cursor-pointer text-sm text-second-darkest file:mr-3 file:rounded-full file:border-0 file:bg-secondary file:px-4 file:py-2 file:text-sm file:font-semibold file:text-second-darkest hover:file:bg-secondary-hover"
                                         onChange={handleFileInput('attachments')}
                                     />
                                     {form.data.attachments.length > 0 && (
-                                        <ul className="mt-2 space-y-1 text-xs text-[var(--text-second-darkest)]">
+                                        <ul className="mt-2 space-y-1 text-xs text-second-darkest">
                                             {form.data.attachments.map((file, index) => (
                                                 <li key={`${file.name}-${index}`}>{file.name}</li>
                                             ))}
@@ -363,11 +363,11 @@ export function PersonalPostModal({ open, onOpenChange, avatar, initials, name, 
                             )}
 
                             {sections.facebook && (
-                                <div className="rounded-lg border bg-[var(--secondary)] p-3">
-                                    <label className="text-sm font-semibold text-[var(--text-second-darkest)]">Facebook post URL</label>
+                                <div className="rounded-lg border bg-secondary p-3">
+                                    <label className="text-sm font-semibold text-second-darkest">Facebook post URL</label>
                                     <input
                                         type="url"
-                                        className="mt-2 w-full rounded-md border px-3 py-2 text-sm text-[var(--text-second-darkest)] focus:border-[var(--primary-color)] focus:outline-none bg-[var(--secondary)]"
+                                        className="mt-2 w-full rounded-md border px-3 py-2 text-sm text-second-darkest focus:border-primary focus:outline-none bg-secondary"
                                         placeholder="https://www.facebook.com/..."
                                         value={form.data.facebook_embed_url}
                                         onChange={(event) => form.setData('facebook_embed_url', event.target.value)}
@@ -378,7 +378,7 @@ export function PersonalPostModal({ open, onOpenChange, avatar, initials, name, 
 
                         <div className="border-t p-4">
                             <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-                                <p className="text-sm font-semibold text-[var(--text-second-darkest)]">Add to your post</p>
+                                <p className="text-sm font-semibold text-second-darkest">Add to your post</p>
                                 <div className="flex flex-wrap items-center justify-between">
                                     <SectionButton icon={Sparkles} label="Title" active={sections.title} onClick={() => toggleSection('title')} />
                                     <SectionButton icon={Users2} label="Audience" active={sections.visibility} onClick={() => toggleSection('visibility')} />
@@ -391,7 +391,7 @@ export function PersonalPostModal({ open, onOpenChange, avatar, initials, name, 
 
                             <button
                                 type="submit"
-                                className="inline-flex w-full items-center justify-center rounded-md bg-[var(--primary-color)] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-var(--primary-lightest) cursor-pointer disabled:opacity-60"
+                                className="inline-flex w-full items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-lightest cursor-pointer disabled:opacity-60"
                                 disabled={submitting}
                             >
                                 {submitting ? (
@@ -430,8 +430,8 @@ function SectionButton({
             disabled={disabled}
             className={`inline-flex items-center gap-1 cursor-pointer rounded-full px-3 py-1 text-xs font-semibold transition ${
                 active
-                    ? 'bg-[var(--primary-color)]/15 text-[var(--primary-color)]'
-                    : 'text-[var(--text-second-darkest)] hover:bg-[var(--secondary)]'
+                    ? 'bg-primary/15 text-primary'
+                    : 'text-second-darkest hover:bg-secondary'
             } ${disabled ? 'cursor-not-allowed opacity-40' : ''}`}
         >
             <Icon className="h-4 w-4" />
@@ -446,7 +446,7 @@ function AvatarDisplay({ avatar, initials, name }: { avatar?: string; initials: 
     }
 
     return (
-        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--primary-lightest)] text-sm font-semibold text-[var(--primary-color)]">
+        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-lightest text-sm font-semibold text-primary">
             {initials}
         </span>
     );

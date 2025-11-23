@@ -17,19 +17,19 @@
     --radius-md: calc(var(--radius) - 2px);
     --radius-sm: calc(var(--radius) - 4px);
 
-    --color-background: var(--background);
+    /* --color-background: var(--background); */
     --color-foreground: var(--foreground);
 
-    --color-card: var(--card);
+    /* --color-card: var(--card); */
     --color-card-foreground: var(--card-foreground);
 
     --color-popover: var(--popover);
     --color-popover-foreground: var(--popover-foreground);
 
-    --color-primary: var(--primary);
+    /* --color-primary: var(--primary); */
     --color-primary-foreground: var(--primary-foreground);
 
-    --color-secondary: var(--secondary);
+    /* --color-secondary: var(--secondary); */
     --color-secondary-foreground: var(--secondary-foreground);
 
     --color-muted: var(--muted);
@@ -41,7 +41,7 @@
     --color-destructive: var(--destructive);
     --color-destructive-foreground: var(--destructive-foreground);
 
-    --color-border: var(--border);
+    /* --color-border: var(--border); */
     --color-input: var(--input);
     --color-ring: var(--ring);
 
@@ -59,9 +59,39 @@
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-ring: var(--sidebar-ring);
+
+
+
+    /* ------------------------------------------------------------------------------------------- */
+
+
+    /* Mapping custom variables to short form version */
+
+    /* Primary */
+    --color-primary: var(--primary-color);
+    --color-primary-lightest: var(--primary-lightest);
+    --color-primary-darkest: var(--primary-darkest);
+
+    /* Backgrounds */
+    --color-background: var(--background);
+    --color-card: var(--card);
+    --color-border: var(--border);
+    --color-secondary: var(--secondary);
+    --color-secondary-hover: var(--secondary-hover);
+    --color-tertiary: var(--tertiary);
+    --color-tertiary-hover: var(--tertiary-hover);
+
+    /* Text */
+    --color-darkest: var(--text-darkest);
+    --color-second-darkest: var(--text-second-darkest);
+    --color-third-darkest: var(--text-third-darkest);
+
+ /* ------------------------------------------------------------------------------------------- */
 }
 
 :root {
+
+ /* ------------------------------------------------------------------------------------------- */
 
     /* Custom Colors */
 
@@ -84,6 +114,7 @@
     --text-second-darkest: oklch(0.30 0.005 255);
     --text-third-darkest: oklch(0.50 0.005 255);
 
+ /* ------------------------------------------------------------------------------------------- */
 
     /* Default Colors */
     --foreground: oklch(0.145 0 0);
@@ -118,6 +149,8 @@
 
 .dark {
 
+ /* ------------------------------------------------------------------------------------------- */
+
     /* Custom Colors */
 
     /* Primary */
@@ -139,6 +172,7 @@
     --text-second-darkest: oklch(0.9 0.005 255);
     --text-third-darkest: oklch(0.7 0.005 255);
 
+ /* ------------------------------------------------------------------------------------------- */
 
     /* Default Colors */
     --foreground: oklch(0.985 0 0);

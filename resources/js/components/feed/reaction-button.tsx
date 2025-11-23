@@ -66,7 +66,7 @@ export function ReactionButton({ currentReaction, onReact, className }: Reaction
             {/* Reaction Popup */}
             <div
                 className={cn(
-                    'absolute bottom-full left-0 mb-2 flex items-center gap-2 rounded-full bg-white p-1 shadow-lg ring-1 ring-black/5 transition-all duration-200 bg-[var(--secondary)] dark:ring-white/10',
+                    'absolute bottom-full left-0 mb-2 flex items-center gap-2 rounded-full bg-white p-1 shadow-lg ring-1 ring-black/5 transition-all duration-200 bg-secondary dark:ring-white/10',
                     isHovering
                         ? 'visible translate-y-0 opacity-100 scale-100'
                         : 'invisible translate-y-2 opacity-0 scale-95 pointer-events-none'
@@ -106,8 +106,8 @@ export function ReactionButton({ currentReaction, onReact, className }: Reaction
                 className={cn(
                     'flex items-center space-x-1 cursor-pointer sm:space-x-2 rounded-lg px-2 py-1.5 sm:px-4 transition-colors theme-transition',
                     currentReaction
-                        ? 'bg-[var(--secondary-hover)] text-[var(--primary-color)]'
-                        : 'text-[var(--text-second-darkest)] cursor-pointer hover:bg-[var(--secondary-hover)]',
+                        ? 'bg-secondary-hover text-primary'
+                        : 'text-second-darkest cursor-pointer hover:bg-secondary-hover',
                     className
                 )}
                 style={currentReaction ? { color: currentMeta?.color } : undefined}

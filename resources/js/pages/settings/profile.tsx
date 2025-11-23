@@ -958,7 +958,7 @@ export default function Profile({
                                                 {skills.map((skill, index) => (
                                                     <span
                                                         key={index}
-                                                        className="inline-flex items-center rounded-full border border-[var(--primary-lightest)] bg-[var(--secondary)] px-3 py-1 text-sm text-[var(--primary-color)] dark:border-[var(--primary-lightest)]"
+                                                        className="inline-flex items-center rounded-full border border-primary-lightest bg-secondary px-3 py-1 text-sm text-primary dark:border-primary-lightest"
                                                     >
                                                         <span>{skill}</span>
                                                         <button
@@ -968,7 +968,7 @@ export default function Profile({
                                                                     index,
                                                                 )
                                                             }
-                                                            className="ml-2 text-[var(--primary-color)] hover:text-red-500"
+                                                            className="ml-2 text-primary hover:text-red-500"
                                                         >
                                                             <svg
                                                                 className="h-3 w-3"
@@ -1155,7 +1155,7 @@ export default function Profile({
                                             <button
                                                 type="button"
                                                 onClick={addSocialLink}
-                                                className="w-full rounded-md border-2 border-dashed py-2 text-muted-foreground transition-colors hover:border-[var(--primary-color)] hover:text-[var(--primary-color)]"
+                                                className="w-full rounded-md border-2 border-dashed py-2 text-muted-foreground transition-colors hover:border-primary hover:text-primary"
                                             >
                                                 <svg
                                                     className="mr-2 inline h-4 w-4"
