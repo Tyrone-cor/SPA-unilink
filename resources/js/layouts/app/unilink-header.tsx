@@ -2,6 +2,7 @@ import { useInitials } from '@/hooks/use-initials';
 import { cn, resolveUrl } from '@/lib/utils';
 import { type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
+import { UserAvatar } from '@/components/ui/user-avatar';
 import {
     Bell,
     ChevronDown,
@@ -245,9 +246,7 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
                                 className="flex items-center gap-2 rounded-full bg-card px-2 py-1 text-left shadow-sm transition hover:border-primary focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer"
                                 onClick={() => setUserMenuOpen((prev) => !prev)}
                             >
-                                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary-lightest font-semibold text-primary">
-                                    {userInitials}
-                                </span>
+                                <UserAvatar avatar={auth.user.avatar} initials={userInitials} name={auth.user.name} size="md" />
                                 <span className="hidden text-sm font-medium text-darkest sm:flex sm:flex-col">
                                     {auth.user.name}
                                     <span className="text-xs font-normal text-second-darkest">
