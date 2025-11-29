@@ -273,6 +273,13 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
                                             Profile & Settings
                                         </Link>
                                         <Link
+                                            href="/saved-posts"
+                                            className="block px-4 py-2 text-sm text-darkest transition hover:bg-secondary-hover hover:text-primary cursor-pointer"
+                                            onClick={() => setUserMenuOpen(false)}
+                                        >
+                                            Saved posts
+                                        </Link>
+                                        <Link
                                             href="/settings"
                                             className="block px-4 py-2 text-sm text-darkest transition hover:bg-secondary-hover hover:text-primary cursor-pointer"
                                             onClick={() => setUserMenuOpen(false)}

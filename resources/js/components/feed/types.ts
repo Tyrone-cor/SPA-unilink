@@ -58,6 +58,14 @@ export interface NormalizedFeedItem {
     share?: NormalizedSharePreview | null;
     currentUserReaction?: string | null;
     reactionCounts: Record<string, number>;
+    // Optional flags & metadata used by post actions (edit/delete/save/report)
+    canEdit?: boolean;
+    canDelete?: boolean;
+    isSaved?: boolean;
+    isReported?: boolean;
+    rawImages?: string[];
+    status?: string;
+    facebookEmbedUrl?: string | null;
 }
 
 export interface PostComposerOptions {
@@ -81,6 +89,7 @@ export interface PostResponsePayload {
     is_pinned?: boolean;
     published_at?: string | null;
     images?: string[];
+    raw_images?: string[];
     attachments?: unknown[];
     facebook_embed_url?: string | null;
     user?: {

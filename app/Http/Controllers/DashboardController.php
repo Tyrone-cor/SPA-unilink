@@ -101,7 +101,8 @@ class DashboardController extends Controller
                 'user:id,name,avatar',
                 'organization:id,name,slug',
                 'group:id,name,slug',
-                'tags:id,name,color',
+                'postMethod:id,name,slug',
+                'tags:id,name,slug,color',
                 'fileAttachments:id,post_id,original_filename,file_path,file_size,mime_type,file_type',
                 'reactions' => fn ($query) => $query->where('user_id', $user?->id)->select('id', 'reactable_id', 'reactable_type', 'user_id', 'type'),
             ])
@@ -211,6 +212,8 @@ class DashboardController extends Controller
 
     protected function presentPost(Post $post): array
     {
+        $user = auth()->user();
+
         return [
             'id' => $post->id,
             'type' => 'post',
@@ -220,6 +223,9 @@ class DashboardController extends Controller
                 'title' => $post->title,
                 'content' => $post->content,
                 'body' => $post->content,
+                'type' => $post->type,
+                'status' => $post->status,
+                'facebook_embed_url' => $post->facebook_embed_url,
                 'user' => $post->user ? [
                     'id' => $post->user->id,
                     'name' => $post->user->name,
@@ -227,10 +233,18 @@ class DashboardController extends Controller
                 ] : null,
                 'organization' => $post->organization?->only(['id', 'name', 'slug']),
                 'group' => $post->group?->only(['id', 'name', 'slug']),
+                'organization_id' => $post->organization_id,
+                'group_id' => $post->group_id,
+                'post_method' => $post->postMethod ? [
+                    'id' => $post->postMethod->id,
+                    'name' => $post->postMethod->name,
+                    'slug' => $post->postMethod->slug,
+                ] : null,
                 'is_pinned' => $post->is_pinned,
                 'visibility' => $post->visibility,
                 'published_at' => optional($post->published_at)->toISOString(),
                 'images' => $this->formatImages($post->images ?? []),
+                'raw_images' => $post->images ?? [],
                 'files' => $post->fileAttachments->map(fn ($attachment) => $this->formatAttachment($attachment))->all(),
                 'tags' => $post->tags->map(fn ($tag) => [
                     'id' => $tag->id,
@@ -250,6 +264,10 @@ class DashboardController extends Controller
                     'sad' => $post->sads_count ?? 0,
                     'angry' => $post->angrys_count ?? 0,
                 ],
+                'can_edit' => $user ? $user->id === $post->user_id : false,
+                'can_delete' => $user ? $user->id === $post->user_id : false,
+                'is_saved' => $user ? $post->isSavedBy($user) : false,
+                'is_reported' => $user ? $post->isReportedBy($user) : false,
             ],
         ];
     }

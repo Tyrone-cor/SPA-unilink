@@ -219,4 +219,36 @@ class Post extends Model
                 });
         });
     }
+
+    public function savedBy(): HasMany
+    {
+        return $this->hasMany(SavedPost::class);
+    }
+
+    public function reports(): HasMany
+    {
+        return $this->hasMany(ReportedPost::class);
+    }
+
+    public function isSavedBy(?User $user): bool
+    {
+        if (! $user) {
+            return false;
+        }
+
+        return $this->savedBy()
+            ->where('user_id', $user->id)
+            ->exists();
+    }
+
+    public function isReportedBy(?User $user): bool
+    {
+        if (! $user) {
+            return false;
+        }
+
+        return $this->reports()
+            ->where('user_id', $user->id)
+            ->exists();
+    }
 }

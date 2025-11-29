@@ -86,6 +86,11 @@ class User extends Authenticatable
         return $this->hasMany(Post::class);
     }
 
+    public function savedPosts(): HasMany
+    {
+        return $this->hasMany(SavedPost::class);
+    }
+
     public function organizations(): BelongsToMany
     {
         return $this->belongsToMany(Organization::class, 'organization_members')

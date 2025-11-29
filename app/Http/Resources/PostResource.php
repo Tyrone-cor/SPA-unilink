@@ -29,12 +29,14 @@ class PostResource extends JsonResource
                 ->filter()
                 ->values()
                 ->all(),
+            'raw_images' => $this->images ?? [],
             'attachments' => $this->attachments ?? [],
             'facebook_embed_url' => $this->facebook_embed_url,
             'user' => $this->whenLoaded('user', function () {
                 return [
                     'id' => $this->user->id,
                     'name' => $this->user->name,
+                    'avatar' => $this->user->avatar ? Storage::disk('public')->url($this->user->avatar) : null,
                 ];
             }),
             'organization' => $this->whenLoaded('organization', function () {

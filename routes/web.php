@@ -4,6 +4,8 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\QrCodeController;
+use App\Http\Controllers\ReportedPostController;
+use App\Http\Controllers\SavedPostController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/dashboard')->name('home');
@@ -12,6 +14,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
     Route::get('posts', [PostController::class, 'index'])->name('posts.index');
     Route::post('posts', [PostController::class, 'store'])->name('posts.store');
+    Route::get('posts/{post}', [PostController::class, 'show'])->name('posts.show');
+    Route::put('posts/{post}', [PostController::class, 'update'])->name('posts.update');
+    Route::delete('posts/{post}', [PostController::class, 'destroy'])->name('posts.destroy');
 
     // Profile routes
     Route::get('profile/{user?}', [ProfileController::class, 'show'])->name('profile.show');
@@ -27,6 +32,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Reactions
     Route::post('reactions/toggle', [\App\Http\Controllers\ReactionController::class, 'toggle'])->name('reactions.toggle');
+
+    // Saved posts
+    Route::get('saved-posts', [SavedPostController::class, 'index'])->name('saved-posts.index');
+    Route::post('posts/{post}/save', [SavedPostController::class, 'toggle'])->name('posts.save');
+
+    // Reported posts
+    Route::post('posts/{post}/report', [ReportedPostController::class, 'store'])->name('posts.report');
 
     // Comment routes
     Route::get('posts/{post}/comments', [\App\Http\Controllers\CommentController::class, 'index'])->name('posts.comments.index');

@@ -67,7 +67,6 @@ Convert the Blade-based Laravel app located in SPA-unilink/original-unilink/ int
     - Shared logic → `resources/js/hooks` or `resources/js/utils`
 7. Migrate assets (images, icons, styles) as needed, keeping paths updated.
 8. Use my existing color scheme and design system from the original app.
-9. Always use variables for colors, fonts, and spacing in CSS/Tailwind.
 ---
 
 ## Additional Instructions (Optional but Recommended)

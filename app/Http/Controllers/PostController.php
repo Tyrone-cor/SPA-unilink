@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\Post\StorePostRequest;
+use App\Http\Requests\Post\UpdatePostRequest;
 use App\Http\Resources\PostResource;
 use App\Http\Resources\ShareResource;
 use App\Models\Attachment;
@@ -221,6 +222,118 @@ class PostController extends Controller
         ]);
     }
 
+    public function update(UpdatePostRequest $request, Post $post): RedirectResponse|JsonResponse
+    {
+        $user = $request->user();
+
+        if ($post->user_id !== $user->id) {
+            abort(403);
+        }
+
+        $validated = $request->validated();
+
+        unset($validated['images'], $validated['attachments'], $validated['remove_images'], $validated['remove_attachments']);
+
+        $organization = $this->resolveOrganization($validated['organization_id'] ?? null);
+        $group = $this->resolveGroup($validated['group_id'] ?? null);
+
+        if ($organization && ! $organization->userCanPost($user)) {
+            throw ValidationException::withMessages([
+                'organization_id' => 'You are not authorized to post to this organization.',
+            ]);
+        }
+
+        if ($group && ! $group->hasActiveMember($user)) {
+            throw ValidationException::withMessages([
+                'group_id' => 'You must be an active member to post in this group.',
+            ]);
+        }
+
+        $context = $group ? 'group' : ($organization ? 'organization' : 'user');
+
+        $organizationId = $request->has('organization_id')
+            ? $organization?->id
+            : $post->organization_id;
+
+        $groupId = $request->has('group_id')
+            ? $group?->id
+            : $post->group_id;
+
+        $payload = array_merge($validated, [
+            'organization_id' => $organizationId,
+            'group_id' => $groupId,
+            'title' => $validated['title'] ?? $post->title ?? '',
+            'type' => $validated['type'] ?? $post->type,
+            'visibility' => $validated['visibility'] ?? $post->visibility,
+            'status' => $validated['status'] ?? $post->status,
+            'is_pinned' => $validated['is_pinned'] ?? $post->is_pinned,
+        ]);
+
+        $images = $this->updateImages($request, $post);
+        if ($images !== null) {
+            $payload['images'] = $images;
+        }
+
+        [$approval] = $this->resolveApprovalState($group, $user, $payload['status']);
+
+        $post->fill(array_merge($payload, $approval));
+        $post->save();
+
+        if (! empty($validated['tags'])) {
+            $post->tags()->sync($validated['tags']);
+        }
+
+        $storedAttachments = $this->updateAttachments($request, $post, $group, $organization);
+        if ($storedAttachments !== null) {
+            $post->attachments = collect($storedAttachments)
+                ->map(fn ($attachment) => $this->formatAttachmentPayload($attachment))
+                ->all();
+            $post->save();
+        }
+
+        $expectsJson = $request->wantsJson() && ! $request->headers->has('X-Inertia');
+
+        if ($expectsJson) {
+            return response()->json([
+                'message' => 'Post updated successfully.',
+                'post' => PostResource::make(
+                    $post->load(['user', 'organization', 'group', 'postMethod', 'tags', 'fileAttachments'])
+                        ->loadCount(['comments as comments_count' => fn ($query) => $query->whereNull('parent_id'), 'reactions', 'shares'])
+                ),
+            ]);
+        }
+
+        return redirect()->back()->with('success', 'Post updated successfully.');
+    }
+
+    public function destroy(Request $request, Post $post): RedirectResponse|JsonResponse
+    {
+        $user = $request->user();
+
+        if ($post->user_id !== $user->id) {
+            abort(403);
+        }
+
+        foreach ($post->fileAttachments as $attachment) {
+            $attachment->delete();
+        }
+
+        $postId = $post->id;
+        $post->delete();
+
+        $expectsJson = $request->wantsJson() && ! $request->headers->has('X-Inertia');
+
+        if ($expectsJson) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Post deleted successfully.',
+                'post_id' => $postId,
+            ]);
+        }
+
+        return redirect()->route('dashboard')->with('success', 'Post deleted successfully.');
+    }
+
     protected function resolveOrganization(?int $organizationId): ?Organization
     {
         if (! $organizationId) {
@@ -293,6 +406,31 @@ class PostController extends Controller
     }
 
     /**
+     * @return array<int, string>|null
+     */
+    protected function updateImages(UpdatePostRequest $request, Post $post): ?array
+    {
+        $images = $post->images ?? [];
+
+        $removeImages = $request->input('remove_images', []);
+        if (! empty($removeImages)) {
+            $images = array_values(array_diff($images, $removeImages));
+        }
+
+        if ($request->hasFile('images')) {
+            foreach ($request->file('images', []) as $image) {
+                if (! $image instanceof UploadedFile) {
+                    continue;
+                }
+
+                $images[] = $image->store('posts/images', 'public');
+            }
+        }
+
+        return $images;
+    }
+
+    /**
      * @return array<int, Attachment>
      */
     protected function storeAttachments(StorePostRequest $request, Post $post, ?Group $group, ?Organization $organization): array
@@ -345,6 +483,41 @@ class PostController extends Controller
                 'mime_type' => $file->getMimeType() ?: 'application/octet-stream',
                 'file_type' => $extension,
             ]);
+        }
+
+        return $stored;
+    }
+
+    /**
+     * @return array<int, Attachment>|null
+     */
+    protected function updateAttachments(UpdatePostRequest $request, Post $post, ?Group $group, ?Organization $organization): ?array
+    {
+        $removeAttachments = $request->input('remove_attachments', []);
+
+        if (! empty($removeAttachments)) {
+            Attachment::query()
+                ->where('post_id', $post->id)
+                ->whereIn('id', $removeAttachments)
+                ->get()
+                ->each->delete();
+        }
+
+        if (! $request->hasFile('attachments') && empty($removeAttachments)) {
+            return null;
+        }
+
+        $stored = [];
+
+        foreach ($post->fileAttachments as $attachment) {
+            $stored[] = $attachment;
+        }
+
+        if ($request->hasFile('attachments')) {
+            $newAttachments = $this->storeAttachments($request, $post, $group, $organization);
+            foreach ($newAttachments as $attachment) {
+                $stored[] = $attachment;
+            }
         }
 
         return $stored;

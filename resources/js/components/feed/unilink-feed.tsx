@@ -2,6 +2,7 @@ import React from 'react';
 import { toggle as toggleReaction } from '@/actions/App/Http/Controllers/ReactionController';
 import { CommentModal } from '@/components/feed/comment-modal';
 import { PersonalPostModal } from '@/components/feed/personal-post-modal';
+import { EditPostModal } from '@/components/feed/edit-post-modal';
 import { ReactionButton } from '@/components/feed/reaction-button';
 import { REACTION_META, ReactionIcon, ReactionType } from '@/components/feed/reactions';
 import { 
@@ -18,6 +19,12 @@ import {
 import { useInitials } from '@/hooks/use-initials';
 import { cn } from '@/lib/utils';
 import { UserAvatar } from '@/components/ui/user-avatar';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { type SharedData } from '@/types';
 import { usePage } from '@inertiajs/react';
 import {
@@ -117,6 +124,7 @@ export function UnilinkFeed({ items, composer }: UnilinkFeedProps) {
     const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
     const [commentModalOpen, setCommentModalOpen] = useState(false);
     const [selectedPost, setSelectedPost] = useState<NormalizedFeedItem | null>(null);
+    const [editPost, setEditPost] = useState<NormalizedFeedItem | null>(null);
 
     useEffect(() => {
         setFeedItems(items);
@@ -126,7 +134,8 @@ export function UnilinkFeed({ items, composer }: UnilinkFeedProps) {
 
     const handlePostCreated = useCallback((payload: PostResponsePayload) => {
         console.log('[Feed] handlePostCreated called with:', payload);
-        const feedItem = transformPostPayloadToFeedItem(payload);
+        const currentUserId = auth.user.id;
+        const feedItem = transformPostPayloadToFeedItem(payload, currentUserId);
         console.log('[Feed] Transformed to feed item:', feedItem);
         setFeedItems((prev) => {
             console.log('[Feed] Previous items count:', prev.length);
@@ -218,6 +227,95 @@ export function UnilinkFeed({ items, composer }: UnilinkFeedProps) {
         }
     }, []);
 
+    const handleDeletePost = useCallback(async (post: NormalizedFeedItem) => {
+        const numericId = post.id.replace(/^(post|share)_/, '');
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+
+        if (!csrfToken) {
+            console.error('[Post Delete] CSRF token not found');
+            return;
+        }
+
+        if (!window.confirm('Delete this post? This cannot be undone.')) {
+            return;
+        }
+
+        // Optimistic remove
+        setFeedItems((prev) =>
+            prev.filter((item) => {
+                const itemId = String(item.id ?? (item.data as any)?.id);
+                return itemId !== String(numericId);
+            }),
+        );
+
+        try {
+            const response = await fetch(`/posts/${numericId}`, {
+                method: 'DELETE',
+                headers: {
+                    Accept: 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+                credentials: 'include',
+            });
+
+            if (!response.ok) {
+                throw new Error('Failed to delete post');
+            }
+        } catch (error) {
+            console.error('[Post Delete] Error:', error);
+            // We could refetch the feed here if needed.
+        }
+    }, []);
+
+    const handleToggleSavePost = useCallback(async (post: NormalizedFeedItem) => {
+        const numericId = post.id.replace(/^(post|share)_/, '');
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+
+        if (!csrfToken) {
+            console.error('[Post Save] CSRF token not found');
+            return;
+        }
+
+        try {
+            const response = await fetch(`/posts/${numericId}/save`, {
+                method: 'POST',
+                headers: {
+                    Accept: 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+                credentials: 'same-origin',
+            });
+
+            if (!response.ok) {
+                throw new Error('Failed to toggle save');
+            }
+
+            const data = (await response.json()) as { saved?: boolean };
+            const saved = Boolean(data.saved);
+
+            setFeedItems((prev) =>
+                prev.map((item) => {
+                    const itemId = String(item.id ?? (item.data as any)?.id);
+                    if (itemId !== String(numericId)) {
+                        return item;
+                    }
+
+                    return {
+                        ...item,
+                        data: {
+                            ...item.data,
+                            is_saved: saved,
+                        },
+                    };
+                }),
+            );
+        } catch (error) {
+            console.error('[Post Save] Error:', error);
+        }
+    }, []);
+
     const filtered = useMemo(() => {
         return normalized.filter((post) => {
             if (search.trim()) {
@@ -297,6 +395,19 @@ export function UnilinkFeed({ items, composer }: UnilinkFeedProps) {
                                 setSelectedPost(post);
                                 setCommentModalOpen(true);
                             }}
+                            onEdit={() => {
+                                if (post.canEdit) {
+                                    setEditPost(post);
+                                }
+                            }}
+                            onDelete={() => {
+                                if (post.canDelete) {
+                                    handleDeletePost(post);
+                                }
+                            }}
+                            onToggleSave={() => {
+                                handleToggleSavePost(post);
+                            }}
                         />
                     ))
                 )}
@@ -309,6 +420,32 @@ export function UnilinkFeed({ items, composer }: UnilinkFeedProps) {
                     onOpenChange={setCommentModalOpen}
                     post={selectedPost}
                     onReact={(type) => handleReaction(selectedPost.id, type, selectedPost.kind)}
+                />
+            )}
+
+            {/* Edit Post Modal */}
+            {editPost && (
+                <EditPostModal
+                    open={!!editPost}
+                    onOpenChange={(open) => {
+                        if (!open) {
+                            setEditPost(null);
+                        }
+                    }}
+                    post={editPost}
+                    options={composer}
+                    onPostUpdated={(updated) => {
+                        setFeedItems((prev) =>
+                            prev.map((item) => {
+                                const itemId = String(item.id ?? (item.data as any)?.id);
+                                if (itemId !== String(updated.id)) {
+                                    return item;
+                                }
+                                return transformPostPayloadToFeedItem(updated, auth.user.id);
+                            }),
+                        );
+                        setEditPost(null);
+                    }}
                 />
             )}
         </section>
@@ -560,12 +697,26 @@ function AdvancedFilterHint() {
     );
 }
 
-export function PostCard({ post, onReact, onCommentClick }: { post: NormalizedFeedItem; onReact: (type: ReactionType) => void; onCommentClick?: () => void }) {
+export function PostCard({
+    post,
+    onReact,
+    onCommentClick,
+    onEdit,
+    onDelete,
+    onToggleSave,
+}: {
+    post: NormalizedFeedItem;
+    onReact: (type: ReactionType) => void;
+    onCommentClick?: () => void;
+    onEdit?: () => void;
+    onDelete?: () => void;
+    onToggleSave?: () => void;
+}) {
     return (
         <article className="post-card bg-card sm:rounded-lg shadow-sm overflow-hidden theme-transition">
             {/* Post Header */}
             <div className="px-2 pt-3 pb-0 sm:px-3">
-                <PostHeader post={post} />
+                <PostHeader post={post} onEdit={onEdit} onDelete={onDelete} onToggleSave={onToggleSave} />
             </div>
 
             {/* Post Content */}
@@ -681,7 +832,20 @@ function PostImageGrid({ images }: { images: NormalizedAttachment[] }) {
     );
 }
 
-function PostHeader({ post }: { post: NormalizedFeedItem }) {
+function PostHeader({
+    post,
+    onEdit,
+    onDelete,
+    onToggleSave,
+}: {
+    post: NormalizedFeedItem;
+    onEdit?: () => void;
+    onDelete?: () => void;
+    onToggleSave?: () => void;
+}) {
+    const canEdit = post.canEdit;
+    const canDelete = post.canDelete;
+
     return (
         <header className="flex items-start gap-2 sm:gap-3">
             <UserAvatar
@@ -708,13 +872,44 @@ function PostHeader({ post }: { post: NormalizedFeedItem }) {
                     {post.isPinned && <PinnedBadge />}
                 </div>
             </div>
-            <button
-                type="button"
-                className="rounded-full p-2 text-third-darkest transition hover:bg-secondary-hover hover:text-second-darkest cursor-pointer"
-                aria-label="Post actions"
-            >
-                <MoreHorizontal className="h-5 w-5" />
-            </button>
+            <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                    <button
+                        type="button"
+                        className="rounded-full p-2 text-third-darkest transition hover:bg-secondary-hover hover:text-second-darkest cursor-pointer"
+                        aria-label="Post actions"
+                    >
+                        <MoreHorizontal className="h-5 w-5" />
+                    </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-48">
+                    {canEdit && (
+                        <DropdownMenuItem
+                            onClick={() => {
+                                onEdit?.();
+                            }}
+                        >
+                            Edit post
+                        </DropdownMenuItem>
+                    )}
+                    {canDelete && (
+                        <DropdownMenuItem
+                            onClick={() => {
+                                onDelete?.();
+                            }}
+                        >
+                            Delete post
+                        </DropdownMenuItem>
+                    )}
+                    <DropdownMenuItem
+                        onClick={() => {
+                            onToggleSave?.();
+                        }}
+                    >
+                        {post.isSaved ? 'Unsave post' : 'Save post'}
+                    </DropdownMenuItem>
+                </DropdownMenuContent>
+            </DropdownMenu>
         </header>
     );
 }
@@ -1010,6 +1205,16 @@ function normalizeFeedItem(item: FeedItem): NormalizedFeedItem {
         angry: 0,
     };
 
+    const canEdit = Boolean((data.can_edit as boolean | undefined) ?? false);
+    const canDelete = Boolean((data.can_delete as boolean | undefined) ?? false);
+    const isSaved = Boolean((data.is_saved as boolean | undefined) ?? false);
+    const isReported = Boolean((data.is_reported as boolean | undefined) ?? false);
+    const rawImages = Array.isArray((data.raw_images as unknown[] | undefined))
+        ? ((data.raw_images as string[] | undefined) ?? [])
+        : undefined;
+    const status = (data.status as string | undefined) ?? undefined;
+    const facebookEmbedUrl = (data.facebook_embed_url as string | undefined) ?? undefined;
+
     return {
         id: String(item.id ?? data.id ?? cryptoRandomId()),
         kind: item.type,
@@ -1035,12 +1240,25 @@ function normalizeFeedItem(item: FeedItem): NormalizedFeedItem {
         share,
         currentUserReaction,
         reactionCounts,
+        canEdit,
+        canDelete,
+        isSaved,
+        isReported,
+        rawImages,
+        status,
+        facebookEmbedUrl,
     };
 }
 
-function transformPostPayloadToFeedItem(payload: PostResponsePayload): FeedItem {
+function transformPostPayloadToFeedItem(payload: PostResponsePayload, currentUserId?: number | string): FeedItem {
     const counts = payload.counts ?? { comments: 0, reactions: 0, shares: 0 };
     const publishedAt = payload.published_at ?? new Date().toISOString();
+
+    const userIdFromPayload = payload.user?.id;
+    const canEdit =
+        currentUserId !== undefined &&
+        userIdFromPayload !== undefined &&
+        String(userIdFromPayload) === String(currentUserId);
 
     return {
         id: payload.id,
@@ -1057,6 +1275,7 @@ function transformPostPayloadToFeedItem(payload: PostResponsePayload): FeedItem 
             is_pinned: payload.is_pinned ?? false,
             published_at: publishedAt,
             images: payload.images ?? [],
+            raw_images: payload.raw_images ?? [],
             files: payload.files ?? payload.attachments ?? [],
             facebook_embed_url: payload.facebook_embed_url,
             user: payload.user ?? undefined,
@@ -1076,6 +1295,10 @@ function transformPostPayloadToFeedItem(payload: PostResponsePayload): FeedItem 
                 sad: 0,
                 angry: 0,
             },
+            can_edit: canEdit,
+            can_delete: canEdit,
+            is_saved: false,
+            is_reported: false,
         },
     };
 }
