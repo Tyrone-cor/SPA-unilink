@@ -13,9 +13,10 @@ interface CommentSectionProps {
     commentsCount?: number;
     listOnly?: boolean;
     formOnly?: boolean;
+    onCommentAdded?: (comment: CommentData) => void;
 }
 
-export function CommentSection({ postId, initialComments = [], commentsCount = 0, listOnly = false, formOnly = false }: CommentSectionProps) {
+export function CommentSection({ postId, initialComments = [], commentsCount = 0, listOnly = false, formOnly = false, onCommentAdded }: CommentSectionProps) {
     const {
         props: { auth },
     } = usePage<SharedData>();
@@ -78,6 +79,10 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
                 setComments([data.comment, ...comments]);
                 setNewComment('');
                 setTotalComments((prev) => prev + 1);
+                // Notify parent component that a comment was added
+                if (onCommentAdded) {
+                    onCommentAdded(data.comment);
+                }
             }
         } catch (error) {
             console.error('Failed to add comment:', error);

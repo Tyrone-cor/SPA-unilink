@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useState, useCallback } from 'react';
 import { CommentSection } from '@/components/feed/comment-section';
+import { CommentData } from '@/components/feed/comment-item';
 import { REACTION_META, ReactionIcon, ReactionType } from '@/components/feed/reactions';
 import { ReactionButton } from '@/components/feed/reaction-button';
 import { NormalizedFeedItem } from '@/components/feed/types';
@@ -17,6 +18,12 @@ interface CommentModalProps {
 
 export function CommentModal({ open, onOpenChange, post, onReact }: CommentModalProps) {
     const getInitials = useInitials();
+    const [commentUpdateKey, setCommentUpdateKey] = useState(0);
+
+    // Callback to trigger a refresh of the comments list when a new comment is added
+    const handleCommentAdded = useCallback((comment: CommentData) => {
+        setCommentUpdateKey((prev) => prev + 1);
+    }, []);
 
     // Extract numeric ID from "post_15" or "share_5" format
     const numericPostId = post.id.replace(/^(post|share)_/, '');
@@ -199,11 +206,11 @@ export function CommentModal({ open, onOpenChange, post, onReact }: CommentModal
                     </div>
 
                     {/* Comments List Only */}
-                    <CommentSection key={`comments-${post.id}-${open}`} postId={numericPostId} commentsCount={post.stats.comments} listOnly={true} />
+                    <CommentSection key={`comments-${post.id}-${open}-${commentUpdateKey}`} postId={numericPostId} commentsCount={post.stats.comments} listOnly={true} />
                 </div>
 
                 {/* Comment Form - Sticky at Bottom */}
-                <CommentSection postId={numericPostId} commentsCount={post.stats.comments} formOnly={true} />
+                <CommentSection postId={numericPostId} commentsCount={post.stats.comments} formOnly={true} onCommentAdded={handleCommentAdded} />
             </DialogContent>
         </Dialog>
     );
