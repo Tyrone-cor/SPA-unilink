@@ -42,7 +42,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
     const currentPath = window.location.pathname;
 
     return (
-        <div className="flex flex-1 flex-col px-2 sm:px-0 gap-4 pb-12 pt-6">
+        <div className="flex flex-col px-2 sm:px-0 gap-4 pb-12 pt-6">
             <Heading
                 title="Settings"
                 description="Manage your profile and account settings"
