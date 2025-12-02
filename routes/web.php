@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\GroupController;
 use App\Http\Controllers\OrganizationController;
 use App\Http\Controllers\OrganizationRequestController;
 use App\Http\Controllers\PostController;
@@ -86,6 +87,33 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('organization-requests/create', [OrganizationRequestController::class, 'create'])->name('organization-requests.create');
     Route::post('organization-requests', [OrganizationRequestController::class, 'store'])->name('organization-requests.store');
     Route::get('organization-requests/{organizationRequest}', [OrganizationRequestController::class, 'show'])->name('organization-requests.show');
+
+    // Group routes
+    Route::get('groups', [GroupController::class, 'index'])->name('groups.index');
+    Route::get('groups/my', [GroupController::class, 'my'])->name('groups.my');
+    Route::get('groups/search', [GroupController::class, 'search'])->name('groups.search');
+    Route::get('groups/create', [GroupController::class, 'create'])->name('groups.create');
+    Route::post('groups', [GroupController::class, 'store'])->name('groups.store');
+    Route::get('groups/{group}', [GroupController::class, 'show'])->name('groups.show');
+    Route::get('groups/{group}/edit', [GroupController::class, 'edit'])->name('groups.edit');
+    Route::put('groups/{group}', [GroupController::class, 'update'])->name('groups.update');
+    Route::delete('groups/{group}', [GroupController::class, 'destroy'])->name('groups.destroy');
+
+    // Group membership
+    Route::post('groups/{group}/join', [GroupController::class, 'join'])->name('groups.join');
+    Route::delete('groups/{group}/leave', [GroupController::class, 'leave'])->name('groups.leave');
+
+    // Group member management
+    Route::get('groups/{group}/members', [GroupController::class, 'members'])->name('groups.members');
+    Route::post('groups/{group}/members/{user}/approve', [GroupController::class, 'approveMember'])->name('groups.approve-member');
+    Route::delete('groups/{group}/members/{user}/reject', [GroupController::class, 'rejectMember'])->name('groups.reject-member');
+    Route::delete('groups/{group}/members/{user}/remove', [GroupController::class, 'removeMember'])->name('groups.remove-member');
+    Route::patch('groups/{group}/members/{user}/role', [GroupController::class, 'updateMemberRole'])->name('groups.update-member-role');
+
+    // Group post moderation
+    Route::get('groups/{group}/pending-posts', [GroupController::class, 'pendingPosts'])->name('groups.pending-posts');
+    Route::post('groups/{group}/posts/{post}/approve', [GroupController::class, 'approvePost'])->name('groups.approve-post');
+    Route::post('groups/{group}/posts/{post}/reject', [GroupController::class, 'rejectPost'])->name('groups.reject-post');
 });
 
 require __DIR__.'/settings.php';

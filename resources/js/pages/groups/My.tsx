@@ -1,0 +1,97 @@
+import AppLayout from '@/layouts/app-layout';
+import { Head, Link } from '@inertiajs/react';
+import { Clock, Plus, Users } from 'lucide-react';
+import { Group } from '@/types/group';
+import { GroupCard } from '@/components/groups';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+
+interface MyGroupsProps {
+    myGroups: Group[];
+    pendingGroups: Group[];
+}
+
+export default function MyGroups({ myGroups, pendingGroups }: MyGroupsProps) {
+    return (
+        <AppLayout breadcrumbs={[
+            { title: 'Groups', href: '/groups' },
+            { title: 'My Groups', href: '/groups/my' },
+        ]}>
+            <Head title="My Groups" />
+
+            <div className="!px-0 p-4 sm:p-6 space-y-6">
+                {/* Header */}
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div>
+                        <h1 className="text-2xl font-bold text-foreground">My Groups</h1>
+                        <p className="text-muted-foreground mt-1">
+                            Groups you're a member of
+                        </p>
+                    </div>
+                    <div className="flex gap-2">
+                        <Button asChild variant="outline" size="sm">
+                            <Link href="/groups">
+                                Browse Groups
+                            </Link>
+                        </Button>
+                        <Button asChild size="sm">
+                            <Link href="/groups/create">
+                                <Plus className="w-4 h-4 mr-1" />
+                                Create Group
+                            </Link>
+                        </Button>
+                    </div>
+                </div>
+
+                {/* Pending Groups */}
+                {pendingGroups.length > 0 && (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2 text-lg">
+                                <Clock className="w-5 h-5 text-yellow-500" />
+                                Pending Requests ({pendingGroups.length})
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                                {pendingGroups.map((group) => (
+                                    <GroupCard key={group.id} group={group} />
+                                ))}
+                            </div>
+                        </CardContent>
+                    </Card>
+                )}
+
+                {/* My Groups */}
+                {myGroups.length > 0 ? (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        {myGroups.map((group) => (
+                            <GroupCard key={group.id} group={group} />
+                        ))}
+                    </div>
+                ) : (
+                    <div className="text-center py-12">
+                        <Users className="mx-auto h-12 w-12 text-muted-foreground" />
+                        <h3 className="mt-4 text-lg font-semibold text-foreground">You haven't joined any groups yet</h3>
+                        <p className="mt-2 text-muted-foreground">
+                            Browse groups to find communities that interest you
+                        </p>
+                        <div className="flex justify-center gap-2 mt-4">
+                            <Button asChild variant="outline">
+                                <Link href="/groups">
+                                    Browse Groups
+                                </Link>
+                            </Button>
+                            <Button asChild>
+                                <Link href="/groups/create">
+                                    <Plus className="w-4 h-4 mr-1" />
+                                    Create Group
+                                </Link>
+                            </Button>
+                        </div>
+                    </div>
+                )}
+            </div>
+        </AppLayout>
+    );
+}

@@ -126,7 +126,7 @@ export default function EditOrganization({ organization, schools }: EditOrganiza
                 <form onSubmit={handleSubmit}>
                     <div className="space-y-6">
                         {/* Basic Information */}
-                        <Card>
+                        <Card className='bg-background border'>
                             <CardHeader>
                                 <CardTitle>Basic Information</CardTitle>
                                 <CardDescription>
@@ -177,7 +177,7 @@ export default function EditOrganization({ organization, schools }: EditOrganiza
                         </Card>
 
                         {/* School & Campus */}
-                        <Card>
+                        <Card className='bg-background border'>
                             <CardHeader>
                                 <CardTitle>School & Campus</CardTitle>
                                 <CardDescription>
@@ -232,7 +232,7 @@ export default function EditOrganization({ organization, schools }: EditOrganiza
                         </Card>
 
                         {/* Additional Details */}
-                        <Card>
+                        <Card className='bg-background border'>
                             <CardHeader>
                                 <CardTitle>Additional Details</CardTitle>
                                 <CardDescription>
@@ -271,7 +271,7 @@ export default function EditOrganization({ organization, schools }: EditOrganiza
                         </Card>
 
                         {/* Images */}
-                        <Card>
+                        <Card className='bg-background border'>
                             <CardHeader>
                                 <CardTitle>Images</CardTitle>
                                 <CardDescription>
@@ -368,7 +368,7 @@ export default function EditOrganization({ organization, schools }: EditOrganiza
                         </Card>
 
                         {/* Danger Zone */}
-                        <Card className="border-destructive/50">
+                        <Card className="bg-background border-destructive/50">
                             <CardHeader>
                                 <CardTitle className="text-destructive">Danger Zone</CardTitle>
                                 <CardDescription>

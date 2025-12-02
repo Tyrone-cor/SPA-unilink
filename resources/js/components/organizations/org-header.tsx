@@ -59,7 +59,7 @@ export function OrgHeader({
     };
 
     return (
-        <div className="bg-card rounded-xl border border-border overflow-hidden shadow-sm">
+        <div className="bg-card rounded-xl overflow-hidden shadow-sm">
             {/* Cover Image */}
             <div className="h-48 sm:h-64 bg-gradient-to-r from-primary/60 to-primary/40 relative">
                 {organization.cover_image_url && (

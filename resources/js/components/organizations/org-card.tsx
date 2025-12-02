@@ -27,7 +27,7 @@ export function OrgCard({ organization, showActions = true }: OrgCardProps) {
     };
 
     return (
-        <div className="group bg-card rounded-xl border border-border overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+        <div className="group bg-card rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow">
             {/* Cover Image */}
             <div className="h-32 bg-gradient-to-r from-primary/60 to-primary/40 relative">
                 {organization.cover_image_url && (
