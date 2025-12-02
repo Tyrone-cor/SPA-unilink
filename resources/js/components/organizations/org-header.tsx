@@ -1,0 +1,229 @@
+import { Link, router } from '@inertiajs/react';
+import { Building2, Calendar, Globe, Mail, MapPin, Phone, Settings, Users } from 'lucide-react';
+import { Organization, OrganizationMembership } from '@/types/organization';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+
+interface OrgHeaderProps {
+    organization: Organization;
+    userMembership?: OrganizationMembership | null;
+    followersCount?: number;
+    canManage?: boolean;
+    showFollowButton?: boolean;
+}
+
+export function OrgHeader({ 
+    organization, 
+    userMembership, 
+    followersCount,
+    canManage = false,
+    showFollowButton = false,
+}: OrgHeaderProps) {
+    const handleJoin = () => {
+        router.post(`/organizations/${organization.slug}/join`, {}, {
+            preserveScroll: true,
+        });
+    };
+
+    const handleLeave = () => {
+        router.delete(`/organizations/${organization.slug}/leave`, {
+            preserveScroll: true,
+        });
+    };
+
+    const handleFollow = () => {
+        router.post(`/organizations/${organization.slug}/follow`, {}, {
+            preserveScroll: true,
+        });
+    };
+
+    const handleUnfollow = () => {
+        router.delete(`/organizations/${organization.slug}/unfollow`, {
+            preserveScroll: true,
+        });
+    };
+
+    const getRoleDisplay = () => {
+        if (!userMembership) return null;
+        if (userMembership.custom_role_title) return userMembership.custom_role_title;
+        
+        const roleLabels: Record<string, string> = {
+            president: 'President',
+            vice_president: 'Vice President',
+            secretary: 'Secretary',
+            treasurer: 'Treasurer',
+            officer: 'Officer',
+            member: 'Member',
+        };
+        return roleLabels[userMembership.role] || userMembership.role;
+    };
+
+    return (
+        <div className="bg-card rounded-xl border border-border overflow-hidden shadow-sm">
+            {/* Cover Image */}
+            <div className="h-48 sm:h-64 bg-gradient-to-r from-primary/60 to-primary/40 relative">
+                {organization.cover_image_url && (
+                    <img
+                        src={organization.cover_image_url}
+                        alt={organization.name}
+                        className="w-full h-full object-cover"
+                    />
+                )}
+
+                {/* Manage Button */}
+                {canManage && (
+                    <div className="absolute top-4 right-4 flex gap-2">
+                        <Button asChild variant="secondary" size="sm">
+                            <Link href={`/organizations/${organization.slug}/edit`}>
+                                <Settings className="w-4 h-4 mr-1" />
+                                Edit
+                            </Link>
+                        </Button>
+                    </div>
+                )}
+            </div>
+
+            {/* Profile Section */}
+            <div className="px-4 pt-6 sm:px-6 pb-6">
+                <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between -mt-12 sm:-mt-16">
+                    {/* Logo & Name */}
+                    <div className="flex items-end gap-4 relative">
+                        <div className="w-24 h-24 sm:w-32 sm:h-32 bg-card rounded-xl shadow-lg flex items-center justify-center border-4 border-card">
+                            {organization.logo_url ? (
+                                <img
+                                    src={organization.logo_url}
+                                    alt={organization.name}
+                                    className="w-full h-full rounded-lg object-cover"
+                                />
+                            ) : (
+                                <div className="w-full h-full bg-primary/10 rounded-lg flex items-center justify-center">
+                                    <span className="text-primary font-bold text-3xl">
+                                        {organization.name.substring(0, 2).toUpperCase()}
+                                    </span>
+                                </div>
+                            )}
+                        </div>
+                        <div className="pb-2 sm:pb-4">
+                            <div className="flex items-center gap-2 flex-wrap">
+                                <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
+                                    {organization.name}
+                                </h1>
+                                {organization.is_page_mode && (
+                                    <Badge variant="secondary">Page</Badge>
+                                )}
+                                {userMembership && (
+                                    <Badge variant="outline">{getRoleDisplay()}</Badge>
+                                )}
+                            </div>
+                            <div className="flex items-center gap-4 mt-1 text-sm text-muted-foreground">
+                                <span className="flex items-center gap-1">
+                                    <Users className="w-4 h-4" />
+                                    {organization.active_members_count ?? 0} members
+                                </span>
+                                {followersCount !== undefined && organization.is_page_mode && (
+                                    <span className="flex items-center gap-1">
+                                        {followersCount} followers
+                                    </span>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Action Buttons */}
+                    <div className="flex sm:flex-col gap-2 mt-4 sm:mt-0">
+                        {userMembership ? (
+                            <>
+                                {userMembership.role !== 'president' && (
+                                    <Button variant="outline" size="sm" onClick={handleLeave}>
+                                        Leave
+                                    </Button>
+                                )}
+                                {canManage && (
+                                    <Button asChild variant="default" size="sm">
+                                        <Link href={`/organizations/${organization.slug}/dashboard`}>
+                                            Dashboard
+                                        </Link>
+                                    </Button>
+                                )}
+                                {canManage && (
+                                    <Button asChild variant="default" size="sm">
+                                        <Link href={`/organizations/${organization.slug}/officers`}>
+                                            Manage Officers
+                                        </Link>
+                                    </Button>
+                                )}
+                            </>
+                        ) : showFollowButton && organization.is_page_mode ? (
+                            organization.is_following ? (
+                                <Button variant="outline" size="sm" onClick={handleUnfollow}>
+                                    Unfollow
+                                </Button>
+                            ) : (
+                                <Button variant="default" size="sm" onClick={handleFollow}>
+                                    Follow
+                                </Button>
+                            )
+                        ) : (
+                            <Button variant="default" size="sm" onClick={handleJoin}>
+                                Join Organization
+                            </Button>
+                        )}
+                    </div>
+                </div>
+
+                {/* Description */}
+                {organization.description && (
+                    <p className="mt-4 text-muted-foreground">
+                        {organization.description}
+                    </p>
+                )}
+
+                {/* Info Grid */}
+                <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    {(organization.school || organization.campus) && (
+                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                            <Building2 className="w-4 h-4 shrink-0" />
+                            <span className="truncate">
+                                {organization.school?.name}
+                                {organization.campus && ` - ${organization.campus.name}`}
+                            </span>
+                        </div>
+                    )}
+                    {organization.email && (
+                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                            <Mail className="w-4 h-4 shrink-0" />
+                            <a href={`mailto:${organization.email}`} className="truncate hover:text-primary">
+                                {organization.email}
+                            </a>
+                        </div>
+                    )}
+                    {organization.phone && (
+                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                            <Phone className="w-4 h-4 shrink-0" />
+                            <span>{organization.phone}</span>
+                        </div>
+                    )}
+                    {organization.website && (
+                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                            <Globe className="w-4 h-4 shrink-0" />
+                            <a 
+                                href={organization.website} 
+                                target="_blank" 
+                                rel="noopener noreferrer"
+                                className="truncate hover:text-primary"
+                            >
+                                {organization.website.replace(/^https?:\/\//, '')}
+                            </a>
+                        </div>
+                    )}
+                    {organization.founded_date && (
+                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                            <Calendar className="w-4 h-4 shrink-0" />
+                            <span>Founded {new Date(organization.founded_date).toLocaleDateString()}</span>
+                        </div>
+                    )}
+                </div>
+            </div>
+        </div>
+    );
+}

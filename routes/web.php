@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\OrganizationController;
+use App\Http\Controllers\OrganizationRequestController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\QrCodeController;
@@ -46,6 +48,44 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::put('comments/{comment}', [\App\Http\Controllers\CommentController::class, 'update'])->name('comments.update');
     Route::delete('comments/{comment}', [\App\Http\Controllers\CommentController::class, 'destroy'])->name('comments.destroy');
     Route::post('comments/{comment}/like', [\App\Http\Controllers\CommentController::class, 'toggleLike'])->name('comments.like');
+
+    // Organization routes
+    Route::get('organizations', [OrganizationController::class, 'index'])->name('organizations.index');
+    Route::get('organizations/my', [OrganizationController::class, 'my'])->name('organizations.my');
+    Route::get('organizations/search', [OrganizationController::class, 'search'])->name('organizations.search');
+    Route::get('organizations/create', [OrganizationController::class, 'create'])->name('organizations.create');
+    Route::post('organizations', [OrganizationController::class, 'store'])->name('organizations.store');
+    Route::get('organizations/{organization}', [OrganizationController::class, 'show'])->name('organizations.show');
+    Route::get('organizations/{organization}/page', [OrganizationController::class, 'page'])->name('organizations.page');
+    Route::get('organizations/{organization}/edit', [OrganizationController::class, 'edit'])->name('organizations.edit');
+    Route::put('organizations/{organization}', [OrganizationController::class, 'update'])->name('organizations.update');
+    Route::delete('organizations/{organization}', [OrganizationController::class, 'destroy'])->name('organizations.destroy');
+
+    // Organization membership
+    Route::post('organizations/{organization}/join', [OrganizationController::class, 'join'])->name('organizations.join');
+    Route::delete('organizations/{organization}/leave', [OrganizationController::class, 'leave'])->name('organizations.leave');
+
+    // Organization following (page mode)
+    Route::post('organizations/{organization}/follow', [OrganizationController::class, 'follow'])->name('organizations.follow');
+    Route::delete('organizations/{organization}/unfollow', [OrganizationController::class, 'unfollow'])->name('organizations.unfollow');
+    Route::get('organizations/{organization}/followers', [OrganizationController::class, 'followers'])->name('organizations.followers');
+
+    // Organization page mode toggle
+    Route::post('organizations/{organization}/toggle-page-mode', [OrganizationController::class, 'togglePageMode'])->name('organizations.toggle-page-mode');
+
+    // Organization officers
+    Route::get('organizations/{organization}/officers', [OrganizationController::class, 'officers'])->name('organizations.officers');
+    Route::post('organizations/{organization}/officers', [OrganizationController::class, 'addOfficer'])->name('organizations.officers.add');
+    Route::delete('organizations/{organization}/officers', [OrganizationController::class, 'removeOfficer'])->name('organizations.officers.remove');
+
+    // Organization dashboard
+    Route::get('organizations/{organization}/dashboard', [OrganizationController::class, 'dashboard'])->name('organizations.dashboard');
+
+    // Organization requests
+    Route::get('organization-requests', [OrganizationRequestController::class, 'index'])->name('organization-requests.index');
+    Route::get('organization-requests/create', [OrganizationRequestController::class, 'create'])->name('organization-requests.create');
+    Route::post('organization-requests', [OrganizationRequestController::class, 'store'])->name('organization-requests.store');
+    Route::get('organization-requests/{organizationRequest}', [OrganizationRequestController::class, 'show'])->name('organization-requests.show');
 });
 
 require __DIR__.'/settings.php';

@@ -101,11 +101,13 @@ export interface PostResponsePayload {
         id: number;
         name: string;
         slug: string;
+        logo?: string | null;
     } | null;
     group?: {
         id: number;
         name: string;
         slug: string;
+        logo?: string | null;
     } | null;
     post_method?: {
         id: number;

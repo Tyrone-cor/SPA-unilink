@@ -185,8 +185,12 @@ class CommentController extends Controller
             ->pluck('count', 'type')
             ->toArray();
 
-        // Add organization role identifier if applicable
-        $comment->organization_role_identifier = $comment->getOrganizationRoleIdentifier($comment->user);
+        // Add organization role identifier if applicable (only if comment has a user)
+        if ($comment->user) {
+            $comment->organization_role_identifier = $comment->getOrganizationRoleIdentifier($comment->user);
+        } else {
+            $comment->organization_role_identifier = null;
+        }
 
         // Format avatar URL
         if ($comment->user && $comment->user->avatar) {

@@ -44,6 +44,7 @@ class PostResource extends JsonResource
                     'id' => $this->organization->id,
                     'name' => $this->organization->name,
                     'slug' => $this->organization->slug,
+                    'logo' => $this->organization->logo ? Storage::disk('public')->url($this->organization->logo) : null,
                 ];
             }),
             'group' => $this->whenLoaded('group', function () {
@@ -51,6 +52,7 @@ class PostResource extends JsonResource
                     'id' => $this->group->id,
                     'name' => $this->group->name,
                     'slug' => $this->group->slug,
+                    'logo' => $this->group->logo ? Storage::disk('public')->url($this->group->logo) : null,
                 ];
             }),
             'post_method' => $this->whenLoaded('postMethod', function () {

@@ -45,10 +45,11 @@ export function EditPostModal({ open, onOpenChange, post, options, onPostUpdated
             const initialTagIds: number[] = (() => {
                 if (!options?.tags || !post.tags?.length) return [];
 
-                const postTagIds = new Set(post.tags.map((t) => t.id));
+                // post.tags has string IDs (from normalization), options.tags has number IDs
+                const postTagIds = new Set(post.tags.map((t) => Number(t.id)));
 
                 return options.tags
-                    .filter((tag) => postTagIds.has(String(tag.id)) || postTagIds.has(tag.slug))
+                    .filter((tag) => postTagIds.has(Number(tag.id)))
                     .map((tag) => tag.id);
             })();
 
