@@ -14,7 +14,7 @@ import { dashboard } from '@/routes';
 import { followers, following } from '@/actions/App/Http/Controllers/ConnectionManagementController';
 import { type NavItem } from '@/types';
 import { Link } from '@inertiajs/react';
-import { BookOpen, Folder, LayoutGrid, Users } from 'lucide-react';
+import { BookOpen, Folder, GraduationCap, LayoutGrid, Users } from 'lucide-react';
 import AppLogo from './app-logo';
 
 const mainNavItems: NavItem[] = [
@@ -22,6 +22,11 @@ const mainNavItems: NavItem[] = [
         title: 'Dashboard',
         href: dashboard(),
         icon: LayoutGrid,
+    },
+    {
+        title: 'University',
+        href: '/university',
+        icon: GraduationCap,
     },
     {
         title: 'My Network',

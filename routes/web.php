@@ -12,12 +12,20 @@ use App\Http\Controllers\QrCodeController;
 use App\Http\Controllers\ReportedPostController;
 use App\Http\Controllers\SavedPostController;
 use App\Http\Controllers\ScholarshipController;
+use App\Http\Controllers\UniversityController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/dashboard')->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
+
+    // University routes
+    Route::get('university', [UniversityController::class, 'index'])->name('university.index');
+    Route::get('university/campuses', [UniversityController::class, 'campuses'])->name('university.campuses');
+    Route::get('university/campuses/{campus}', [UniversityController::class, 'campus'])->name('university.campus');
+    Route::get('university/offices', [UniversityController::class, 'offices'])->name('university.offices');
+
     Route::get('posts', [PostController::class, 'index'])->name('posts.index');
     Route::post('posts', [PostController::class, 'store'])->name('posts.store');
     Route::get('posts/{post}', [PostController::class, 'show'])->name('posts.show');

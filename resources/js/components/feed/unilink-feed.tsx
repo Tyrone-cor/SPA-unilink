@@ -58,6 +58,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 interface UnilinkFeedProps {
     items: FeedItem[];
     composer?: PostComposerOptions;
+    showComposer?: boolean;
+    showFilters?: boolean;
 }
 
 const ORIGIN_FILTERS = [
@@ -110,7 +112,7 @@ const VISIBILITY_ICONS: Record<string, LucideIcon> = {
     private: Lock,
 };
 
-export function UnilinkFeed({ items, composer }: UnilinkFeedProps) {
+export function UnilinkFeed({ items, composer, showComposer = true, showFilters = true }: UnilinkFeedProps) {
     const {
         props: { auth },
     } = usePage<SharedData>();
@@ -333,30 +335,34 @@ export function UnilinkFeed({ items, composer }: UnilinkFeedProps) {
 
     return (
         <section className="space-y-1 sm:space-y-3 theme-transition">
-            <CreatePostComposer
-                avatar={auth.user.avatar}
-                name={auth.user.name}
-                initials={getInitials(auth.user.name)}
-                options={composer}
-                onPostCreated={handlePostCreated}
-            />
+            {showComposer && (
+                <CreatePostComposer
+                    avatar={auth.user.avatar}
+                    name={auth.user.name}
+                    initials={getInitials(auth.user.name)}
+                    options={composer}
+                    onPostCreated={handlePostCreated}
+                />
+            )}
 
-            <FeedFilters
-                search={search}
-                onSearchChange={setSearch}
-                origin={origin}
-                onOriginChange={setOrigin}
-                visibility={visibility}
-                onVisibilityChange={setVisibility}
-                withMediaOnly={withMediaOnly}
-                onWithMediaChange={setWithMediaOnly}
-                pinnedOnly={pinnedOnly}
-                onPinnedOnlyChange={setPinnedOnly}
-                showAdvanced={showAdvancedFilters}
-                onToggleAdvanced={() => setShowAdvancedFilters((prev) => !prev)}
-            />
+            {showFilters && (
+                <FeedFilters
+                    search={search}
+                    onSearchChange={setSearch}
+                    origin={origin}
+                    onOriginChange={setOrigin}
+                    visibility={visibility}
+                    onVisibilityChange={setVisibility}
+                    withMediaOnly={withMediaOnly}
+                    onWithMediaChange={setWithMediaOnly}
+                    pinnedOnly={pinnedOnly}
+                    onPinnedOnlyChange={setPinnedOnly}
+                    showAdvanced={showAdvancedFilters}
+                    onToggleAdvanced={() => setShowAdvancedFilters((prev) => !prev)}
+                />
+            )}
 
-            {showAdvancedFilters && (
+            {showFilters && showAdvancedFilters && (
                 <AdvancedFilterHint />
             )}
 
