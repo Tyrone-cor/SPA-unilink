@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Attachment;
+use App\Models\Post;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -16,208 +19,221 @@ class ProfileController extends Controller
     public function show(Request $request, ?User $user = null): Response
     {
         // If no user specified, show current user's profile
-        $user = $user ?? $request->user();
+        $profileUser = $user ?? $request->user();
 
         // Load user relationships
-        $user->load([
-            'posts' => function ($query) {
-                $query->with(['tags', 'postMethod', 'reactions', 'comments'])
-                    ->latest('published_at');
-            },
-            'shares' => function ($query) {
-                $query->where('share_type', 'direct')
-                    ->with(['post.user', 'post.tags', 'post.postMethod', 'reactions', 'comments'])
-                    ->latest('created_at');
-            },
+        $profileUser->load([
             'activeOrganizations',
             'createdOrganizations',
         ]);
 
         // Get user statistics
         $stats = [
-            'posts_count' => $user->posts()->count(),
-            'connections_count' => $user->connections()->count(),
-            'connected_with_count' => $user->connections()->count(), // Using same as connections for now
-            'organizations_count' => $user->activeOrganizations()->count(),
-            'created_organizations_count' => $user->createdOrganizations()->count(),
-            'total_likes' => $user->posts()->withCount('reactions')->get()->sum('reactions_count'),
-            'total_comments' => $user->posts()->withCount('comments')->get()->sum('comments_count'),
+            'posts_count' => $profileUser->posts()->count(),
+            'connections_count' => $profileUser->connections()->count(),
+            'connected_with_count' => $profileUser->connections()->count(), // Using same as connections for now
+            'organizations_count' => $profileUser->activeOrganizations()->count(),
+            'created_organizations_count' => $profileUser->createdOrganizations()->count(),
+            'total_likes' => $profileUser->posts()->withCount('reactions')->get()->sum('reactions_count'),
+            'total_comments' => $profileUser->posts()->withCount('comments')->get()->sum('comments_count'),
         ];
 
         // Load school and campus relationships
-        $user->load(['school', 'campusRelation']);
+        $profileUser->load(['school', 'campusRelation']);
 
         // Format user data for frontend
         $userData = [
-            'id' => $user->id,
-            'name' => $user->name,
-            'username' => $user->username,
-            'email' => $user->email,
-            'avatar' => $user->avatar ? Storage::disk('public')->url($user->avatar) : null,
-            'background_photo' => $user->background_photo ? Storage::disk('public')->url($user->background_photo) : null,
-            'bio' => $user->bio ?? null,
-            'student_id' => $user->student_id ?? null,
-            'role' => $user->role ?? null,
-            'created_at' => $user->created_at->format('M Y'),
-            'is_own_profile' => auth()->id() === $user->id,
+            'id' => $profileUser->id,
+            'name' => $profileUser->name,
+            'username' => $profileUser->username,
+            'email' => $profileUser->email,
+            'avatar' => $profileUser->avatar ? Storage::disk('public')->url($profileUser->avatar) : null,
+            'background_photo' => $profileUser->background_photo ? Storage::disk('public')->url($profileUser->background_photo) : null,
+            'bio' => $profileUser->bio ?? null,
+            'student_id' => $profileUser->student_id ?? null,
+            'role' => $profileUser->role ?? null,
+            'created_at' => $profileUser->created_at->format('M Y'),
+            'is_own_profile' => auth()->id() === $profileUser->id,
             // Academic information
-            'school_id' => $user->school_id,
-            'school' => $user->school ? [
-                'id' => $user->school->id,
-                'name' => $user->school->name,
-                'code' => $user->school->code,
+            'school_id' => $profileUser->school_id,
+            'school' => $profileUser->school ? [
+                'id' => $profileUser->school->id,
+                'name' => $profileUser->school->name,
+                'code' => $profileUser->school->code,
             ] : null,
-            'campus_id' => $user->campus_id,
-            'campus' => $user->campusRelation ? [
-                'id' => $user->campusRelation->id,
-                'name' => $user->campusRelation->name,
-                'code' => $user->campusRelation->code,
+            'campus_id' => $profileUser->campus_id,
+            'campus' => $profileUser->campusRelation ? [
+                'id' => $profileUser->campusRelation->id,
+                'name' => $profileUser->campusRelation->name,
+                'code' => $profileUser->campusRelation->code,
             ] : null,
-            'course_program' => $user->course_program,
-            'year_level' => $user->year_level,
-            'section' => $user->section,
-            'enrollment_status' => $user->enrollment_status,
-            'college_department' => $user->college_department,
-            'faculty_id' => $user->faculty_id,
+            'course_program' => $profileUser->course_program,
+            'year_level' => $profileUser->year_level,
+            'section' => $profileUser->section,
+            'enrollment_status' => $profileUser->enrollment_status,
+            'college_department' => $profileUser->college_department,
+            'faculty_id' => $profileUser->faculty_id,
             // Personal information
-            'contact_number' => $user->contact_number,
-            'address' => $user->address,
-            'birthdate' => $user->birthdate ? $user->birthdate->format('M d, Y') : null,
-            'phone' => $user->phone,
+            'contact_number' => $profileUser->contact_number,
+            'address' => $profileUser->address,
+            'birthdate' => $profileUser->birthdate ? $profileUser->birthdate->format('M d, Y') : null,
+            'phone' => $profileUser->phone,
             // Platform-specific info
-            'skills_interests' => $user->skills_interests ?? [],
-            'social_links' => $user->social_links ?? [],
-            'achievements' => $user->achievements ?? [],
-            'profile_visibility' => $user->profile_visibility ?? [],
+            'skills_interests' => $profileUser->skills_interests ?? [],
+            'social_links' => $profileUser->social_links ?? [],
+            'achievements' => $profileUser->achievements ?? [],
+            'profile_visibility' => $profileUser->profile_visibility ?? [],
         ];
-
-        // Combine posts and shares for activity feed
-        $activityItems = collect();
-
-        // Add posts
-        foreach ($user->posts as $post) {
-            $currentUserReaction = $post->reactions()
-                ->where('user_id', auth()->id())
-                ->first();
-
-            $reactionCounts = [
-                'like' => $post->reactions()->where('type', 'like')->count(),
-                'love' => $post->reactions()->where('type', 'love')->count(),
-                'haha' => $post->reactions()->where('type', 'haha')->count(),
-                'wow' => $post->reactions()->where('type', 'wow')->count(),
-                'sad' => $post->reactions()->where('type', 'sad')->count(),
-                'angry' => $post->reactions()->where('type', 'angry')->count(),
-            ];
-
-            $activityItems->push([
-                'id' => 'post_'.$post->id,
-                'type' => 'post',
-                'title' => $post->title,
-                'body' => $post->content,
-                'published_at' => $post->published_at?->diffForHumans(),
-                'timestamp' => $post->published_at,
-                'visibility' => $post->visibility,
-                'tags' => $post->tags->map(fn ($tag) => [
-                    'id' => $tag->id,
-                    'label' => $tag->name,
-                    'color' => $tag->color,
-                ])->toArray(),
-                'methodLabel' => $post->postMethod?->name,
-                'imageAttachments' => $post->images ? array_map(fn ($img) => [
-                    'id' => $post->id.'_'.$img,
-                    'url' => Storage::disk('public')->url($img),
-                    'type' => 'image',
-                ], $post->images) : [],
-                'stats' => [
-                    'reactions' => $post->reactions->count(),
-                    'comments' => $post->comments()->whereNull('parent_id')->count(),
-                    'shares' => $post->shares()->count(),
-                ],
-                'current_user_reaction' => $currentUserReaction?->type,
-                'reaction_counts' => $reactionCounts,
-                'user' => [
-                    'id' => $post->user_id,
-                    'name' => $user->name,
-                    'avatar' => $user->avatar ? Storage::disk('public')->url($user->avatar) : null,
-                ],
-            ]);
-        }
-
-        // Add shares
-        foreach ($user->shares as $share) {
-            if ($share->post) {
-                $currentUserReaction = $share->reactions()
-                    ->where('user_id', auth()->id())
-                    ->first();
-
-                $reactionCounts = [
-                    'like' => $share->reactions()->where('type', 'like')->count(),
-                    'love' => $share->reactions()->where('type', 'love')->count(),
-                    'haha' => $share->reactions()->where('type', 'haha')->count(),
-                    'wow' => $share->reactions()->where('type', 'wow')->count(),
-                    'sad' => $share->reactions()->where('type', 'sad')->count(),
-                    'angry' => $share->reactions()->where('type', 'angry')->count(),
-                ];
-
-                $activityItems->push([
-                    'id' => 'share_'.$share->id,
-                    'type' => 'share',
-                    'share_message' => $share->message,
-                    'title' => $share->post->title,
-                    'body' => $share->post->content,
-                    'published_at' => $share->created_at->diffForHumans(),
-                    'timestamp' => $share->created_at,
-                    'visibility' => $share->post->visibility,
-                    'tags' => $share->post->tags->map(fn ($tag) => [
-                        'id' => $tag->id,
-                        'label' => $tag->name,
-                        'color' => $tag->color,
-                    ])->toArray(),
-                    'methodLabel' => $share->post->postMethod?->name,
-                    'imageAttachments' => $share->post->images ? array_map(fn ($img) => [
-                        'id' => $share->post->id.'_'.$img,
-                        'url' => Storage::disk('public')->url($img),
-                        'type' => 'image',
-                    ], $share->post->images) : [],
-                    'stats' => [
-                        'reactions' => $share->reactions->count(),
-                        'comments' => $share->comments()->whereNull('parent_id')->count(),
-                        'shares' => 0,
-                    ],
-                    'current_user_reaction' => $currentUserReaction?->type,
-                    'reaction_counts' => $reactionCounts,
-                    'user' => [
-                        'id' => $user->id,
-                        'name' => $user->name,
-                        'avatar' => $user->avatar ? Storage::disk('public')->url($user->avatar) : null,
-                    ],
-                    'original_user' => [
-                        'id' => $share->post->user_id,
-                        'name' => $share->post->user->name,
-                        'avatar' => $share->post->user->avatar ? Storage::disk('public')->url($share->post->user->avatar) : null,
-                    ],
-                ]);
-            }
-        }
-
-        // Sort by timestamp (newest first) and paginate
-        $activityItems = $activityItems->sortByDesc('timestamp')->values();
-
-        $currentPage = $request->get('page', 1);
-        $perPage = 10;
-        $recentActivity = $activityItems->slice(($currentPage - 1) * $perPage, $perPage)->values()->toArray();
 
         return Inertia::render('profile/show', [
             'user' => $userData,
             'stats' => $stats,
-            'recentActivity' => $recentActivity,
+            'recentActivity' => Inertia::scroll(fn () => $this->buildPaginatedActivity($profileUser)),
             'qrCode' => [
-                'hasQrCode' => $user->hasQrCode(),
-                'url' => $user->getQrCodeUrl(),
-                'isProfileComplete' => $user->isProfileComplete(),
-                'missingFields' => $user->getMissingProfileFields(),
+                'hasQrCode' => $profileUser->hasQrCode(),
+                'url' => $profileUser->getQrCodeUrl(),
+                'isProfileComplete' => $profileUser->isProfileComplete(),
+                'missingFields' => $profileUser->getMissingProfileFields(),
             ],
         ]);
+    }
+
+    /**
+     * Build paginated posts feed for profile (used with Inertia::scroll).
+     * Uses the same format as DashboardController and other pages.
+     */
+    protected function buildPaginatedActivity(User $profileUser): LengthAwarePaginator
+    {
+        $currentUser = auth()->user();
+
+        $posts = $profileUser->posts()
+            ->where('status', 'published')
+            ->with([
+                'user:id,name,avatar',
+                'organization:id,name,slug,logo',
+                'group:id,name,slug,logo',
+                'postMethod:id,name,slug',
+                'tags:id,name,slug,color',
+                'fileAttachments:id,post_id,original_filename,file_path,file_size,mime_type,file_type',
+                'reactions' => fn ($query) => $query->where('user_id', $currentUser?->id)->select('id', 'reactable_id', 'reactable_type', 'user_id', 'type'),
+            ])
+            ->withCount([
+                'comments as comments_count' => fn ($commentQuery) => $commentQuery->whereNull('parent_id'),
+                'shares',
+                'reactions',
+                'reactions as likes_count' => fn ($query) => $query->where('type', 'like'),
+                'reactions as loves_count' => fn ($query) => $query->where('type', 'love'),
+                'reactions as hahas_count' => fn ($query) => $query->where('type', 'haha'),
+                'reactions as wows_count' => fn ($query) => $query->where('type', 'wow'),
+                'reactions as sads_count' => fn ($query) => $query->where('type', 'sad'),
+                'reactions as angrys_count' => fn ($query) => $query->where('type', 'angry'),
+            ])
+            ->orderByDesc('published_at')
+            ->paginate(10);
+
+        $posts->through(fn (Post $post) => $this->presentPost($post, $currentUser));
+
+        return $posts;
+    }
+
+    /**
+     * Present a post in the standard feed item format.
+     */
+    protected function presentPost(Post $post, ?User $currentUser): array
+    {
+        return [
+            'id' => $post->id,
+            'type' => 'post',
+            'created_at' => optional($post->published_at ?? $post->created_at)->toISOString(),
+            'data' => [
+                'id' => $post->id,
+                'title' => $post->title,
+                'content' => $post->content,
+                'body' => $post->content,
+                'type' => $post->type,
+                'status' => $post->status,
+                'facebook_embed_url' => $post->facebook_embed_url,
+                'user' => $post->user ? [
+                    'id' => $post->user->id,
+                    'name' => $post->user->name,
+                    'avatar' => $post->user->avatar ? Storage::disk('public')->url($post->user->avatar) : null,
+                ] : null,
+                'organization' => $post->organization ? [
+                    'id' => $post->organization->id,
+                    'name' => $post->organization->name,
+                    'slug' => $post->organization->slug,
+                    'logo' => $post->organization->logo ? Storage::disk('public')->url($post->organization->logo) : null,
+                ] : null,
+                'group' => $post->group ? [
+                    'id' => $post->group->id,
+                    'name' => $post->group->name,
+                    'slug' => $post->group->slug,
+                    'logo' => $post->group->logo ? Storage::disk('public')->url($post->group->logo) : null,
+                ] : null,
+                'organization_id' => $post->organization_id,
+                'group_id' => $post->group_id,
+                'post_method' => $post->postMethod ? [
+                    'id' => $post->postMethod->id,
+                    'name' => $post->postMethod->name,
+                    'slug' => $post->postMethod->slug,
+                ] : null,
+                'is_pinned' => $post->is_pinned,
+                'visibility' => $post->visibility,
+                'published_at' => optional($post->published_at)->toISOString(),
+                'images' => $this->formatImages($post->images ?? []),
+                'raw_images' => $post->images ?? [],
+                'files' => $post->fileAttachments->map(fn (Attachment $attachment) => $this->formatAttachment($attachment))->all(),
+                'tags' => $post->tags->map(fn ($tag) => [
+                    'id' => $tag->id,
+                    'name' => $tag->name,
+                    'slug' => $tag->slug,
+                    'color' => $tag->color,
+                ])->all(),
+                'reactions_count' => $post->reactions_count ?? 0,
+                'comments_count' => $post->comments_count ?? 0,
+                'shares_count' => $post->shares_count ?? 0,
+                'current_user_reaction' => $post->reactions->first()?->type,
+                'reaction_counts' => [
+                    'like' => $post->likes_count ?? 0,
+                    'love' => $post->loves_count ?? 0,
+                    'haha' => $post->hahas_count ?? 0,
+                    'wow' => $post->wows_count ?? 0,
+                    'sad' => $post->sads_count ?? 0,
+                    'angry' => $post->angrys_count ?? 0,
+                ],
+                'can_edit' => $currentUser ? $currentUser->id === $post->user_id : false,
+                'can_delete' => $currentUser ? $currentUser->id === $post->user_id : false,
+                'is_saved' => $currentUser ? $post->isSavedBy($currentUser) : false,
+                'is_reported' => $currentUser ? $post->isReportedBy($currentUser) : false,
+            ],
+        ];
+    }
+
+    /**
+     * Format file attachment.
+     */
+    protected function formatAttachment(Attachment $attachment): array
+    {
+        return [
+            'id' => $attachment->id,
+            'name' => $attachment->original_filename,
+            'url' => $attachment->url,
+            'size' => $attachment->formatted_size,
+            'file_size' => $attachment->file_size,
+            'type' => $attachment->file_type,
+        ];
+    }
+
+    /**
+     * Format images array to full URLs.
+     */
+    protected function formatImages(array $images): array
+    {
+        return collect($images)
+            ->filter()
+            ->map(fn ($path) => Storage::disk('public')->url($path))
+            ->values()
+            ->all();
     }
 
     /**
@@ -293,5 +309,4 @@ class ProfileController extends Controller
 
         return response()->download($path, 'qr_code_'.$user->id.'.png');
     }
-
 }

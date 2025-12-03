@@ -1,9 +1,9 @@
 import { UnilinkFeed } from '@/components/feed/unilink-feed';
-import { type FeedItem, type PostComposerOptions } from '@/components/feed/types';
+import { type PaginatedFeed, type PostComposerOptions } from '@/components/feed/types';
 import AppLayout from '@/layouts/app-layout';
 import { dashboard } from '@/routes';
 import { type BreadcrumbItem } from '@/types';
-import { Head } from '@inertiajs/react';
+import { Head, InfiniteScroll } from '@inertiajs/react';
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -33,7 +33,7 @@ type Announcement = {
 interface DashboardProps {
     filters: DashboardFilters;
     stats: DashboardStats;
-    feed: FeedItem[];
+    feed: PaginatedFeed;
     announcements: Announcement[];
     postComposer: PostComposerOptions;
 }
@@ -44,7 +44,16 @@ export default function Dashboard({ feed, postComposer }: DashboardProps) {
             <Head title="Dashboard" />
             <div className="flex items-center justify-center min-h-screen">
                 <div className="flex flex-1 flex-col gap-4 pt-1 w-[100%] max-w-[680px] sm:pt-4 sm:gap-5">
-                    <UnilinkFeed items={feed} composer={postComposer} />
+                    <InfiniteScroll 
+                        data="feed"
+                        loading={
+                            <div className="flex items-center justify-center py-8">
+                                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+                            </div>
+                        }
+                    >
+                        <UnilinkFeed items={feed.data} composer={postComposer} />
+                    </InfiniteScroll>
                 </div>
             </div>
         </AppLayout>

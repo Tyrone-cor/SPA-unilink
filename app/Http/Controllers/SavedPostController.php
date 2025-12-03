@@ -18,6 +18,17 @@ class SavedPostController extends DashboardController
             abort(403);
         }
 
+        return Inertia::render('posts/saved', [
+            'feed' => Inertia::scroll(fn () => $this->buildPaginatedSavedFeed($user)),
+            'postComposer' => $this->postComposerOptions($user),
+        ]);
+    }
+
+    /**
+     * Build paginated feed for saved posts (used with Inertia::scroll).
+     */
+    protected function buildPaginatedSavedFeed($user): \Illuminate\Pagination\LengthAwarePaginator
+    {
         $posts = Post::query()
             ->whereHas('savedBy', function ($query) use ($user) {
                 $query->where('user_id', $user->id);
@@ -47,14 +58,11 @@ class SavedPostController extends DashboardController
             ->visibleToUser($user)
             ->latest('published_at')
             ->latest('id')
-            ->get();
+            ->paginate(10);
 
-        $feed = $posts->map(fn (Post $post) => $this->presentPost($post))->values()->all();
+        $posts->through(fn (Post $post) => $this->presentPost($post));
 
-        return Inertia::render('posts/saved', [
-            'feed' => $feed,
-            'postComposer' => $this->postComposerOptions($user),
-        ]);
+        return $posts;
     }
 
     public function toggle(Request $request, Post $post): JsonResponse

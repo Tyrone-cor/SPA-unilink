@@ -7,6 +7,13 @@ export interface FeedItem {
     created_at?: string;
 }
 
+/**
+ * Paginated feed structure returned by Inertia::scroll()
+ */
+export interface PaginatedFeed {
+    data: FeedItem[];
+}
+
 export interface NormalizedFeedActor {
     name: string;
     avatar?: string;

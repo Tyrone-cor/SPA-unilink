@@ -11,6 +11,7 @@ use App\Models\Share;
 use App\Models\Tag;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -24,7 +25,7 @@ class DashboardController extends Controller
         return Inertia::render('dashboard', [
             'filters' => $filters,
             'stats' => $this->gatherStats(),
-            'feed' => $this->buildFeed($filters, $request->user()),
+            'feed' => Inertia::scroll(fn () => $this->buildPaginatedFeed($filters, $request->user())),
             'announcements' => [],
             'postComposer' => $this->postComposerOptions($request->user()),
         ]);
@@ -63,8 +64,64 @@ class DashboardController extends Controller
     }
 
     /**
+     * Build a paginated feed for infinite scroll.
+     *
+     * @param  array<string, mixed>  $filters
+     */
+    protected function buildPaginatedFeed(array $filters, ?User $user): LengthAwarePaginator
+    {
+        $perPage = 10;
+        $page = $filters['page'];
+
+        // Build the combined query for posts and shares
+        $items = collect();
+        $totalItems = 0;
+
+        if ($filters['type'] === 'all' || $filters['type'] === 'posts') {
+            $postsQuery = $this->applyPostFilters($filters, $user);
+            $totalItems += $postsQuery->count();
+
+            $posts = (clone $postsQuery)
+                ->get()
+                ->map(fn (Post $post) => $this->presentPost($post));
+
+            $items = $items->merge($posts);
+        }
+
+        if ($filters['type'] === 'all' || $filters['type'] === 'shares') {
+            $sharesQuery = $this->applyShareFilters($filters, $user);
+            $totalItems += $sharesQuery->count();
+
+            $shares = (clone $sharesQuery)
+                ->get()
+                ->map(fn (Share $share) => $this->presentShare($share));
+
+            $items = $items->merge($shares);
+        }
+
+        // Sort combined items by created_at descending
+        $sortedItems = $items->sortByDesc('created_at')->values();
+
+        // Paginate the combined collection
+        $paginatedItems = $sortedItems->forPage($page, $perPage);
+
+        return new LengthAwarePaginator(
+            $paginatedItems->values(),
+            $sortedItems->count(),
+            $perPage,
+            $page,
+            [
+                'path' => request()->url(),
+                'query' => request()->query(),
+            ]
+        );
+    }
+
+    /**
      * @param  array<string, mixed>  $filters
      * @return array<int, array<string, mixed>>
+     *
+     * @deprecated Use buildPaginatedFeed instead
      */
     protected function buildFeed(array $filters, ?User $user): array
     {

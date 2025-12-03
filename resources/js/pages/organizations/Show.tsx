@@ -1,6 +1,6 @@
 import AppLayout from '@/layouts/app-layout';
-import { Head, Link, usePage } from '@inertiajs/react';
-import { MessageSquare, Settings, Users, PenSquare, Building2 } from 'lucide-react';
+import { Head, Link, usePage, InfiniteScroll } from '@inertiajs/react';
+import { MessageSquare, Settings, Users, PenSquare, Building2, Loader2 } from 'lucide-react';
 import { Organization, OrganizationMembership, OrganizationMember } from '@/types/organization';
 import { OrgHeader, MemberList, OrganizationPostModal } from '@/components/organizations';
 import { Button } from '@/components/ui/button';
@@ -13,7 +13,7 @@ import { PostCard } from '@/components/feed/unilink-feed';
 import { CommentModal } from '@/components/feed/comment-modal';
 import { EditPostModal } from '@/components/feed/edit-post-modal';
 import { toggle as toggleReaction } from '@/actions/App/Http/Controllers/ReactionController';
-import { FeedItem, NormalizedFeedItem, PostResponsePayload } from '@/components/feed/types';
+import { FeedItem, NormalizedFeedItem, PostResponsePayload, PaginatedFeed } from '@/components/feed/types';
 import { SharedData } from '@/types';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ReactionType } from '@/components/feed/reactions';
@@ -35,7 +35,7 @@ interface OrganizationShowProps {
         activeMembers?: OrganizationMember[];
     };
     userMembership: OrganizationMembership | null;
-    feed: FeedItem[];
+    feed: PaginatedFeed;
     canPost: boolean;
     postComposer: OrganizationPostComposerOptions | null;
     canManage: boolean;
@@ -69,18 +69,18 @@ export default function OrganizationShow({
     const officers = members.filter(m => m.role && m.role !== 'member');
     const regularMembers = members.filter(m => !m.role || m.role === 'member');
 
-    const [feedItems, setFeedItems] = useState(initialFeed);
+    const [feedItems, setFeedItems] = useState<FeedItem[]>(initialFeed.data);
     const [postModalOpen, setPostModalOpen] = useState(false);
     const [commentModalOpen, setCommentModalOpen] = useState(false);
     const [selectedPost, setSelectedPost] = useState<NormalizedFeedItem | null>(null);
     const [editPost, setEditPost] = useState<NormalizedFeedItem | null>(null);
 
     useEffect(() => {
-        setFeedItems(initialFeed);
-    }, [initialFeed]);
+        setFeedItems(initialFeed.data);
+    }, [initialFeed.data]);
 
     // Normalize feed items
-    const normalized = useMemo(() => feedItems.map((item) => normalizeFeedItem(item)), [feedItems]);
+    const normalized = useMemo(() => feedItems.map((item: FeedItem) => normalizeFeedItem(item)), [feedItems]);
 
     // Handle new post created
     const handlePostCreated = useCallback((payload: PostResponsePayload) => {
@@ -94,7 +94,7 @@ export default function OrganizationShow({
     const handleReaction = useCallback(async (postId: string, type: ReactionType, kind: 'post' | 'share') => {
         // Optimistic update
         setFeedItems((prev) => {
-            return prev.map((item) => {
+            return prev.map((item: FeedItem) => {
                 const itemId = String(item.id ?? item.data?.id);
                 if (itemId !== postId) {
                     return item;
@@ -146,7 +146,7 @@ export default function OrganizationShow({
             const result = await response.json();
             
             setFeedItems((prev) => {
-                return prev.map((item) => {
+                return prev.map((item: FeedItem) => {
                     const itemId = String(item.id ?? item.data?.id);
                     if (itemId !== postId) {
                         return item;
@@ -175,7 +175,7 @@ export default function OrganizationShow({
         }
 
         setFeedItems((prev) =>
-            prev.filter((item) => {
+            prev.filter((item: FeedItem) => {
                 const itemId = String(item.id ?? (item.data as Record<string, unknown>)?.id);
                 return itemId !== String(numericId);
             }),
@@ -223,7 +223,7 @@ export default function OrganizationShow({
             const saved = Boolean(data.saved);
 
             setFeedItems((prev) =>
-                prev.map((item) => {
+                prev.map((item: FeedItem) => {
                     const itemId = String(item.id ?? (item.data as Record<string, unknown>)?.id);
                     if (itemId !== String(numericId)) return item;
                     return { ...item, data: { ...item.data, is_saved: saved } };
@@ -291,44 +291,54 @@ export default function OrganizationShow({
                         )}
 
                         {/* Feed */}
-                        {normalized.length > 0 ? (
-                            <div className="space-y-4 mt-4">
-                                {normalized.map((post) => (
-                                    <PostCard 
-                                        key={post.id} 
-                                        post={post} 
-                                        onReact={(type) => handleReaction(post.id, type, post.kind)}
-                                        onCommentClick={() => {
-                                            setSelectedPost(post);
-                                            setCommentModalOpen(true);
-                                        }}
-                                        onEdit={() => {
-                                            if (post.canEdit) {
-                                                setEditPost(post);
-                                            }
-                                        }}
-                                        onDelete={() => {
-                                            if (post.canDelete) {
-                                                handleDeletePost(post);
-                                            }
-                                        }}
-                                        onToggleSave={() => handleToggleSavePost(post)}
-                                    />
-                                ))}
-                            </div>
-                        ) : (
-                            <Card className="mt-4">
-                                <CardContent className="p-8 text-center">
-                                    <Building2 className="w-12 h-12 mx-auto text-muted-foreground mb-4" />
-                                    <p className="text-muted-foreground">No posts yet</p>
-                                    {canPost && (
-                                        <p className="text-sm text-muted-foreground mt-2">
-                                            Be the first to share an update!
-                                        </p>
-                                    )}
-                                </CardContent>
-                            </Card>
-                        )}
+                        <InfiniteScroll 
+                            data="feed" 
+                            loading={
+                                <div className="flex justify-center items-center py-8">
+                                    <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                                    <span className="ml-2 text-muted-foreground">Loading more posts...</span>
+                                </div>
+                            }
+                        >
+                            {normalized.length > 0 ? (
+                                <div className="space-y-4 mt-4">
+                                    {normalized.map((post: NormalizedFeedItem) => (
+                                        <PostCard 
+                                            key={post.id} 
+                                            post={post} 
+                                            onReact={(type) => handleReaction(post.id, type, post.kind)}
+                                            onCommentClick={() => {
+                                                setSelectedPost(post);
+                                                setCommentModalOpen(true);
+                                            }}
+                                            onEdit={() => {
+                                                if (post.canEdit) {
+                                                    setEditPost(post);
+                                                }
+                                            }}
+                                            onDelete={() => {
+                                                if (post.canDelete) {
+                                                    handleDeletePost(post);
+                                                }
+                                            }}
+                                            onToggleSave={() => handleToggleSavePost(post)}
+                                        />
+                                    ))}
+                                </div>
+                            ) : (
+                                <Card className="mt-4">
+                                    <CardContent className="p-8 text-center">
+                                        <Building2 className="w-12 h-12 mx-auto text-muted-foreground mb-4" />
+                                        <p className="text-muted-foreground">No posts yet</p>
+                                        {canPost && (
+                                            <p className="text-sm text-muted-foreground mt-2">
+                                                Be the first to share an update!
+                                            </p>
+                                        )}
+                                    </CardContent>
+                                </Card>
+                            )}
+                        </InfiniteScroll>
                     </div>
 
                     {/* Right Column - Members */}
@@ -405,7 +415,7 @@ export default function OrganizationShow({
                     }}
                     onPostUpdated={(updated) => {
                         setFeedItems((prev) =>
-                            prev.map((item) => {
+                            prev.map((item: FeedItem) => {
                                 const itemId = String(item.id ?? (item.data as Record<string, unknown>)?.id);
                                 if (itemId !== String(updated.id)) return item;
                                 return transformPostPayloadToFeedItem(updated, auth.user.id, organization);

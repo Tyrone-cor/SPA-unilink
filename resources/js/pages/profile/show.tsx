@@ -1,15 +1,9 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, InfiniteScroll, Link, router } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
-import { Camera, Mail, MapPin, MessageCircle, MoreHorizontal, Settings, Users } from 'lucide-react';
-import React, { useState, useCallback } from 'react';
-import { CommentModal } from '@/components/feed/comment-modal';
-import { ReactionType } from '@/components/feed/reactions';
-import { toggle as toggleReaction } from '@/actions/App/Http/Controllers/ReactionController';
-import { getFetchHeaders } from '@/lib/utils';
-import { type NormalizedFeedItem, type FeedItem, type FeedItemType, type NormalizedAttachment, type NormalizedTag } from '@/components/feed/types';
-
-// Import PostCard from the dashboard feed component
-import { PostCard } from '@/components/feed/unilink-feed';
+import { Camera, Loader2, MapPin, MessageCircle, Settings, Users } from 'lucide-react';
+import React, { useState } from 'react';
+import { UnilinkFeed } from '@/components/feed/unilink-feed';
+import { type PaginatedFeed } from '@/components/feed/types';
 
 interface UserProfile {
     id: number;
@@ -56,10 +50,6 @@ interface Stats {
     total_comments: number;
 }
 
-interface Activity extends FeedItem {
-    // Activity extends FeedItem structure
-}
-
 interface QRCode {
     hasQrCode: boolean;
     url: string | null;
@@ -70,7 +60,7 @@ interface QRCode {
 interface Props {
     user: UserProfile;
     stats: Stats;
-    recentActivity: Activity[];
+    recentActivity: PaginatedFeed;
     qrCode: QRCode;
 }
 
@@ -233,134 +223,6 @@ function ProfileInfoSection({ title, icon, colorClass, items }: ProfileInfoSecti
 export default function ProfileShow({ user, stats, recentActivity, qrCode }: Props) {
     const [activeTab, setActiveTab] = useState<'posts' | 'profile' | 'qrcode'>('posts');
     const [backgroundPhotoInput, setBackgroundPhotoInput] = useState<HTMLInputElement | null>(null);
-    const [commentModalOpen, setCommentModalOpen] = useState(false);
-    const [selectedPost, setSelectedPost] = useState<NormalizedFeedItem | null>(null);
-    const [feedItems, setFeedItems] = useState(recentActivity);
-
-    const handleReaction = useCallback(async (postId: string, type: ReactionType, kind: FeedItemType) => {
-        // Extract numeric ID from "post_15" format if needed
-        const numericId = postId.replace(/^(post|share)_/, '');
-        
-        // Optimistic update
-        setFeedItems((prev) => {
-            return prev.map((item) => {
-                const itemId = String(item.id);
-                if (itemId !== postId) {
-                    return item;
-                }
-
-                // Handle pre-formatted activity data
-                const isPreformatted = !item.data;
-                if (isPreformatted) {
-                    const updated = { ...item } as any;
-                    const currentReaction = updated.current_user_reaction as ReactionType | null;
-                    const counts = { ...(updated.reaction_counts || {}) } as Record<ReactionType, number>;
-                    const stats = { ...updated.stats };
-
-                    if (currentReaction === type) {
-                        // Toggle off
-                        updated.current_user_reaction = null;
-                        counts[type] = Math.max(0, (counts[type] ?? 0) - 1);
-                        stats.reactions = Math.max(0, stats.reactions - 1);
-                    } else {
-                        // Toggle on or switch
-                        if (currentReaction) {
-                            counts[currentReaction] = Math.max(0, (counts[currentReaction] ?? 0) - 1);
-                        } else {
-                            stats.reactions++;
-                        }
-                        updated.current_user_reaction = type;
-                        counts[type] = (counts[type] ?? 0) + 1;
-                    }
-
-                    updated.reaction_counts = counts;
-                    updated.stats = stats;
-                    return updated;
-                }
-
-                // Handle standard feed data
-                const data = { ...item.data };
-                const currentReaction = data.current_user_reaction as ReactionType | null;
-                const counts = { ...(data.reaction_counts as Record<ReactionType, number> ?? {}) };
-                let totalReactions = Number(data.reactions_count ?? 0);
-
-                if (currentReaction === type) {
-                    // Toggle off
-                    data.current_user_reaction = null;
-                    counts[type] = Math.max(0, (counts[type] ?? 0) - 1);
-                    totalReactions = Math.max(0, totalReactions - 1);
-                } else {
-                    // Toggle on or switch
-                    if (currentReaction) {
-                        counts[currentReaction] = Math.max(0, (counts[currentReaction] ?? 0) - 1);
-                    } else {
-                        totalReactions++;
-                    }
-                    data.current_user_reaction = type;
-                    counts[type] = (counts[type] ?? 0) + 1;
-                }
-
-                data.reaction_counts = counts;
-                data.reactions_count = totalReactions;
-
-                return { ...item, data };
-            });
-        });
-
-        try {
-            const url = toggleReaction.url();
-            const response = await fetch(url, {
-                method: 'POST',
-                headers: getFetchHeaders(),
-                credentials: 'include',
-                body: JSON.stringify({
-                    reactable_id: numericId,
-                    reactable_type: kind === 'share' ? 'share' : 'post',
-                    type,
-                }),
-            });
-
-            if (!response.ok) {
-                throw new Error('Failed to toggle reaction');
-            }
-
-            const result = await response.json();
-            
-            // Update with server data to ensure consistency
-            setFeedItems((prev) => {
-                return prev.map((item) => {
-                    const itemId = String(item.id);
-                    if (itemId !== postId) {
-                        return item;
-                    }
-                    
-                    // Handle pre-formatted activity data
-                    const isPreformatted = !item.data;
-                    if (isPreformatted) {
-                        const updated = { ...item } as any;
-                        updated.reaction_counts = result.counts;
-                        updated.current_user_reaction = result.current_reaction;
-                        updated.stats = {
-                            ...updated.stats,
-                            reactions: Object.values(result.counts as Record<string, number>).reduce((a, b) => a + b, 0),
-                        };
-                        return updated;
-                    }
-                    
-                    // Handle standard feed data
-                    const data = { ...item.data };
-                    data.reaction_counts = result.counts;
-                    data.current_user_reaction = result.current_reaction;
-                    data.reactions_count = Object.values(result.counts as Record<string, number>).reduce((a, b) => a + b, 0);
-                    
-                    return { ...item, data };
-                });
-            });
-
-        } catch (error) {
-            console.error('Reaction error:', error);
-        }
-    }, []);
 
     const handleBackgroundPhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
@@ -564,35 +426,7 @@ export default function ProfileShow({ user, stats, recentActivity, qrCode }: Pro
                 {/* Tab Content */}
                 <div className="space-y-1 sm:space-y-3">
                     {activeTab === 'posts' && (
-                        <div className="space-y-1 sm:space-y-3">
-                            {feedItems.length > 0 ? (
-                                feedItems.map((activity) => {
-                                    const normalizedPost = normalizeFeedItem(activity);
-                                    return (
-                                        <PostCard 
-                                            key={normalizedPost.id} 
-                                            post={normalizedPost}
-                                            onReact={(type) => handleReaction(normalizedPost.id, type, normalizedPost.kind)}
-                                            onCommentClick={() => {
-                                                setSelectedPost(normalizedPost);
-                                                setCommentModalOpen(true);
-                                            }}
-                                        />
-                                    );
-                                })
-                            ) : (
-                                <div className="p-12 text-center">
-                                    <h3 className="text-lg font-medium text-darkest mb-2">
-                                        No posts yet
-                                    </h3>
-                                    <p className="text-second-darkest">
-                                        {user.is_own_profile
-                                            ? "You haven't created any posts yet."
-                                            : `${user.name} hasn't shared any posts yet.`}
-                                    </p>
-                                </div>
-                            )}
-                        </div>
+                        <PostsTab recentActivity={recentActivity} user={user} />
                     )}
 
                     {activeTab === 'profile' && (
@@ -769,7 +603,7 @@ export default function ProfileShow({ user, stats, recentActivity, qrCode }: Pro
                                                     Generate a QR code to share your profile
                                                 </p>
                                                 <form method="POST" action="/profile/qr-code/generate">
-                                                    <input type="hidden" name="_token" value={document.querySelector('meta[name=\"csrf-token\"]')?.getAttribute('content') || ''} />
+                                                    <input type="hidden" name="_token" value={document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''} />
                                                     <button
                                                         type="submit"
                                                         className="inline-flex items-center px-8 py-4 bg-gradient-to-r from-primary to-green-600 hover:from-green-600 hover:to-primary text-white font-bold rounded-xl transition-all transform hover:scale-105 shadow-lg hover:shadow-xl cursor-pointer"
@@ -788,18 +622,42 @@ export default function ProfileShow({ user, stats, recentActivity, qrCode }: Pro
                         </div>
                     )}
                 </div>
-
-                {/* Comment Modal */}
-                {selectedPost && (
-                    <CommentModal
-                        open={commentModalOpen}
-                        onOpenChange={setCommentModalOpen}
-                        post={selectedPost}
-                        onReact={(type) => handleReaction(selectedPost.id, type, selectedPost.kind)}
-                    />
-                )}
             </div>
         </AppLayout>
+    );
+}
+
+// Posts Tab - using UnilinkFeed like campus.tsx
+function PostsTab({ recentActivity, user }: { recentActivity: PaginatedFeed; user: UserProfile }) {
+    if (recentActivity.data.length === 0) {
+        return (
+            <div className="p-12 text-center">
+                <h3 className="text-lg font-medium text-darkest mb-2">
+                    No posts yet
+                </h3>
+                <p className="text-second-darkest">
+                    {user.is_own_profile
+                        ? "You haven't created any posts yet."
+                        : `${user.name} hasn't shared any posts yet.`}
+                </p>
+            </div>
+        );
+    }
+
+    return (
+        <InfiniteScroll
+            data="recentActivity"
+            loading={
+                <div className="flex justify-center p-4">
+                    <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                </div>
+            }
+        >
+            <div className="space-y-1 sm:space-y-3">
+                {/* UnilinkFeed displays interactive post cards without composer and filters */}
+                <UnilinkFeed items={recentActivity.data} showComposer={false} showFilters={false} />
+            </div>
+        </InfiniteScroll>
     );
 }
 
@@ -828,217 +686,4 @@ function StatCard({ label, value, color }: { label: string; value: number; color
             </div>
         </div>
     );
-}
-
-
-// Normalization helper functions
-function normalizeFeedItem(item: any): NormalizedFeedItem {
-    // Check if this is pre-formatted activity data (from profile) or raw feed data (from dashboard)
-    const isPreformatted = !item.data && item.user;
-    
-    if (isPreformatted) {
-        // Handle pre-formatted activity data from profile endpoint
-        const imageAttachments = (item.imageAttachments || []).map((img: any) => ({
-            id: img.id || String(Math.random()),
-            type: 'image' as const,
-            url: img.url,
-            previewUrl: img.url,
-        }));
-        
-        const fileAttachments = (item.fileAttachments || []).map((file: any) => ({
-            id: file.id || String(Math.random()),
-            type: 'file' as const,
-            url: file.url,
-            name: file.name,
-        }));
-        
-        const tags = (item.tags || []).map((tag: any) => ({
-            id: String(tag.id || Math.random()),
-            label: tag.label,
-            color: tag.color,
-        }));
-        
-        const stats = item.stats || { reactions: 0, comments: 0, shares: 0 };
-        
-        const VISIBILITY_META: Record<string, { label: string; tone: string }> = {
-            public: { label: 'Public', tone: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-200' },
-            connections_only: { label: 'Connections', tone: 'bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-200' },
-            same_school_only: { label: 'Same school', tone: 'bg-purple-50 text-purple-600 dark:bg-purple-500/15 dark:text-purple-200' },
-            same_campus_only: { label: 'Same campus', tone: 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-200' },
-            organization_only: { label: 'Organization', tone: 'bg-orange-50 text-orange-600 dark:bg-orange-500/15 dark:text-orange-200' },
-            group_members_only: { label: 'Group members', tone: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-200' },
-            officers_only: { label: 'Officers', tone: 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-200' },
-            private: { label: 'Private', tone: 'bg-secondary text-second-darkest' },
-        };
-        
-        const visibility = item.visibility || 'public';
-        const visibilityMeta = VISIBILITY_META[visibility] ?? VISIBILITY_META.public;
-        
-        return {
-            id: String(item.id),
-            kind: item.type,
-            origin: 'user',
-            primaryActor: {
-                name: item.user?.name || 'User',
-                avatar: item.user?.avatar,
-            },
-            visibility,
-            visibilityLabel: visibilityMeta.label,
-            visibilityTone: visibilityMeta.tone,
-            publishedAt: item.timestamp,
-            publishedAtLabel: item.published_at,
-            title: item.title || undefined,
-            methodLabel: item.methodLabel,
-            body: item.body || '',
-            tags,
-            attachments: [...imageAttachments, ...fileAttachments],
-            imageAttachments,
-            fileAttachments,
-            linkAttachments: [],
-            stats,
-            hasImages: imageAttachments.length > 0,
-            isPinned: Boolean(item.is_pinned),
-            currentUserReaction: item.current_user_reaction || null,
-            reactionCounts: item.reaction_counts || { like: 0, love: 0, haha: 0, wow: 0, sad: 0, angry: 0 },
-        };
-    }
-    
-    // Handle standard feed data format
-    const data = item.data ?? {};
-    const getNested = (key: string) => data[key] as Record<string, unknown> | undefined;
-    const user = (data.user || data.author) as Record<string, unknown> | undefined;
-    const organization = getNested('organization');
-    const group = getNested('group');
-    const visibility = String(data.visibility ?? 'public');
-    const body = (data.body as string) || (data.content as string) || '';
-
-    const attachments = normalizeAttachments(data);
-    const imageAttachments = attachments.filter((attachment) => attachment.type === 'image');
-    const fileAttachments = attachments.filter((attachment) => attachment.type === 'file');
-    const linkAttachments = attachments.filter((attachment) => attachment.type === 'link');
-    
-    const stats = {
-        reactions: Number(data.reactions_count ?? 0),
-        comments: Number(data.comments_count ?? 0),
-        shares: Number(data.shares_count ?? 0),
-    };
-
-    const origin = group ? 'group' : organization ? 'organization' : 'user';
-    const publishedAt = (data.published_at as string) || (data.created_at as string) || item.created_at || undefined;
-    const rawTags = Array.isArray(data.tags) ? data.tags : [];
-    const tags = normalizeTags(rawTags);
-
-    const VISIBILITY_META: Record<string, { label: string; tone: string }> = {
-        public: { label: 'Public', tone: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-200' },
-        connections_only: { label: 'Connections', tone: 'bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-200' },
-        same_school_only: { label: 'Same school', tone: 'bg-purple-50 text-purple-600 dark:bg-purple-500/15 dark:text-purple-200' },
-        same_campus_only: { label: 'Same campus', tone: 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-200' },
-        organization_only: { label: 'Organization', tone: 'bg-orange-50 text-orange-600 dark:bg-orange-500/15 dark:text-orange-200' },
-        group_members_only: { label: 'Group members', tone: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-200' },
-        officers_only: { label: 'Officers', tone: 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-200' },
-        private: { label: 'Private', tone: 'bg-secondary text-second-darkest' },
-    };
-
-    const visibilityMeta = VISIBILITY_META[visibility] ?? VISIBILITY_META.public;
-
-    return {
-        id: String(item.id ?? data.id ?? Math.random().toString(36).slice(2)),
-        kind: item.type,
-        origin,
-        primaryActor: { name: String(user?.name ?? 'User'), avatar: (user?.avatar as string) ?? undefined },
-        visibility,
-        visibilityLabel: visibilityMeta.label,
-        visibilityTone: visibilityMeta.tone,
-        publishedAt,
-        publishedAtLabel: publishedAt ? formatRelativeTime(publishedAt) : undefined,
-        title: (data.title as string) ?? undefined,
-        methodLabel: (data.post_method as Record<string, unknown> | undefined)?.name as string | undefined,
-        body,
-        tags,
-        attachments,
-        imageAttachments,
-        fileAttachments,
-        linkAttachments,
-        stats,
-        hasImages: imageAttachments.length > 0,
-        isPinned: Boolean(data.is_pinned),
-        currentUserReaction: (data.current_user_reaction as string) || null,
-        reactionCounts: (data.reaction_counts as Record<string, number>) || { like: 0, love: 0, haha: 0, wow: 0, sad: 0, angry: 0 },
-    };
-}
-
-function normalizeAttachments(data: Record<string, unknown>): NormalizedAttachment[] {
-    const attachments: NormalizedAttachment[] = [];
-
-    if (Array.isArray(data.images)) {
-        for (const [index, raw] of data.images.entries()) {
-            if (!raw) continue;
-            if (typeof raw === 'string') {
-                attachments.push({ id: `img-${index}`, type: 'image', url: raw });
-                continue;
-            }
-            const imageRecord = raw as Record<string, unknown>;
-            attachments.push({
-                id: String(imageRecord.id ?? `img-${index}`),
-                type: 'image',
-                url: String(imageRecord.url ?? imageRecord.path ?? ''),
-                previewUrl: String(imageRecord.preview_url ?? imageRecord.url ?? ''),
-            });
-        }
-    }
-
-    if (Array.isArray(data.files)) {
-        for (const [index, raw] of data.files.entries()) {
-            if (!raw) continue;
-            const fileRecord = raw as Record<string, unknown>;
-            attachments.push({
-                id: String(fileRecord.id ?? `file-${index}`),
-                type: 'file',
-                url: String(fileRecord.url ?? ''),
-                name: (fileRecord.name as string) ?? 'Attachment',
-            });
-        }
-    }
-
-    return attachments;
-}
-
-function normalizeTags(raw: unknown): NormalizedTag[] {
-    if (!Array.isArray(raw)) return [];
-    
-    return raw.map((entry, index) => {
-        if (typeof entry === 'string') {
-            const label = entry.replace(/^#/, '').trim();
-            return { id: `tag-${index}-${label}`, label };
-        }
-        const record = entry as Record<string, unknown>;
-        return {
-            id: String(record.id ?? `tag-${index}`),
-            label: String(record.name ?? record.label ?? ''),
-            color: record.color as string | undefined,
-        };
-    }).filter(tag => tag.label);
-}
-
-function formatRelativeTime(value: string) {
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return undefined;
-
-    const diff = Date.now() - date.getTime();
-    const intervals: [number, Intl.RelativeTimeFormatUnit][] = [
-        [1000 * 60 * 60 * 24 * 365, 'year'],
-        [1000 * 60 * 60 * 24 * 30, 'month'],
-        [1000 * 60 * 60 * 24 * 7, 'week'],
-        [1000 * 60 * 60 * 24, 'day'],
-        [1000 * 60 * 60, 'hour'],
-        [1000 * 60, 'minute'],
-    ];
-
-    const rtf = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
-    for (const [interval, unit] of intervals) {
-        if (Math.abs(diff) >= interval) {
-            return rtf.format(-Math.round(diff / interval), unit);
-        }
-    }
-    return 'just now';
 }

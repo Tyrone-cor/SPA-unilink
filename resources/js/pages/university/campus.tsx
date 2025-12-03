@@ -1,11 +1,10 @@
 import AppLayout from '@/layouts/app-layout';
-import { Head, Link, router } from '@inertiajs/react';
-import { Award, Building2, MapPin, MessageSquare, UserCheck, Users } from 'lucide-react';
+import { Head, InfiniteScroll, Link, router } from '@inertiajs/react';
+import { Award, Building2, Loader2, MapPin, MessageSquare, UserCheck, Users } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { UnilinkFeed } from '@/components/feed/unilink-feed';
-import type { FeedItem } from '@/components/feed/types';
 import {
     Campus,
     CampusGroup,
@@ -218,26 +217,19 @@ function PostsTab({ posts }: { posts: PaginatedFeedItems }) {
     }
 
     return (
-        <div className="space-y-4">
-            {/* UnilinkFeed displays interactive post cards without composer and filters */}
-            <UnilinkFeed items={posts.data} showComposer={false} showFilters={false} />
-
-            {/* Pagination */}
-            {posts.last_page > 1 && (
-                <div className="flex justify-center gap-2 pt-4">
-                    {posts.links.map((link, index) => (
-                        <Button
-                            key={index}
-                            variant={link.active ? 'default' : 'outline'}
-                            size="sm"
-                            disabled={!link.url}
-                            onClick={() => link.url && router.get(link.url, {}, { preserveState: true })}
-                            dangerouslySetInnerHTML={{ __html: link.label }}
-                        />
-                    ))}
+        <InfiniteScroll
+            data="posts"
+            loading={
+                <div className="flex justify-center p-4">
+                    <Loader2 className="h-6 w-6 animate-spin text-primary" />
                 </div>
-            )}
-        </div>
+            }
+        >
+            <div className="space-y-4">
+                {/* UnilinkFeed displays interactive post cards without composer and filters */}
+                <UnilinkFeed items={posts.data} showComposer={false} showFilters={false} />
+            </div>
+        </InfiniteScroll>
     );
 }
 

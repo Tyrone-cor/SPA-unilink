@@ -223,15 +223,13 @@ class GroupController extends Controller
                     'active_members_count' => $activeMembers->count(),
                 ]),
                 'userMembership' => $userMembership,
-                'feed' => [],
+                'feed' => ['data' => []],
                 'canPost' => false,
                 'postComposer' => null,
                 'canManage' => false,
                 'isPrivateGroupNonMember' => true,
             ]);
         }
-
-        $feed = $this->buildGroupFeed($group, $user);
 
         $group->logo_url = $group->logo ? Storage::disk('public')->url($group->logo) : null;
         $group->cover_image_url = $group->cover_image ? Storage::disk('public')->url($group->cover_image) : null;
@@ -242,7 +240,7 @@ class GroupController extends Controller
                 'active_members_count' => $activeMembers->count(),
             ]),
             'userMembership' => $userMembership,
-            'feed' => $feed,
+            'feed' => Inertia::scroll(fn () => $this->buildPaginatedGroupFeed($group, $user)),
             'canPost' => $canPost,
             'postComposer' => $canPost ? $this->groupPostComposerOptions($group, $user) : null,
             'canManage' => $user ? $group->userCanModerate($user) : false,
@@ -298,7 +296,7 @@ class GroupController extends Controller
 
         // Handle boolean conversion from form data
         $validated['allow_file_sharing'] = filter_var($request->input('allow_file_sharing'), FILTER_VALIDATE_BOOLEAN);
-        
+
         // Set defaults for optional fields
         $validated['max_file_size_mb'] = $validated['max_file_size_mb'] ?? 10;
         $validated['allowed_file_types'] = $validated['allowed_file_types'] ?? [];
@@ -697,6 +695,42 @@ class GroupController extends Controller
             ->get();
 
         return $posts->map(fn (Post $post) => $this->presentPost($post, $user))->values()->all();
+    }
+
+    /**
+     * Build paginated feed for group posts (used with Inertia::scroll).
+     */
+    protected function buildPaginatedGroupFeed(Group $group, ?User $user): \Illuminate\Pagination\LengthAwarePaginator
+    {
+        $posts = $group->posts()
+            ->with([
+                'user:id,name,avatar',
+                'organization:id,name,slug,logo',
+                'group:id,name,slug,logo',
+                'postMethod:id,name,slug',
+                'tags:id,name,slug,color',
+                'fileAttachments:id,post_id,original_filename,file_path,file_size,mime_type,file_type',
+                'reactions' => fn ($query) => $query->where('user_id', $user?->id)->select('id', 'reactable_id', 'reactable_type', 'user_id', 'type'),
+            ])
+            ->withCount([
+                'comments as comments_count' => fn ($query) => $query->whereNull('parent_id'),
+                'shares',
+                'reactions',
+                'reactions as likes_count' => fn ($query) => $query->where('type', 'like'),
+                'reactions as loves_count' => fn ($query) => $query->where('type', 'love'),
+                'reactions as hahas_count' => fn ($query) => $query->where('type', 'haha'),
+                'reactions as wows_count' => fn ($query) => $query->where('type', 'wow'),
+                'reactions as sads_count' => fn ($query) => $query->where('type', 'sad'),
+                'reactions as angrys_count' => fn ($query) => $query->where('type', 'angry'),
+            ])
+            ->where('approval_status', 'approved')
+            ->published()
+            ->latest('published_at')
+            ->paginate(10);
+
+        $posts->through(fn (Post $post) => $this->presentPost($post, $user));
+
+        return $posts;
     }
 
     /**

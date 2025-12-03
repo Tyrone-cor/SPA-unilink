@@ -217,8 +217,6 @@ class OrganizationController extends Controller
             }
         }
 
-        $feed = $this->buildOrganizationFeed($organization, $user);
-
         $organization->logo_url = $organization->logo ? Storage::disk('public')->url($organization->logo) : null;
         $organization->cover_image_url = $organization->cover_image ? Storage::disk('public')->url($organization->cover_image) : null;
 
@@ -239,7 +237,7 @@ class OrganizationController extends Controller
                 'activeMembers' => $transformedMembers,
             ]),
             'userMembership' => $userMembership,
-            'feed' => $feed,
+            'feed' => Inertia::scroll(fn () => $this->buildPaginatedOrganizationFeed($organization, $user)),
             'canPost' => $canPost,
             'postComposer' => $canPost ? $this->organizationPostComposerOptions($organization, $user) : null,
             'canManage' => $user ? $this->canManageOrganization($organization, $user) : false,
@@ -279,7 +277,6 @@ class OrganizationController extends Controller
             }
         }
 
-        $feed = $this->buildOrganizationFeed($organization, $user);
         $followersCount = $organization->followers()->count();
 
         $organization->logo_url = $organization->logo ? Storage::disk('public')->url($organization->logo) : null;
@@ -290,7 +287,7 @@ class OrganizationController extends Controller
             'userFollowing' => $userFollowing,
             'userMembership' => $userMembership,
             'followersCount' => $followersCount,
-            'feed' => $feed,
+            'feed' => Inertia::scroll(fn () => $this->buildPaginatedOrganizationFeed($organization, $user)),
             'canPost' => $canPost,
             'postComposer' => $canPost ? $this->organizationPostComposerOptions($organization, $user) : null,
             'canManage' => $user ? $this->canManageOrganization($organization, $user) : false,
@@ -765,6 +762,41 @@ class OrganizationController extends Controller
             ->get();
 
         return $posts->map(fn (Post $post) => $this->presentPost($post, $user))->values()->all();
+    }
+
+    /**
+     * Build paginated feed for organization posts (used with Inertia::scroll).
+     */
+    protected function buildPaginatedOrganizationFeed(Organization $organization, ?User $user): \Illuminate\Pagination\LengthAwarePaginator
+    {
+        $posts = $organization->posts()
+            ->with([
+                'user:id,name,avatar',
+                'organization:id,name,slug,logo',
+                'group:id,name,slug,logo',
+                'postMethod:id,name,slug',
+                'tags:id,name,slug,color',
+                'fileAttachments:id,post_id,original_filename,file_path,file_size,mime_type,file_type',
+                'reactions' => fn ($query) => $query->where('user_id', $user?->id)->select('id', 'reactable_id', 'reactable_type', 'user_id', 'type'),
+            ])
+            ->withCount([
+                'comments as comments_count' => fn ($query) => $query->whereNull('parent_id'),
+                'shares',
+                'reactions',
+                'reactions as likes_count' => fn ($query) => $query->where('type', 'like'),
+                'reactions as loves_count' => fn ($query) => $query->where('type', 'love'),
+                'reactions as hahas_count' => fn ($query) => $query->where('type', 'haha'),
+                'reactions as wows_count' => fn ($query) => $query->where('type', 'wow'),
+                'reactions as sads_count' => fn ($query) => $query->where('type', 'sad'),
+                'reactions as angrys_count' => fn ($query) => $query->where('type', 'angry'),
+            ])
+            ->published()
+            ->latest('published_at')
+            ->paginate(10);
+
+        $posts->through(fn (Post $post) => $this->presentPost($post, $user));
+
+        return $posts;
     }
 
     /**

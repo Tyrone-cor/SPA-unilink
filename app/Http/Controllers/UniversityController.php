@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Attachment;
 use App\Models\Campus;
 use App\Models\Post;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
@@ -139,8 +140,36 @@ class UniversityController extends Controller
             $officers = $officers->merge($orgOfficers);
         }
 
-        // Get posts from campus users with full FeedItem format
-        $user = Auth::user();
+        // Get total posts count
+        $totalPosts = Post::whereIn('user_id', $campus->users()->pluck('id'))
+            ->where('status', 'published')
+            ->count();
+
+        // Calculate statistics
+        $stats = [
+            'total_students' => $students->count(),
+            'total_organizations' => $organizations->count(),
+            'total_groups' => $groups->count(),
+            'total_officers' => $officers->count(),
+            'recent_posts' => $totalPosts,
+        ];
+
+        return Inertia::render('university/campus', [
+            'campus' => $this->transformCampus($campus),
+            'stats' => $stats,
+            'organizations' => $organizations,
+            'groups' => $groups,
+            'students' => $students,
+            'officers' => $officers,
+            'posts' => Inertia::scroll(fn () => $this->buildPaginatedCampusPosts($campus, $user)),
+        ]);
+    }
+
+    /**
+     * Build paginated posts for a campus (used with Inertia::scroll).
+     */
+    private function buildPaginatedCampusPosts(Campus $campus, ?User $user): \Illuminate\Pagination\LengthAwarePaginator
+    {
         $posts = Post::whereIn('user_id', $campus->users()->pluck('id'))
             ->where('status', 'published')
             ->with([
@@ -166,26 +195,9 @@ class UniversityController extends Controller
             ->orderBy('created_at', 'desc')
             ->paginate(10);
 
-        $totalPosts = $posts->total();
+        $posts->through(fn (Post $post) => $this->presentPost($post));
 
-        // Calculate statistics
-        $stats = [
-            'total_students' => $students->count(),
-            'total_organizations' => $organizations->count(),
-            'total_groups' => $groups->count(),
-            'total_officers' => $officers->count(),
-            'recent_posts' => $totalPosts,
-        ];
-
-        return Inertia::render('university/campus', [
-            'campus' => $this->transformCampus($campus),
-            'stats' => $stats,
-            'organizations' => $organizations,
-            'groups' => $groups,
-            'students' => $students,
-            'officers' => $officers,
-            'posts' => $this->transformPaginatedPosts($posts),
-        ]);
+        return $posts;
     }
 
     /**
