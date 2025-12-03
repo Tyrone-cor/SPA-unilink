@@ -90,7 +90,7 @@ export default function Connections({ followers, search }: ConnectionsProps) {
 
             <div className="max-w-6xl mx-auto space-y-4 sm:space-y-6 !px-0 p-4 sm:p-6">
                 {/* Header */}
-                <div className="bg-card rounded-xl p-4 sm:p-6">
+                <div className="bg-card shadow-sm rounded-xl p-4 sm:p-6">
                     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                         <div>
                             <h1 className="text-2xl sm:text-3xl font-bold text-foreground">My Connections</h1>
@@ -114,7 +114,7 @@ export default function Connections({ followers, search }: ConnectionsProps) {
                 </div>
 
                 {/* Search */}
-                <div className="bg-card rounded-xl p-4 sm:p-6">
+                <div className="bg-card shadow-sm rounded-xl p-4 sm:p-6">
                     <div className="flex items-center gap-4" ref={searchContainerRef}>
                         <div className="flex-1 relative">
                             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
@@ -177,7 +177,7 @@ export default function Connections({ followers, search }: ConnectionsProps) {
                                             ))}
                                         </div>
                                     ) : (
-                                        <div className="p-4 text-center text-muted-foreground">
+                                        <div className="p-4 bg-background text-center text-muted-foreground">
                                             No connections found matching "{searchQuery}"
                                         </div>
                                     )}
@@ -193,7 +193,7 @@ export default function Connections({ followers, search }: ConnectionsProps) {
                 </div>
 
                 {/* Connections List */}
-                <div className="bg-card rounded-xl">
+                <div className="bg-card shadow-sm rounded-xl">
                     {followers.data.length > 0 ? (
                         <>
                             <div className="divide-y divide-border">
@@ -224,7 +224,7 @@ export default function Connections({ followers, search }: ConnectionsProps) {
                             )}
                         </>
                     ) : (
-                        <div className="p-8 sm:p-12 text-center">
+                        <div className="p-8 sm:p-12 bg-background text-center">
                             <Users className="h-16 w-16 text-muted-foreground/50 mx-auto mb-4" />
                             <h3 className="text-lg font-medium text-foreground mb-2">
                                 {search ? 'No connections found' : 'No connections yet'}

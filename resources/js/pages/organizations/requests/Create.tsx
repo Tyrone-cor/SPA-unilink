@@ -91,7 +91,7 @@ export default function CreateOrganizationRequest() {
                 <form onSubmit={handleSubmit}>
                     <div className="space-y-6">
                         {/* Organization Details */}
-                        <Card>
+                        <Card className='bg-background border'>
                             <CardHeader>
                                 <CardTitle>Organization Details</CardTitle>
                                 <CardDescription>
@@ -148,7 +148,7 @@ export default function CreateOrganizationRequest() {
                         </Card>
 
                         {/* Supporting Document */}
-                        <Card>
+                        <Card className='bg-background border'>
                             <CardHeader>
                                 <CardTitle>Supporting Document (Optional)</CardTitle>
                                 <CardDescription>

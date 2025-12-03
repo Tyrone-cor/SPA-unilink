@@ -244,7 +244,7 @@ export default function Connected({
 
             <div className="max-w-6xl mx-auto space-y-4 sm:space-y-6 !px-0 p-4 sm:p-6">
                 {/* Header */}
-                <div className="bg-card rounded-xl p-4 sm:p-6">
+                <div className="bg-card shadow-sm rounded-xl p-4 sm:p-6">
                     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                         <div>
                             <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Connected</h1>
@@ -266,7 +266,7 @@ export default function Connected({
                 </div>
 
                 {/* Tabs Navigation */}
-                <div className="bg-card rounded-xl">
+                <div className="bg-card shadow-sm rounded-xl">
                     {/* Tabs */}
                     <div className="border-b overflow-x-auto scrollbar-hide">
                         <nav className="flex min-w-max sm:min-w-0 sm:flex-wrap sm:justify-start gap-1 sm:gap-2 px-4 sm:px-6 py-2">
@@ -352,7 +352,7 @@ export default function Connected({
                 </div>
 
                 {/* Tab Content */}
-                <div className="bg-card rounded-xl">
+                <div className="bg-card shadow-sm rounded-xl">
                     {/* Users Tab */}
                     {currentTab === 'users' && followingUsers && (
                         <>

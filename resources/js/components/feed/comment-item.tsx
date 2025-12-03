@@ -67,7 +67,7 @@ export function CommentItem({
     };
 
     return (
-        <div className={cn('py-3 transition-colors', isReply ? 'ml-8' : 'px-4')}>
+        <div className={cn('py-3 transition-colors', isReply ? 'ml-0' : 'px-4')}>
             <div className="flex gap-3">
                 {/* Avatar */}
                 <div className="flex-shrink-0">
@@ -192,7 +192,7 @@ export function CommentItem({
                             </button>
 
                             {showReplies && (
-                                <div className="mt-3 space-y-3 border-l-2 pl-4">
+                                <div className="mt-3 border-l-2 pl-2">
                                     {comment.replies.map((reply) => (
                                         <CommentItem
                                             key={reply.id}

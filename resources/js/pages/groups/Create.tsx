@@ -161,7 +161,7 @@ export default function CreateGroup({ schools, organizations }: CreateGroupProps
                 <form onSubmit={handleSubmit}>
                     <div className="space-y-6">
                         {/* Basic Information */}
-                        <Card>
+                        <Card className='bg-background border'>
                             <CardHeader>
                                 <CardTitle>Basic Information</CardTitle>
                                 <CardDescription>
@@ -223,7 +223,7 @@ export default function CreateGroup({ schools, organizations }: CreateGroupProps
                         </Card>
 
                         {/* School & Campus */}
-                        <Card>
+                        <Card className='bg-background border'>
                             <CardHeader>
                                 <CardTitle>School & Campus</CardTitle>
                                 <CardDescription>
@@ -278,7 +278,7 @@ export default function CreateGroup({ schools, organizations }: CreateGroupProps
                         </Card>
 
                         {/* Privacy Settings */}
-                        <Card>
+                        <Card className='bg-background border'>
                             <CardHeader>
                                 <CardTitle>Privacy & Access</CardTitle>
                                 <CardDescription>
@@ -351,7 +351,7 @@ export default function CreateGroup({ schools, organizations }: CreateGroupProps
                         </Card>
 
                         {/* File Sharing Settings */}
-                        <Card>
+                        <Card className='bg-background border'>
                             <CardHeader>
                                 <CardTitle>File Sharing</CardTitle>
                                 <CardDescription>
@@ -417,7 +417,7 @@ export default function CreateGroup({ schools, organizations }: CreateGroupProps
                         </Card>
 
                         {/* Images */}
-                        <Card>
+                        <Card className='bg-background border'>
                             <CardHeader>
                                 <CardTitle>Group Images</CardTitle>
                                 <CardDescription>
