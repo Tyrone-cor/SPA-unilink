@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { toggleFollow } from '@/actions/App/Http/Controllers/ConnectionController';
+import { getFetchHeaders } from '@/lib/utils';
 import { UserPlus, UserMinus, Loader2 } from 'lucide-react';
 import { useState } from 'react';
 
@@ -27,11 +28,8 @@ export function ConnectButton({
         try {
             const response = await fetch(toggleFollow.url(userId), {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json',
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
-                },
+                headers: getFetchHeaders(),
+                credentials: 'include',
             });
 
             const data = await response.json();

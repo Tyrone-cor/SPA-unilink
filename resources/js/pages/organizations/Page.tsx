@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { UserAvatar } from '@/components/ui/user-avatar';
 import { useInitials } from '@/hooks/use-initials';
+import { getFetchHeaders } from '@/lib/utils';
 import { PostCard } from '@/components/feed/unilink-feed';
 import { CommentModal } from '@/components/feed/comment-modal';
 import { EditPostModal } from '@/components/feed/edit-post-modal';
@@ -139,10 +140,8 @@ export default function OrganizationPage({
             const url = toggleReaction.url();
             const response = await fetch(url, {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
-                },
+                headers: getFetchHeaders(),
+                credentials: 'include',
                 body: JSON.stringify({
                     reactable_id: postId,
                     reactable_type: kind === 'share' ? 'share' : 'post',
@@ -169,8 +168,7 @@ export default function OrganizationPage({
 
     const handleDeletePost = useCallback(async (post: NormalizedFeedItem) => {
         const numericId = post.id.replace(/^(post|share)_/, '');
-        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
-        if (!csrfToken || !window.confirm('Delete this post? This cannot be undone.')) return;
+        if (!window.confirm('Delete this post? This cannot be undone.')) return;
 
         setFeedItems((prev) => prev.filter((item) => {
             const itemId = String(item.id ?? (item.data as Record<string, unknown>)?.id);
@@ -180,7 +178,7 @@ export default function OrganizationPage({
         try {
             await fetch(`/posts/${numericId}`, {
                 method: 'DELETE',
-                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': csrfToken },
+                headers: getFetchHeaders(false),
                 credentials: 'include',
             });
         } catch (error) {

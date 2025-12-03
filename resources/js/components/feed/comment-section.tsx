@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { CommentData, CommentItem } from '@/components/feed/comment-item';
 import { ReactionType } from '@/components/feed/reactions';
 import { useInitials } from '@/hooks/use-initials';
-import { cn } from '@/lib/utils';
+import { cn, getFetchHeaders } from '@/lib/utils';
 import { type SharedData } from '@/types';
 import { usePage } from '@inertiajs/react';
 import { Send } from 'lucide-react';
@@ -46,6 +46,7 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
                 headers: {
                     'X-Requested-With': 'XMLHttpRequest',
                 },
+                credentials: 'include',
             });
             const data = await response.json();
             if (data.success) {
@@ -65,10 +66,8 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
         try {
             const response = await fetch(`/posts/${postId}/comments`, {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
-                },
+                headers: getFetchHeaders(),
+                credentials: 'include',
                 body: JSON.stringify({
                     content: newComment,
                 }),
@@ -95,10 +94,8 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
         try {
             const response = await fetch(`/posts/${postId}/comments`, {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
-                },
+                headers: getFetchHeaders(),
+                credentials: 'include',
                 body: JSON.stringify({
                     content: replyContent,
                     parent_id: parentId,
@@ -133,10 +130,8 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
         try {
             const response = await fetch(`/comments/${editingComment.id}`, {
                 method: 'PUT',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
-                },
+                headers: getFetchHeaders(),
+                credentials: 'include',
                 body: JSON.stringify({
                     content: editContent,
                 }),
@@ -172,9 +167,8 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
         try {
             const response = await fetch(`/comments/${commentId}`, {
                 method: 'DELETE',
-                headers: {
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
-                },
+                headers: getFetchHeaders(false),
+                credentials: 'include',
             });
 
             const data = await response.json();
@@ -201,10 +195,8 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
         try {
             const response = await fetch(`/comments/${commentId}/like`, {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
-                },
+                headers: getFetchHeaders(),
+                credentials: 'include',
             });
 
             const data = await response.json();

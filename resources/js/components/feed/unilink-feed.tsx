@@ -17,7 +17,7 @@ import {
     NormalizedSharePreview
 } from '@/components/feed/types';
 import { useInitials } from '@/hooks/use-initials';
-import { cn } from '@/lib/utils';
+import { cn, getFetchHeaders } from '@/lib/utils';
 import { UserAvatar } from '@/components/ui/user-avatar';
 import {
     DropdownMenu,
@@ -186,10 +186,8 @@ export function UnilinkFeed({ items, composer }: UnilinkFeedProps) {
             const url = toggleReaction.url();
             const response = await fetch(url, {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
-                },
+                headers: getFetchHeaders(),
+                credentials: 'include',
                 body: JSON.stringify({
                     reactable_id: postId,
                     reactable_type: kind === 'share' ? 'share' : 'post',
@@ -229,12 +227,6 @@ export function UnilinkFeed({ items, composer }: UnilinkFeedProps) {
 
     const handleDeletePost = useCallback(async (post: NormalizedFeedItem) => {
         const numericId = post.id.replace(/^(post|share)_/, '');
-        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
-
-        if (!csrfToken) {
-            console.error('[Post Delete] CSRF token not found');
-            return;
-        }
 
         if (!window.confirm('Delete this post? This cannot be undone.')) {
             return;
@@ -251,11 +243,7 @@ export function UnilinkFeed({ items, composer }: UnilinkFeedProps) {
         try {
             const response = await fetch(`/posts/${numericId}`, {
                 method: 'DELETE',
-                headers: {
-                    Accept: 'application/json',
-                    'X-Requested-With': 'XMLHttpRequest',
-                    'X-CSRF-TOKEN': csrfToken,
-                },
+                headers: getFetchHeaders(false),
                 credentials: 'include',
             });
 
@@ -270,22 +258,12 @@ export function UnilinkFeed({ items, composer }: UnilinkFeedProps) {
 
     const handleToggleSavePost = useCallback(async (post: NormalizedFeedItem) => {
         const numericId = post.id.replace(/^(post|share)_/, '');
-        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
-
-        if (!csrfToken) {
-            console.error('[Post Save] CSRF token not found');
-            return;
-        }
 
         try {
             const response = await fetch(`/posts/${numericId}/save`, {
                 method: 'POST',
-                headers: {
-                    Accept: 'application/json',
-                    'X-Requested-With': 'XMLHttpRequest',
-                    'X-CSRF-TOKEN': csrfToken,
-                },
-                credentials: 'same-origin',
+                headers: getFetchHeaders(false),
+                credentials: 'include',
             });
 
             if (!response.ok) {

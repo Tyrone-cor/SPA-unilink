@@ -5,6 +5,7 @@ import React, { useState, useCallback } from 'react';
 import { CommentModal } from '@/components/feed/comment-modal';
 import { ReactionType } from '@/components/feed/reactions';
 import { toggle as toggleReaction } from '@/actions/App/Http/Controllers/ReactionController';
+import { getFetchHeaders } from '@/lib/utils';
 import { type NormalizedFeedItem, type FeedItem, type FeedItemType, type NormalizedAttachment, type NormalizedTag } from '@/components/feed/types';
 
 // Import PostCard from the dashboard feed component
@@ -310,10 +311,8 @@ export default function ProfileShow({ user, stats, recentActivity, qrCode }: Pro
             const url = toggleReaction.url();
             const response = await fetch(url, {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
-                },
+                headers: getFetchHeaders(),
+                credentials: 'include',
                 body: JSON.stringify({
                     reactable_id: numericId,
                     reactable_type: kind === 'share' ? 'share' : 'post',

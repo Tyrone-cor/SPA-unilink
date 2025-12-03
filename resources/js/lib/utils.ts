@@ -16,3 +16,27 @@ export function isSameUrl(
 export function resolveUrl(url: NonNullable<InertiaLinkProps['href']>): string {
     return typeof url === 'string' ? url : url.url;
 }
+
+/**
+ * Get the XSRF-TOKEN cookie value (URL decoded)
+ * Laravel sets this cookie and expects it in the X-XSRF-TOKEN header
+ */
+export function getXsrfToken(): string {
+    const match = document.cookie.match(/XSRF-TOKEN=([^;]+)/);
+    return match ? decodeURIComponent(match[1]) : '';
+}
+
+/**
+ * Get standard headers for fetch requests with CSRF protection
+ */
+export function getFetchHeaders(includeContentType = true): HeadersInit {
+    const headers: HeadersInit = {
+        'Accept': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+        'X-XSRF-TOKEN': getXsrfToken(),
+    };
+    if (includeContentType) {
+        headers['Content-Type'] = 'application/json';
+    }
+    return headers;
+}

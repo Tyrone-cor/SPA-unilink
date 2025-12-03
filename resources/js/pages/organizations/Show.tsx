@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { UserAvatar } from '@/components/ui/user-avatar';
 import { useInitials } from '@/hooks/use-initials';
+import { getFetchHeaders } from '@/lib/utils';
 import { PostCard } from '@/components/feed/unilink-feed';
 import { CommentModal } from '@/components/feed/comment-modal';
 import { EditPostModal } from '@/components/feed/edit-post-modal';
@@ -129,10 +130,8 @@ export default function OrganizationShow({
             const url = toggleReaction.url();
             const response = await fetch(url, {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
-                },
+                headers: getFetchHeaders(),
+                credentials: 'include',
                 body: JSON.stringify({
                     reactable_id: postId,
                     reactable_type: kind === 'share' ? 'share' : 'post',
