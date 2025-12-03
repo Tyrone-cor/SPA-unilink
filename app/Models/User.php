@@ -265,6 +265,30 @@ class User extends Authenticatable
         return $this->hasMany(OrganizationRequest::class);
     }
 
+    /**
+     * Get scholarships created by this user
+     */
+    public function scholarships(): HasMany
+    {
+        return $this->hasMany(Scholarship::class, 'created_by');
+    }
+
+    /**
+     * Check if user is an admin
+     */
+    public function isAdmin(): bool
+    {
+        return $this->role === 'admin';
+    }
+
+    /**
+     * Check if user has management access (admin privileges)
+     */
+    public function hasManagementAccess(): bool
+    {
+        return in_array($this->role, ['admin']);
+    }
+
     public function school()
     {
         return $this->belongsTo(School::class);

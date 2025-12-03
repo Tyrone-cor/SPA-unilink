@@ -11,6 +11,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\QrCodeController;
 use App\Http\Controllers\ReportedPostController;
 use App\Http\Controllers\SavedPostController;
+use App\Http\Controllers\ScholarshipController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/dashboard')->name('home');
@@ -129,6 +130,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('groups/{group}/pending-posts', [GroupController::class, 'pendingPosts'])->name('groups.pending-posts');
     Route::post('groups/{group}/posts/{post}/approve', [GroupController::class, 'approvePost'])->name('groups.approve-post');
     Route::post('groups/{group}/posts/{post}/reject', [GroupController::class, 'rejectPost'])->name('groups.reject-post');
+
+    // Scholarship routes
+    Route::get('scholarships', [ScholarshipController::class, 'index'])->name('scholarships.index');
+    Route::get('scholarships/create', [ScholarshipController::class, 'create'])->name('scholarships.create');
+    Route::post('scholarships', [ScholarshipController::class, 'store'])->name('scholarships.store');
+    Route::get('scholarships/{scholarship}', [ScholarshipController::class, 'show'])->name('scholarships.show');
+    Route::get('scholarships/{scholarship}/edit', [ScholarshipController::class, 'edit'])->name('scholarships.edit');
+    Route::put('scholarships/{scholarship}', [ScholarshipController::class, 'update'])->name('scholarships.update');
+    Route::delete('scholarships/{scholarship}', [ScholarshipController::class, 'destroy'])->name('scholarships.destroy');
 });
 
 require __DIR__.'/settings.php';

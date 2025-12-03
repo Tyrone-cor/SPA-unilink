@@ -1,0 +1,327 @@
+import AppLayout from '@/layouts/app-layout';
+import { Head, Link, useForm } from '@inertiajs/react';
+import { ArrowLeft, Plus, Trash2 } from 'lucide-react';
+import { Scholarship } from '@/types/scholarship';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+
+interface ScholarshipEditProps {
+    scholarship: Scholarship;
+}
+
+interface FormData {
+    title: string;
+    provider: string;
+    description: string;
+    amount: string;
+    deadline: string;
+    requirements: string;
+    eligibility_criteria: string[];
+    required_documents: string[];
+    application_process: string;
+    application_url: string;
+}
+
+export default function ScholarshipEdit({ scholarship }: ScholarshipEditProps) {
+    const { data, setData, put, processing, errors } = useForm<FormData>({
+        title: scholarship.title,
+        provider: scholarship.provider,
+        description: scholarship.description,
+        amount: scholarship.amount ? String(scholarship.amount) : '',
+        deadline: scholarship.deadline.split('T')[0],
+        requirements: scholarship.requirements,
+        eligibility_criteria: scholarship.eligibility_criteria && scholarship.eligibility_criteria.length > 0
+            ? scholarship.eligibility_criteria
+            : [''],
+        required_documents: scholarship.required_documents && scholarship.required_documents.length > 0
+            ? scholarship.required_documents
+            : [''],
+        application_process: scholarship.application_process,
+        application_url: scholarship.application_url || '',
+    });
+
+    const handleSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        put(`/scholarships/${scholarship.id}`);
+    };
+
+    const addEligibilityCriteria = () => {
+        setData('eligibility_criteria', [...data.eligibility_criteria, '']);
+    };
+
+    const removeEligibilityCriteria = (index: number) => {
+        setData('eligibility_criteria', data.eligibility_criteria.filter((_, i) => i !== index));
+    };
+
+    const updateEligibilityCriteria = (index: number, value: string) => {
+        const updated = [...data.eligibility_criteria];
+        updated[index] = value;
+        setData('eligibility_criteria', updated);
+    };
+
+    const addRequiredDocument = () => {
+        setData('required_documents', [...data.required_documents, '']);
+    };
+
+    const removeRequiredDocument = (index: number) => {
+        setData('required_documents', data.required_documents.filter((_, i) => i !== index));
+    };
+
+    const updateRequiredDocument = (index: number, value: string) => {
+        const updated = [...data.required_documents];
+        updated[index] = value;
+        setData('required_documents', updated);
+    };
+
+    // Get tomorrow's date for min deadline
+    const getTomorrowDate = () => {
+        const tomorrow = new Date();
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        return tomorrow.toISOString().split('T')[0];
+    };
+
+    return (
+        <AppLayout breadcrumbs={[
+            { title: 'Scholarships', href: '/scholarships' },
+            { title: scholarship.title, href: `/scholarships/${scholarship.id}` },
+            { title: 'Edit', href: `/scholarships/${scholarship.id}/edit` },
+        ]}>
+            <Head title={`Edit ${scholarship.title}`} />
+
+            <div className="max-w-4xl mx-auto py-3 px-4 sm:px-6 lg:px-8">
+                {/* Page Header */}
+                <div className="mb-8">
+                    <div className="flex items-center space-x-4">
+                        <Button asChild variant="ghost" size="icon">
+                            <Link href={`/scholarships/${scholarship.id}`}>
+                                <ArrowLeft className="w-5 h-5" />
+                            </Link>
+                        </Button>
+                        <div>
+                            <h1 className="text-2xl font-bold text-foreground">Edit Scholarship</h1>
+                            <p className="text-muted-foreground mt-1">Update scholarship details</p>
+                        </div>
+                    </div>
+                </div>
+
+                {/* Form */}
+                <form onSubmit={handleSubmit} className="max-w-3xl space-y-6">
+                    {/* Basic Information */}
+                    <div className="bg-background rounded-lg shadow-sm border p-6">
+                        <h2 className="text-lg font-semibold text-foreground mb-4">Basic Information</h2>
+
+                        <div className="space-y-4">
+                            {/* Title */}
+                            <div>
+                                <Label htmlFor="title">Scholarship Title *</Label>
+                                <Input
+                                    id="title"
+                                    value={data.title}
+                                    onChange={(e) => setData('title', e.target.value)}
+                                    className={errors.title ? 'border-red-500' : ''}
+                                />
+                                {errors.title && <p className="mt-1 text-sm text-red-600">{errors.title}</p>}
+                            </div>
+
+                            {/* Provider */}
+                            <div>
+                                <Label htmlFor="provider">Provider/Organization *</Label>
+                                <Input
+                                    id="provider"
+                                    value={data.provider}
+                                    onChange={(e) => setData('provider', e.target.value)}
+                                    className={errors.provider ? 'border-red-500' : ''}
+                                />
+                                {errors.provider && <p className="mt-1 text-sm text-red-600">{errors.provider}</p>}
+                            </div>
+
+                            {/* Description */}
+                            <div>
+                                <Label htmlFor="description">Description *</Label>
+                                <Textarea
+                                    id="description"
+                                    rows={4}
+                                    value={data.description}
+                                    onChange={(e) => setData('description', e.target.value)}
+                                    placeholder="Describe the scholarship, its purpose, and what it covers..."
+                                    className={errors.description ? 'border-red-500' : ''}
+                                />
+                                {errors.description && <p className="mt-1 text-sm text-red-600">{errors.description}</p>}
+                            </div>
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                {/* Amount */}
+                                <div>
+                                    <Label htmlFor="amount">Amount (₱)</Label>
+                                    <Input
+                                        type="number"
+                                        id="amount"
+                                        min="0"
+                                        step="0.01"
+                                        value={data.amount}
+                                        onChange={(e) => setData('amount', e.target.value)}
+                                        placeholder="5000.00"
+                                        className={errors.amount ? 'border-red-500' : ''}
+                                    />
+                                    {errors.amount && <p className="mt-1 text-sm text-red-600">{errors.amount}</p>}
+                                </div>
+
+                                {/* Deadline */}
+                                <div>
+                                    <Label htmlFor="deadline">Application Deadline *</Label>
+                                    <Input
+                                        type="date"
+                                        id="deadline"
+                                        min={getTomorrowDate()}
+                                        value={data.deadline}
+                                        onChange={(e) => setData('deadline', e.target.value)}
+                                        className={errors.deadline ? 'border-red-500' : ''}
+                                    />
+                                    {errors.deadline && <p className="mt-1 text-sm text-red-600">{errors.deadline}</p>}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Requirements */}
+                    <div className="bg-background rounded-lg shadow-sm border p-6">
+                        <h2 className="text-lg font-semibold text-foreground mb-4">Requirements & Eligibility</h2>
+
+                        <div className="space-y-4">
+                            {/* Requirements */}
+                            <div>
+                                <Label htmlFor="requirements">General Requirements *</Label>
+                                <Textarea
+                                    id="requirements"
+                                    rows={4}
+                                    value={data.requirements}
+                                    onChange={(e) => setData('requirements', e.target.value)}
+                                    placeholder="List the general requirements for this scholarship..."
+                                    className={errors.requirements ? 'border-red-500' : ''}
+                                />
+                                {errors.requirements && <p className="mt-1 text-sm text-red-600">{errors.requirements}</p>}
+                            </div>
+
+                            {/* Eligibility Criteria */}
+                            <div>
+                                <Label>Eligibility Criteria</Label>
+                                <div className="space-y-2 mt-1">
+                                    {data.eligibility_criteria.map((criteria, index) => (
+                                        <div key={index} className="flex items-center gap-2">
+                                            <Input
+                                                value={criteria}
+                                                onChange={(e) => updateEligibilityCriteria(index, e.target.value)}
+                                                placeholder="e.g., Minimum GPA of 3.0"
+                                            />
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="icon"
+                                                onClick={() => removeEligibilityCriteria(index)}
+                                                className="text-red-600 hover:text-red-800 hover:bg-red-100"
+                                            >
+                                                <Trash2 className="w-4 h-4" />
+                                            </Button>
+                                        </div>
+                                    ))}
+                                </div>
+                                <Button
+                                    type="button"
+                                    variant="link"
+                                    size="sm"
+                                    className="mt-2 text-primary"
+                                    onClick={addEligibilityCriteria}
+                                >
+                                    <Plus className="w-4 h-4 mr-1" />
+                                    Add another criteria
+                                </Button>
+                            </div>
+
+                            {/* Required Documents */}
+                            <div>
+                                <Label>Required Documents</Label>
+                                <div className="space-y-2 mt-1">
+                                    {data.required_documents.map((doc, index) => (
+                                        <div key={index} className="flex items-center gap-2">
+                                            <Input
+                                                value={doc}
+                                                onChange={(e) => updateRequiredDocument(index, e.target.value)}
+                                                placeholder="e.g., Official transcript"
+                                            />
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="icon"
+                                                onClick={() => removeRequiredDocument(index)}
+                                                className="text-red-600 hover:text-red-800 hover:bg-red-100"
+                                            >
+                                                <Trash2 className="w-4 h-4" />
+                                            </Button>
+                                        </div>
+                                    ))}
+                                </div>
+                                <Button
+                                    type="button"
+                                    variant="link"
+                                    size="sm"
+                                    className="mt-2 text-primary"
+                                    onClick={addRequiredDocument}
+                                >
+                                    <Plus className="w-4 h-4 mr-1" />
+                                    Add another document
+                                </Button>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Application Process */}
+                    <div className="bg-background rounded-lg shadow-sm border p-6">
+                        <h2 className="text-lg font-semibold text-foreground mb-4">Application Process</h2>
+
+                        <div className="space-y-4">
+                            {/* Application Process */}
+                            <div>
+                                <Label htmlFor="application_process">Application Process *</Label>
+                                <Textarea
+                                    id="application_process"
+                                    rows={4}
+                                    value={data.application_process}
+                                    onChange={(e) => setData('application_process', e.target.value)}
+                                    placeholder="Describe how students can apply for this scholarship..."
+                                    className={errors.application_process ? 'border-red-500' : ''}
+                                />
+                                {errors.application_process && <p className="mt-1 text-sm text-red-600">{errors.application_process}</p>}
+                            </div>
+
+                            {/* Application URL */}
+                            <div>
+                                <Label htmlFor="application_url">Application URL</Label>
+                                <Input
+                                    type="url"
+                                    id="application_url"
+                                    value={data.application_url}
+                                    onChange={(e) => setData('application_url', e.target.value)}
+                                    placeholder="https://example.com/apply"
+                                    className={errors.application_url ? 'border-red-500' : ''}
+                                />
+                                {errors.application_url && <p className="mt-1 text-sm text-red-600">{errors.application_url}</p>}
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Submit Buttons */}
+                    <div className="flex justify-end gap-4">
+                        <Button asChild variant="outline">
+                            <Link href={`/scholarships/${scholarship.id}`}>Cancel</Link>
+                        </Button>
+                        <Button type="submit" disabled={processing}>
+                            {processing ? 'Saving...' : 'Save Changes'}
+                        </Button>
+                    </div>
+                </form>
+            </div>
+        </AppLayout>
+    );
+}
