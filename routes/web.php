@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\ConnectionController;
+use App\Http\Controllers\ConnectionManagementController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\GroupController;
 use App\Http\Controllers\OrganizationController;
@@ -49,6 +51,19 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::put('comments/{comment}', [\App\Http\Controllers\CommentController::class, 'update'])->name('comments.update');
     Route::delete('comments/{comment}', [\App\Http\Controllers\CommentController::class, 'destroy'])->name('comments.destroy');
     Route::post('comments/{comment}/like', [\App\Http\Controllers\CommentController::class, 'toggleLike'])->name('comments.like');
+
+    // Connection routes (user following/connecting)
+    Route::post('users/{user}/follow', [ConnectionController::class, 'follow'])->name('users.follow');
+    Route::delete('users/{user}/unfollow', [ConnectionController::class, 'unfollow'])->name('users.unfollow');
+    Route::post('users/{user}/toggle-follow', [ConnectionController::class, 'toggleFollow'])->name('users.toggle-follow');
+    Route::get('users/{user}/connections', [ConnectionController::class, 'followers'])->name('users.connections');
+    Route::get('users/{user}/connected', [ConnectionController::class, 'following'])->name('users.connected');
+
+    // Connection management routes (my connections)
+    Route::get('my/connections', [ConnectionManagementController::class, 'followers'])->name('connection-management.connections');
+    Route::get('my/connected-with', [ConnectionManagementController::class, 'following'])->name('connection-management.connected-with');
+    Route::get('my/connections/search', [ConnectionManagementController::class, 'searchFollowers'])->name('connection-management.connections.search');
+    Route::get('my/connected-with/search', [ConnectionManagementController::class, 'searchFollowing'])->name('connection-management.connected-with.search');
 
     // Organization routes
     Route::get('organizations', [OrganizationController::class, 'index'])->name('organizations.index');

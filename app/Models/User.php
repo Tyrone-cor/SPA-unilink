@@ -117,10 +117,137 @@ class User extends Authenticatable
         return $this->groups()->wherePivot('status', 'active');
     }
 
+    /**
+     * Get users who are connected with this user (connections)
+     */
     public function connections(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'user_connections', 'connected_id', 'connector_id')
             ->withTimestamps();
+    }
+
+    /**
+     * Alias for connections() - for backward compatibility
+     */
+    public function followers(): BelongsToMany
+    {
+        return $this->connections();
+    }
+
+    /**
+     * Get users this user is connected with (connected users)
+     */
+    public function connectedWith(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'user_connections', 'connector_id', 'connected_id')
+            ->withTimestamps();
+    }
+
+    /**
+     * Alias for connectedWith() - for backward compatibility
+     */
+    public function following(): BelongsToMany
+    {
+        return $this->connectedWith();
+    }
+
+    /**
+     * Check if this user is connected with another user
+     */
+    public function isConnectedWith(User $user): bool
+    {
+        return $this->connectedWith()->where('connected_id', $user->id)->exists();
+    }
+
+    /**
+     * Alias for isConnectedWith() - for backward compatibility
+     */
+    public function isFollowingUser(User $user): bool
+    {
+        return $this->isConnectedWith($user);
+    }
+
+    /**
+     * Check if this user is connected with by another user
+     */
+    public function isConnectedBy(User $user): bool
+    {
+        return $this->connections()->where('connector_id', $user->id)->exists();
+    }
+
+    /**
+     * Alias for isConnectedBy() - for backward compatibility
+     */
+    public function isFollowedByUser(User $user): bool
+    {
+        return $this->isConnectedBy($user);
+    }
+
+    /**
+     * Connect with another user
+     */
+    public function connectWith(User $user): bool
+    {
+        if ($this->id === $user->id) {
+            return false; // Can't connect with yourself
+        }
+
+        if ($this->isConnectedWith($user)) {
+            return false; // Already connected
+        }
+
+        $this->connectedWith()->attach($user->id);
+
+        return true;
+    }
+
+    /**
+     * Alias for connectWith() - for backward compatibility
+     */
+    public function followUser(User $user): bool
+    {
+        return $this->connectWith($user);
+    }
+
+    /**
+     * Disconnect from another user
+     */
+    public function disconnectFrom(User $user): bool
+    {
+        if (! $this->isConnectedWith($user)) {
+            return false; // Not connected
+        }
+
+        $this->connectedWith()->detach($user->id);
+
+        return true;
+    }
+
+    /**
+     * Alias for disconnectFrom() - for backward compatibility
+     */
+    public function unfollowUser(User $user): bool
+    {
+        return $this->disconnectFrom($user);
+    }
+
+    /**
+     * Check if user has a complete profile beyond basic info
+     */
+    public function hasCompleteProfile(): bool
+    {
+        return ! empty($this->bio) ||
+               ! empty($this->student_id) ||
+               ! empty($this->campus) ||
+               ! empty($this->course_program) ||
+               ! empty($this->year_level) ||
+               ! empty($this->college_department) ||
+               ! empty($this->contact_number) ||
+               ! empty($this->address) ||
+               ! empty($this->birthdate) ||
+               (! empty($this->skills_interests) && count($this->skills_interests) > 0) ||
+               (! empty($this->social_links) && count($this->social_links) > 0) ||
+               (! empty($this->achievements) && count($this->achievements) > 0);
     }
 
     public function shares(): HasMany

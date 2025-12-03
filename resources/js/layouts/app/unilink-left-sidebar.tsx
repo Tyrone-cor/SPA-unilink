@@ -25,8 +25,8 @@ const universityLinks = [
 ];
 
 const networkLinks = [
-    { label: 'My Connections', href: '/connection-management/connections' },
-    { label: 'Connected With', href: '/connection-management/connected-with' },
+    { label: 'My Connections', href: '/my/connections' },
+    { label: 'Connected With', href: '/my/connected-with' },
 ];
 
 const drawerStorageKeys = {
