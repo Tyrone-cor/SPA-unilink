@@ -277,7 +277,7 @@ function GroupSettingsSheet({
                     <div>
                         <div className="flex items-center justify-between mb-3">
                             <h4 className="font-medium">
-                                Members ({conversation.participants?.length || 0})
+                                Members ({conversation.participants_count ?? conversation.participants?.length ?? 0})
                             </h4>
                             {isAdmin && onAddMembers && (
                                 <Button variant="outline" size="sm">
@@ -418,7 +418,8 @@ export function ChatHeader({
         ? conversation.participants?.find(p => p.user_id !== currentUser.id)
         : null;
 
-    const participantCount = conversation.participants?.length || 0;
+    // Use participants_count from server (always accurate) or fallback to array length
+    const participantCount = conversation.participants_count ?? conversation.participants?.length ?? 0;
 
     return (
         <div className="flex items-center gap-3 border-b px-4 py-3">
@@ -431,9 +432,13 @@ export function ChatHeader({
 
             {/* Avatar */}
             <Avatar className="h-10 w-10">
-                {conversation.avatar_url ? (
-                    <AvatarImage src={conversation.avatar_url} alt={displayName} />
-                ) : (otherParticipant?.user?.avatar_url || otherParticipant?.user?.avatar) ? (
+                {/* Group avatar - use avatar_url or construct from avatar path */}
+                {isGroup && (conversation.avatar_url || conversation.avatar) ? (
+                    <AvatarImage 
+                        src={conversation.avatar_url || `/storage/${conversation.avatar}`} 
+                        alt={displayName} 
+                    />
+                ) : !isGroup && (otherParticipant?.user?.avatar_url || otherParticipant?.user?.avatar) ? (
                     <AvatarImage 
                         src={String(otherParticipant.user.avatar_url || `/storage/${otherParticipant.user.avatar}`)} 
                         alt={displayName} 

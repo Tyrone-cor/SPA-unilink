@@ -19,6 +19,7 @@ class ChatConversationResource extends JsonResource
 
         return [
             'id' => $this->id,
+            'uuid' => $this->uuid,
             'type' => $this->type,
             'name' => $isGroup ? $this->name : $this->getOtherParticipant($user->id)?->user?->name,
             'avatar' => $avatar,

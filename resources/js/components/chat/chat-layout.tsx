@@ -34,6 +34,7 @@ interface ChatLayoutProps {
     onLeaveGroup?: () => Promise<void>;
     onDeleteGroup?: () => Promise<void>;
     onBlockUser?: (userId: number) => Promise<void>;
+    onBack?: () => void;
 }
 
 export function ChatLayout({
@@ -62,9 +63,18 @@ export function ChatLayout({
     onLeaveGroup,
     onDeleteGroup,
     onBlockUser,
+    onBack,
 }: ChatLayoutProps) {
     const isMobile = useIsMobile();
-    const [showConversationList, setShowConversationList] = React.useState(true);
+    // On mobile, if a conversation is already selected (e.g., from URL), show chat panel
+    const [showConversationList, setShowConversationList] = React.useState(!selectedConversation);
+
+    // Update showConversationList when selectedConversation changes on mobile
+    React.useEffect(() => {
+        if (isMobile && selectedConversation) {
+            setShowConversationList(false);
+        }
+    }, [isMobile, selectedConversation]);
 
     // On mobile, show conversation list or chat, not both
     const showList = isMobile ? showConversationList : true;
@@ -81,6 +91,8 @@ export function ChatLayout({
     // Back to conversation list on mobile
     const handleBack = () => {
         setShowConversationList(true);
+        // Also update URL if callback provided
+        onBack?.();
     };
 
     return (

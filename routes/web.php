@@ -154,7 +154,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Main chat interface
         Route::get('/', [ChatController::class, 'index'])->name('index');
 
-        // Conversations
+        // Conversations API routes (must come before the catch-all /{conversation} route)
         Route::get('/conversations', [ChatController::class, 'conversations'])->name('conversations');
         Route::get('/conversations/{conversation}', [ChatController::class, 'show'])->name('show');
 
@@ -190,6 +190,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/conversations/{conversation}/typing', [ChatController::class, 'typing'])->name('typing');
         Route::post('/conversations/{conversation}/read', [ChatController::class, 'markAsRead'])->name('mark-read');
         Route::get('/users/search', [ChatController::class, 'searchUsers'])->name('search-users');
+
+        // Conversation-specific page (URL-based navigation) - must be LAST as it's a catch-all
+        Route::get('/{conversation}', [ChatController::class, 'showPage'])->name('conversation');
     });
 });
 

@@ -32,6 +32,9 @@ export interface ChatAttachment {
     created_at: string;
 }
 
+// Message status for optimistic updates (client-only field)
+export type MessageStatus = 'sending' | 'sent' | 'failed';
+
 // Chat Message
 export interface ChatMessage {
     id: number;
@@ -49,11 +52,14 @@ export interface ChatMessage {
     created_at: string;
     updated_at: string;
     deleted_at: string | null;
+    // Client-only field for optimistic updates
+    _status?: MessageStatus;
 }
 
 // Chat Conversation
 export interface ChatConversation {
     id: number;
+    uuid: string;
     type: 'private' | 'group';
     name: string | null;
     description: string | null;
@@ -63,6 +69,7 @@ export interface ChatConversation {
     last_message_at: string | null;
     latest_message: ChatMessage | null;
     participants: ChatParticipant[];
+    participants_count: number;
     unread_count: number;
     is_muted: boolean;
     current_user_role: 'member' | 'admin' | 'owner' | null;

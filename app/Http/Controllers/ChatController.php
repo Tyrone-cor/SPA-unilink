@@ -42,7 +42,36 @@ class ChatController extends Controller
 
         return Inertia::render('messages/index', [
             'conversations' => ChatConversationResource::collection($conversations),
-            'selectedConversationId' => $request->query('conversation'),
+            'selectedConversationId' => null,
+        ]);
+    }
+
+    /**
+     * Display the chat interface with a specific conversation selected
+     */
+    public function showPage(Request $request, ChatConversation $conversation): Response
+    {
+        $user = $request->user();
+
+        if (! $conversation->hasUser($user->id)) {
+            abort(403, 'You are not a participant in this conversation');
+        }
+
+        $conversations = $user->activeChatConversations()
+            ->with(['activeParticipants.user', 'latestMessage.user'])
+            ->orderByDesc('last_message_at')
+            ->get();
+
+        // Mark as read
+        $participant = $conversation->participants()->where('user_id', $user->id)->first();
+        if ($participant) {
+            $participant->update(['last_read_at' => now()]);
+        }
+
+        return Inertia::render('messages/index', [
+            'conversations' => ChatConversationResource::collection($conversations),
+            'selectedConversationId' => $conversation->id,
+            'selectedConversationUuid' => $conversation->uuid,
         ]);
     }
 

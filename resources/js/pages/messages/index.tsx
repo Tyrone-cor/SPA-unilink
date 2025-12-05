@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Head, usePage } from '@inertiajs/react';
+import { Head, usePage, router } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
 import { ChatLayout } from '@/components/chat';
 import {
@@ -23,7 +23,7 @@ import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Search, Loader2 } from 'lucide-react';
-import { index as chatIndex } from '@/actions/App/Http/Controllers/ChatController';
+import { index as chatIndex, showPage as chatShowPage } from '@/actions/App/Http/Controllers/ChatController';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { type ChatConversation, type ChatMessage } from '@/types/chat';
 
@@ -37,6 +37,7 @@ const breadcrumbs: BreadcrumbItem[] = [
 interface MessagesPageProps {
     conversations: ChatConversation[];
     selectedConversationId?: number | null;
+    selectedConversationUuid?: string | null;
 }
 
 function NewConversationDialog({
@@ -357,7 +358,7 @@ function CreateGroupDialog({
     );
 }
 
-export default function MessagesPage({ conversations: initialConversations, selectedConversationId }: MessagesPageProps) {
+export default function MessagesPage({ conversations: initialConversations, selectedConversationId, selectedConversationUuid }: MessagesPageProps) {
     const { auth } = usePage<SharedData>().props;
     const currentUser = auth.user;
 
@@ -387,9 +388,11 @@ export default function MessagesPage({ conversations: initialConversations, sele
         updateConversation,
         updateConversationWithMessage,
         removeConversation,
+        clearUnreadCount,
     } = useConversations(currentUser?.id, selectedConversation?.id);
 
     const {
+        conversation: fullConversation, // Full conversation with participants from API
         messages,
         isLoading: isLoadingMessages,
         isSending,
@@ -399,7 +402,7 @@ export default function MessagesPage({ conversations: initialConversations, sele
         remove,
         loadMore,
         sendTyping,
-    } = useChat(selectedConversation?.id || null, currentUser?.id, {
+    } = useChat(selectedConversation?.uuid || null, selectedConversation?.id || null, currentUser?.id, {
         // Update sidebar when user sends a message
         onMessageSent: updateConversationWithMessage,
         // Pass current user for optimistic updates
@@ -411,28 +414,61 @@ export default function MessagesPage({ conversations: initialConversations, sele
         } : undefined,
     });
 
+    // Merge the full conversation details (with participants) into the selected conversation
+    // This ensures group members are available even if the list didn't include them
+    const enrichedSelectedConversation = React.useMemo(() => {
+        if (!selectedConversation) return null;
+        if (!fullConversation) return selectedConversation;
+        
+        // Merge the full conversation data (especially participants) with selected conversation
+        return {
+            ...selectedConversation,
+            ...fullConversation,
+        };
+    }, [selectedConversation, fullConversation]);
+
     // Handle conversation deletion notifications
     useChatNotifications(currentUser?.id, (conversationId) => {
         removeConversation(conversationId);
         if (selectedConversation?.id === conversationId) {
             setSelectedConversation(null);
+            // Navigate back to messages index
+            router.visit(chatIndex().url, { preserveState: true, preserveScroll: true });
         }
     });
 
     // Set initial selected conversation
     React.useEffect(() => {
-        if (selectedConversationId && conversations.length > 0) {
-            const conversation = conversations.find(c => c.id === selectedConversationId);
+        if (selectedConversationId) {
+            // First try from hook conversations, then from initial server-provided conversations
+            const allConversations = conversations.length > 0 ? conversations : safeInitialConversations;
+            const conversation = allConversations.find(c => c.id === selectedConversationId);
             if (conversation) {
                 setSelectedConversation(conversation);
             }
         }
-    }, [selectedConversationId, conversations]);
+    }, [selectedConversationId, conversations, safeInitialConversations]);
+
+    // Clear unread count when conversation changes (separate effect to avoid infinite loop)
+    React.useEffect(() => {
+        if (selectedConversationId) {
+            clearUnreadCount(selectedConversationId);
+        }
+    }, [selectedConversationId]); // Only depend on selectedConversationId, not clearUnreadCount
 
     // Handlers
     const handleSelectConversation = (conversation: ChatConversation) => {
+        // Navigate to the conversation URL (only if uuid exists)
+        if (conversation.uuid) {
+            router.visit(chatShowPage(conversation.uuid).url, {
+                preserveState: true,
+                preserveScroll: true,
+                only: ['selectedConversationId', 'selectedConversationUuid'],
+            });
+        }
         setSelectedConversation(conversation);
         setReplyTo(null);
+        // Note: unread count is cleared via the useEffect that watches selectedConversationId
     };
 
     const handleSendMessage = async (content: string, attachments?: File[], replyToId?: number) => {
@@ -442,11 +478,25 @@ export default function MessagesPage({ conversations: initialConversations, sele
     const handleStartConversation = async (userId: number) => {
         const conversation = await startPrivateChat(userId);
         setSelectedConversation(conversation);
+        // Navigate to the new conversation URL
+        if (conversation.uuid) {
+            router.visit(chatShowPage(conversation.uuid).url, {
+                preserveState: true,
+                preserveScroll: true,
+            });
+        }
     };
 
     const handleCreateGroup = async (name: string, members: number[], description?: string) => {
         const conversation = await createGroupChat(name, members, description);
         setSelectedConversation(conversation);
+        // Navigate to the new conversation URL
+        if (conversation.uuid) {
+            router.visit(chatShowPage(conversation.uuid).url, {
+                preserveState: true,
+                preserveScroll: true,
+            });
+        }
     };
 
     return (
@@ -456,7 +506,7 @@ export default function MessagesPage({ conversations: initialConversations, sele
             <div className="h-full w-full overflow-hidden">
                 <ChatLayout
                     conversations={conversations.length > 0 ? conversations : safeInitialConversations}
-                    selectedConversation={selectedConversation}
+                    selectedConversation={enrichedSelectedConversation}
                     messages={messages}
                     currentUser={currentUser}
                     typingUsers={typingUsers}
@@ -473,6 +523,10 @@ export default function MessagesPage({ conversations: initialConversations, sele
                     onTyping={sendTyping}
                     onCreateGroup={() => setShowCreateGroup(true)}
                     onStartConversation={() => setShowNewConversation(true)}
+                    onBack={() => {
+                        setSelectedConversation(null);
+                        router.visit(chatIndex().url, { preserveState: true, preserveScroll: true });
+                    }}
                 />
             </div>
 

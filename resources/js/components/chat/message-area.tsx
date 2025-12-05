@@ -14,6 +14,8 @@ import {
     Image as ImageIcon,
     Film,
     Loader2,
+    Check,
+    AlertCircle,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
@@ -288,6 +290,35 @@ function MessageBubble({
                         {message.is_edited && <span>(edited)</span>}
                     </div>
                 </div>
+
+                {/* Message status indicator - only visible to sender */}
+                {isOwn && message._status && (
+                    <div className={cn(
+                        'flex items-center gap-1 text-[10px] mt-0.5',
+                        message._status === 'sending' && 'text-muted-foreground',
+                        message._status === 'sent' && 'text-green-600 dark:text-green-400',
+                        message._status === 'failed' && 'text-destructive'
+                    )}>
+                        {message._status === 'sending' && (
+                            <>
+                                <Loader2 className="h-3 w-3 animate-spin" />
+                                <span>Sending…</span>
+                            </>
+                        )}
+                        {message._status === 'sent' && (
+                            <>
+                                <Check className="h-3 w-3" />
+                                <span>Sent</span>
+                            </>
+                        )}
+                        {message._status === 'failed' && (
+                            <>
+                                <AlertCircle className="h-3 w-3" />
+                                <span>Failed to send</span>
+                            </>
+                        )}
+                    </div>
+                )}
             </div>
 
             {/* Actions dropdown - appears on left for own messages, right for received */}
@@ -370,7 +401,119 @@ export function MessageArea({
         }
     }, [messages]);
 
-    // Auto-scroll to bottom when messages load or new messages arrive
+    // Helper function to scroll to bottom
+    const scrollToBottom = React.useCallback((behavior: ScrollBehavior = 'instant') => {
+        if (containerRef.current) {
+            containerRef.current.scrollTop = containerRef.current.scrollHeight;
+        }
+    }, []);
+
+    // Helper function to wait for all images in an element and then scroll
+    const waitForImagesAndScroll = React.useCallback((container: HTMLElement, immediate: boolean = false) => {
+        const images = container.querySelectorAll('img');
+        
+        // Immediate scroll first for instant feedback
+        if (immediate) {
+            requestAnimationFrame(() => scrollToBottom());
+        }
+        
+        if (images.length === 0) {
+            if (!immediate) {
+                requestAnimationFrame(() => scrollToBottom());
+            }
+            return;
+        }
+
+        let loadedCount = 0;
+        const totalImages = images.length;
+        let hasScrolled = false;
+
+        const doScroll = () => {
+            if (hasScrolled) return;
+            hasScrolled = true;
+            requestAnimationFrame(() => scrollToBottom());
+        };
+
+        images.forEach((img) => {
+            const imgElement = img as HTMLImageElement;
+            if (imgElement.complete && imgElement.naturalHeight > 0) {
+                loadedCount++;
+                if (loadedCount === totalImages) {
+                    doScroll();
+                }
+            } else {
+                imgElement.addEventListener('load', () => {
+                    loadedCount++;
+                    if (loadedCount === totalImages) {
+                        doScroll();
+                    }
+                }, { once: true });
+                imgElement.addEventListener('error', () => {
+                    loadedCount++;
+                    if (loadedCount === totalImages) {
+                        doScroll();
+                    }
+                }, { once: true });
+            }
+        });
+
+        // Fallback: scroll after timeout in case images don't load
+        setTimeout(doScroll, 1000);
+    }, [scrollToBottom]);
+
+    // Use MutationObserver to detect when new images are added to the DOM
+    // This handles optimistic updates with blob URLs
+    React.useEffect(() => {
+        if (!containerRef.current) return;
+
+        const observer = new MutationObserver((mutations) => {
+            for (const mutation of mutations) {
+                if (mutation.type === 'childList' && mutation.addedNodes.length > 0) {
+                    // Check if any added nodes contain images
+                    mutation.addedNodes.forEach((node) => {
+                        if (node instanceof HTMLElement) {
+                            const images = node.querySelectorAll('img');
+                            if (images.length > 0) {
+                                // New images added - wait for them to load and scroll
+                                waitForImagesAndScroll(node, true);
+                            }
+                        }
+                    });
+                }
+            }
+        });
+
+        observer.observe(containerRef.current, {
+            childList: true,
+            subtree: true,
+        });
+
+        return () => observer.disconnect();
+    }, [waitForImagesAndScroll]);
+
+    // Initial scroll - use layoutEffect to run synchronously after DOM mutations
+    // This ensures we scroll after messages are actually rendered
+    React.useLayoutEffect(() => {
+        if (messages.length === 0) return;
+        if (hasScrolledRef.current) return;
+        if (isLoadingOlderRef.current) return;
+        if (!containerRef.current) return;
+
+        // Mark as scrolled immediately to prevent duplicate scrolls
+        hasScrolledRef.current = true;
+        prevMessageCountRef.current = messages.length;
+
+        // Use double requestAnimationFrame to ensure DOM is fully painted
+        requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+                if (containerRef.current) {
+                    waitForImagesAndScroll(containerRef.current);
+                }
+            });
+        });
+    }, [messages, waitForImagesAndScroll]);
+
+    // Auto-scroll when new messages arrive (not on initial load - handled above)
     React.useEffect(() => {
         if (messages.length === 0) return;
         
@@ -379,69 +522,26 @@ export function MessageArea({
         
         const prevCount = prevMessageCountRef.current;
         const currentCount = messages.length;
-        const isFirstLoad = !hasScrolledRef.current;
+        
+        // Skip if this is the first load (handled by layoutEffect above)
+        if (!hasScrolledRef.current) return;
         
         // Check if this is a new message (not older messages loaded at top)
         const wasNewMessage = prevCount > 0 && currentCount > prevCount;
         
-        // Scroll on first load OR when new messages arrive (not older messages)
-        if (isFirstLoad && bottomRef.current && containerRef.current) {
-            // For first load, wait for images to load before scrolling
-            const images = containerRef.current.querySelectorAll('img');
-            if (images.length > 0) {
-                let loadedCount = 0;
-                const totalImages = images.length;
-                const scrollToBottom = () => {
-                    bottomRef.current?.scrollIntoView({
-                        behavior: 'instant',
-                        block: 'end',
-                    });
-                };
-                
-                images.forEach((img) => {
-                    if (img.complete) {
-                        loadedCount++;
-                        if (loadedCount === totalImages) {
-                            requestAnimationFrame(scrollToBottom);
-                        }
-                    } else {
-                        img.addEventListener('load', () => {
-                            loadedCount++;
-                            if (loadedCount === totalImages) {
-                                requestAnimationFrame(scrollToBottom);
-                            }
-                        }, { once: true });
-                        img.addEventListener('error', () => {
-                            loadedCount++;
-                            if (loadedCount === totalImages) {
-                                requestAnimationFrame(scrollToBottom);
-                            }
-                        }, { once: true });
-                    }
-                });
-                
-                // Fallback: scroll after timeout in case images don't load
-                setTimeout(scrollToBottom, 500);
-            } else {
-                requestAnimationFrame(() => {
-                    bottomRef.current?.scrollIntoView({
-                        behavior: 'instant',
-                        block: 'end',
-                    });
-                });
-            }
-            hasScrolledRef.current = true;
-        } else if (wasNewMessage && bottomRef.current) {
-            requestAnimationFrame(() => {
-                bottomRef.current?.scrollIntoView({
-                    behavior: 'smooth',
-                    block: 'end',
-                });
-            });
+        // Scroll when new messages arrive (not older messages)
+        if (wasNewMessage && containerRef.current) {
+            // Scroll immediately for instant feedback
+            requestAnimationFrame(() => scrollToBottom());
+            
+            // The MutationObserver will handle scrolling again after images load
+            // Also add a fallback scroll after a short delay
+            setTimeout(() => scrollToBottom(), 300);
+            setTimeout(() => scrollToBottom(), 600);
         }
 
         prevMessageCountRef.current = currentCount;
-    }, [messages]);
+    }, [messages, scrollToBottom]);
 
     // Scroll to bottom when typing indicator appears
     React.useEffect(() => {
@@ -535,15 +635,16 @@ export function MessageArea({
                             <DateSeparator date={date} />
                             <div className="space-y-3">
                                 {groupMessages.map((message, index) => (
-                                    <MessageBubble
-                                        key={message.id}
-                                        message={message}
-                                        isOwn={message.user_id === currentUser.id}
-                                        showAvatar={shouldShowAvatar(groupMessages, index)}
-                                        onReply={() => onReply(message)}
-                                        onDelete={() => onDelete(message.id)}
-                                        onImageClick={setPreviewImage}
-                                    />
+                                    <div key={message.id} data-message-container data-message-id={message.id}>
+                                        <MessageBubble
+                                            message={message}
+                                            isOwn={message.user_id === currentUser.id}
+                                            showAvatar={shouldShowAvatar(groupMessages, index)}
+                                            onReply={() => onReply(message)}
+                                            onDelete={() => onDelete(message.id)}
+                                            onImageClick={setPreviewImage}
+                                        />
+                                    </div>
                                 ))}
                             </div>
                         </div>

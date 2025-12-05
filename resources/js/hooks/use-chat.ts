@@ -155,6 +155,13 @@ export function useConversations(userId?: number, activeConversationId?: number 
         setConversations(prev => prev.filter(c => c.id !== conversationId));
     }, []);
 
+    // Clear unread count for a conversation (when it's opened/viewed)
+    const clearUnreadCount = useCallback((conversationId: number) => {
+        setConversations(prev =>
+            prev.map(c => (c.id === conversationId ? { ...c, unread_count: 0 } : c))
+        );
+    }, []);
+
     useEffect(() => {
         fetchConversations();
     }, [fetchConversations]);
@@ -216,6 +223,7 @@ export function useConversations(userId?: number, activeConversationId?: number 
         updateConversation,
         updateConversationWithMessage,
         removeConversation,
+        clearUnreadCount,
     };
 }
 
@@ -226,6 +234,7 @@ interface UseChatOptions {
 
 // Custom hook for managing a single conversation with messages
 export function useChat(
+    conversationUuid: string | null,
     conversationId: number | null, 
     userId?: number,
     options?: UseChatOptions
@@ -242,11 +251,11 @@ export function useChat(
 
     // Fetch conversation details
     const fetchConversation = useCallback(async () => {
-        if (!conversationId) return;
+        if (!conversationUuid) return;
 
         try {
             setIsLoading(true);
-            const response = await fetch(getConversation(conversationId).url);
+            const response = await fetch(getConversation(conversationUuid).url);
             const data = await response.json();
             setConversation(data.conversation);
         } catch (err) {
@@ -254,15 +263,15 @@ export function useChat(
         } finally {
             setIsLoading(false);
         }
-    }, [conversationId]);
+    }, [conversationUuid]);
 
     // Fetch messages with pagination
     const fetchMessages = useCallback(async (cursor?: string) => {
-        if (!conversationId) return;
+        if (!conversationUuid) return;
 
         try {
             setIsLoading(true);
-            const url = new URL(getMessages(conversationId).url, window.location.origin);
+            const url = new URL(getMessages(conversationUuid).url, window.location.origin);
             if (cursor) url.searchParams.set('cursor', cursor);
 
             const response = await fetch(url.toString());
@@ -276,7 +285,7 @@ export function useChat(
         } finally {
             setIsLoading(false);
         }
-    }, [conversationId]);
+    }, [conversationUuid]);
 
     // Load more messages (infinite scroll)
     const loadMore = useCallback(() => {
@@ -287,16 +296,53 @@ export function useChat(
 
     // Send a message with optimistic updates
     const send = useCallback(async (content: string, attachments?: File[], replyToId?: number) => {
-        if (!conversationId) return;
+        if (!conversationUuid || !conversationId) return;
 
         const currentUser = options?.currentUser;
         
-        // Create optimistic message for immediate display (text-only, no attachments)
+        // Create optimistic message for immediate display (all message types)
         let optimisticMessage: ChatMessage | null = null;
         let optimisticId: number | null = null;
+        const hasContent = content || (attachments && attachments.length > 0);
         
-        if (currentUser && content && (!attachments || attachments.length === 0)) {
+        if (currentUser && hasContent) {
             optimisticId = optimisticIdCounter.current--;
+            
+            // Create optimistic attachments for preview
+            const optimisticAttachments = attachments?.map((file, index) => {
+                const fileType = file.type.startsWith('image/') ? 'image' 
+                    : file.type.startsWith('video/') ? 'video'
+                    : file.type.startsWith('audio/') ? 'audio'
+                    : 'document';
+                const blobUrl = URL.createObjectURL(file);
+                return {
+                    id: -(index + 1), // Negative ID for optimistic attachments
+                    message_id: optimisticId!,
+                    filename: file.name,
+                    original_filename: file.name,
+                    file_path: blobUrl, // Use blob URL as temporary path
+                    file_size: file.size,
+                    mime_type: file.type,
+                    file_type: fileType as 'image' | 'video' | 'audio' | 'document',
+                    thumbnail_path: fileType === 'image' ? blobUrl : null,
+                    dimensions: null,
+                    duration: null,
+                    url: blobUrl,
+                    thumbnail_url: fileType === 'image' ? blobUrl : null,
+                    created_at: new Date().toISOString(),
+                };
+            }) || [];
+            
+            // Determine message type based on attachments
+            let messageType: 'text' | 'image' | 'file' | 'audio' | 'video' | 'system' = 'text';
+            if (attachments && attachments.length > 0) {
+                const firstFile = attachments[0];
+                if (firstFile.type.startsWith('image/')) messageType = 'image';
+                else if (firstFile.type.startsWith('video/')) messageType = 'video';
+                else if (firstFile.type.startsWith('audio/')) messageType = 'audio';
+                else messageType = 'file';
+            }
+            
             optimisticMessage = {
                 id: optimisticId,
                 conversation_id: conversationId,
@@ -310,30 +356,31 @@ export function useChat(
                     created_at: new Date().toISOString(),
                     updated_at: new Date().toISOString(),
                 },
-                content: content,
-                type: 'text',
+                content: content || null,
+                type: messageType,
                 reply_to_id: replyToId || null,
                 reply_to: null,
-                attachments: [],
+                attachments: optimisticAttachments,
                 metadata: null,
                 is_edited: false,
                 edited_at: null,
                 created_at: new Date().toISOString(),
                 updated_at: new Date().toISOString(),
                 deleted_at: null,
+                _status: 'sending',
             };
             
             // Immediately add the optimistic message
             setMessages(prev => [optimisticMessage!, ...prev]);
             
             // Update sidebar optimistically
-            if (options?.onMessageSent) {
+            if (options?.onMessageSent && optimisticMessage) {
                 options.onMessageSent(conversationId, optimisticMessage);
             }
         }
 
         try {
-            // Only show sending state for messages with attachments
+            // Show sending state in UI
             if (attachments && attachments.length > 0) {
                 setIsSending(true);
             }
@@ -346,7 +393,7 @@ export function useChat(
             }
 
             // Include X-Socket-ID header so toOthers() works correctly
-            const response = await fetch(sendMessage(conversationId).url, {
+            const response = await fetch(sendMessage(conversationUuid).url, {
                 method: 'POST',
                 headers: getRequestHeaders(),
                 body: formData,
@@ -355,25 +402,41 @@ export function useChat(
             const data = await response.json();
             
             if (!response.ok) {
-                // Remove optimistic message on error
+                // Mark optimistic message as failed instead of removing
                 if (optimisticId !== null) {
-                    setMessages(prev => prev.filter(m => m.id !== optimisticId));
+                    setMessages(prev => prev.map(m => 
+                        m.id === optimisticId ? { ...m, _status: 'failed' as const } : m
+                    ));
                 }
                 throw new Error(data.error || 'Failed to send message');
             }
 
-            // Replace optimistic message with real message, or add new message
+            // Replace optimistic message with real message (with 'sent' status briefly)
             if (optimisticId !== null) {
-                setMessages(prev => prev.map(m => 
-                    m.id === optimisticId ? data.message : m
-                ));
-                // Update sidebar with real message
-                if (options?.onMessageSent) {
-                    options.onMessageSent(conversationId, data.message);
+                // Revoke blob URLs from optimistic attachments to free memory
+                if (optimisticMessage?.attachments) {
+                    optimisticMessage.attachments.forEach(att => {
+                        if (att.url.startsWith('blob:')) {
+                            URL.revokeObjectURL(att.url);
+                        }
+                        if (att.thumbnail_url?.startsWith('blob:')) {
+                            URL.revokeObjectURL(att.thumbnail_url);
+                        }
+                    });
                 }
-            } else {
-                // For messages with attachments, add normally
-                setMessages(prev => [data.message, ...prev]);
+                
+                // First update to 'sent' status
+                setMessages(prev => prev.map(m => 
+                    m.id === optimisticId ? { ...data.message, _status: 'sent' as const } : m
+                ));
+                
+                // After a short delay, remove the status indicator
+                setTimeout(() => {
+                    setMessages(prev => prev.map(m => 
+                        m.id === data.message.id ? { ...m, _status: undefined } : m
+                    ));
+                }, 2000);
+                // Update sidebar with real message
                 if (options?.onMessageSent) {
                     options.onMessageSent(conversationId, data.message);
                 }
@@ -386,7 +449,7 @@ export function useChat(
         } finally {
             setIsSending(false);
         }
-    }, [conversationId, options]);
+    }, [conversationUuid, conversationId, options]);
 
     // Delete a message
     const remove = useCallback(async (messageId: number) => {
@@ -411,10 +474,10 @@ export function useChat(
 
     // Send typing indicator
     const sendTyping = useCallback(async (isTyping: boolean) => {
-        if (!conversationId) return;
+        if (!conversationUuid) return;
 
         try {
-            await fetch(typing(conversationId).url, {
+            await fetch(typing(conversationUuid).url, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -425,14 +488,14 @@ export function useChat(
         } catch (err) {
             console.error('Error sending typing indicator:', err);
         }
-    }, [conversationId]);
+    }, [conversationUuid]);
 
     // Mark conversation as read
     const markRead = useCallback(async () => {
-        if (!conversationId) return;
+        if (!conversationUuid) return;
 
         try {
-            await fetch(markAsRead(conversationId).url, {
+            await fetch(markAsRead(conversationUuid).url, {
                 method: 'POST',
                 credentials: 'include',
                 headers: getRequestHeaders(),
@@ -440,7 +503,7 @@ export function useChat(
         } catch (err) {
             console.error('Error marking as read:', err);
         }
-    }, [conversationId]);
+    }, [conversationUuid]);
 
     // Set up WebSocket listeners using useEcho hooks
     // Listen for new messages (leading . required because event uses broadcastAs)
@@ -554,7 +617,7 @@ export function useChat(
 
     // Initial fetch
     useEffect(() => {
-        if (conversationId) {
+        if (conversationUuid && conversationId) {
             fetchConversation();
             fetchMessages();
             markRead();
@@ -562,7 +625,7 @@ export function useChat(
             setConversation(null);
             setMessages([]);
         }
-    }, [conversationId, fetchConversation, fetchMessages, markRead]);
+    }, [conversationUuid, conversationId, fetchConversation, fetchMessages, markRead]);
 
     return {
         conversation,

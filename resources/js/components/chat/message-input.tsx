@@ -268,21 +268,37 @@ export function MessageInput({
     const handleSend = async () => {
         if ((!content.trim() && attachments.length === 0) || isSending || disabled) return;
 
-        setIsSending(true);
-        try {
-            await onSendMessage(content.trim(), attachments, replyTo?.id);
-            setContent('');
-            setAttachments([]);
-            onCancelReply?.();
-            
-            // Reset textarea height
-            if (textareaRef.current) {
-                textareaRef.current.style.height = 'auto';
+        const messageContent = content.trim();
+        const messageAttachments = [...attachments];
+        const messageReplyToId = replyTo?.id;
+        const hasAttachments = messageAttachments.length > 0;
+
+        // Clear input immediately for instant feedback
+        setContent('');
+        setAttachments([]);
+        onCancelReply?.();
+        
+        // Reset textarea height
+        if (textareaRef.current) {
+            textareaRef.current.style.height = 'auto';
+        }
+
+        // For text-only messages, fire and forget (optimistic update handles UI)
+        // For messages with attachments, show loading state and wait
+        if (hasAttachments) {
+            setIsSending(true);
+            try {
+                await onSendMessage(messageContent, messageAttachments, messageReplyToId);
+            } catch (err) {
+                console.error('Failed to send message:', err);
+            } finally {
+                setIsSending(false);
             }
-        } catch (err) {
-            console.error('Failed to send message:', err);
-        } finally {
-            setIsSending(false);
+        } else {
+            // Fire and forget for text-only messages - optimistic update handles display
+            onSendMessage(messageContent, messageAttachments, messageReplyToId).catch(err => {
+                console.error('Failed to send message:', err);
+            });
         }
     };
 
