@@ -95,7 +95,7 @@ function AttachmentPreview({ attachment, onClick }: { attachment: ChatAttachment
         return (
             <button
                 onClick={onClick}
-                className="relative max-w-xs overflow-hidden rounded-lg hover:opacity-90 transition-opacity"
+                className="relative max-w-xs cursor-pointer overflow-hidden rounded-lg hover:opacity-90 transition-opacity"
             >
                 <img
                     src={attachment.url}
@@ -109,7 +109,7 @@ function AttachmentPreview({ attachment, onClick }: { attachment: ChatAttachment
 
     if (attachment.file_type === 'video') {
         return (
-            <div className="relative max-w-xs overflow-hidden rounded-lg">
+            <div className="relative max-w-xs cursor-pointer overflow-hidden rounded-lg">
                 <video
                     src={attachment.url}
                     controls
@@ -122,7 +122,7 @@ function AttachmentPreview({ attachment, onClick }: { attachment: ChatAttachment
 
     if (attachment.file_type === 'audio') {
         return (
-            <div className="flex items-center gap-3 rounded-lg bg-muted/50 p-3">
+            <div className="flex items-center gap-3 cursor-pointer rounded-lg bg-muted/50 p-3">
                 <Button
                     variant="ghost"
                     size="icon"
@@ -240,7 +240,7 @@ function MessageBubble({
                         'rounded-2xl px-4 py-2 min-w-0 max-w-full break-words',
                         isOwn
                             ? 'bg-primary text-primary-foreground rounded-br-sm'
-                            : 'bg-muted rounded-bl-sm'
+                            : 'bg-tertiary rounded-bl-sm'
                     )}
                 >
                     {/* Sender name for group chats */}

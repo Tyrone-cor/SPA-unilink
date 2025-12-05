@@ -202,7 +202,7 @@ function GroupSettingsSheet({
                     </SheetDescription>
                 </SheetHeader>
 
-                <div className="mt-6 space-y-6">
+                <div className="mt-6 mx-4 space-y-6">
                     {/* Group Info */}
                     <div className="flex flex-col items-center">
                         <Avatar className="h-20 w-20">
