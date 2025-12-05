@@ -15,6 +15,10 @@ import {
     Bell,
     BellOff,
     ChevronLeft,
+    X,
+    Camera,
+    Check,
+    Loader2,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
@@ -47,8 +51,13 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
-import { type ChatConversation, type ChatParticipant } from '@/types/chat';
+import { Checkbox } from '@/components/ui/checkbox';
+import { type ChatConversation, type ChatMessage, type ChatParticipant, type SearchUsersResponse } from '@/types/chat';
 import { type User } from '@/types';
+import { searchUsers } from '@/actions/App/Http/Controllers/ChatController';
+
+// Search result user type (simplified from full User)
+type SearchUser = Pick<User, 'id' | 'name' | 'avatar' | 'username' | 'email'> & { avatar_url?: string };
 
 interface ChatHeaderProps {
     conversation: ChatConversation;
@@ -61,6 +70,9 @@ interface ChatHeaderProps {
     onLeave?: () => Promise<void>;
     onDelete?: () => Promise<void>;
     onBlock?: (userId: number) => Promise<void>;
+    onToggleMute?: (muted: boolean) => Promise<void>;
+    onSearchMessages?: (query: string) => Promise<ChatMessage[]>;
+    onScrollToMessage?: (messageId: number) => void;
     showBackButton?: boolean;
 }
 
@@ -157,6 +169,197 @@ function ParticipantItem({
     );
 }
 
+// Add Members Dialog Component
+function AddMembersDialog({
+    open,
+    onOpenChange,
+    onAddMembers,
+    existingParticipantIds,
+}: {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    onAddMembers: (userIds: number[]) => Promise<void>;
+    existingParticipantIds: number[];
+}) {
+    const [searchQuery, setSearchQuery] = React.useState('');
+    const [searchResults, setSearchResults] = React.useState<SearchUser[]>([]);
+    const [selectedUsers, setSelectedUsers] = React.useState<number[]>([]);
+    const [isSearching, setIsSearching] = React.useState(false);
+    const [isAdding, setIsAdding] = React.useState(false);
+
+    // Debounced search
+    React.useEffect(() => {
+        if (!searchQuery.trim()) {
+            setSearchResults([]);
+            return;
+        }
+
+        const timer = setTimeout(async () => {
+            setIsSearching(true);
+            try {
+                const url = new URL(searchUsers().url, window.location.origin);
+                url.searchParams.set('q', searchQuery);
+                const response = await fetch(url.toString());
+                const data: SearchUsersResponse = await response.json();
+                // Filter out existing participants
+                const filteredUsers = data.users.filter(
+                    (user) => !existingParticipantIds.includes(user.id)
+                );
+                setSearchResults(filteredUsers);
+            } catch (err) {
+                console.error('Error searching users:', err);
+            } finally {
+                setIsSearching(false);
+            }
+        }, 300);
+
+        return () => clearTimeout(timer);
+    }, [searchQuery, existingParticipantIds]);
+
+    const toggleUser = (userId: number) => {
+        setSelectedUsers((prev) =>
+            prev.includes(userId)
+                ? prev.filter((id) => id !== userId)
+                : [...prev, userId]
+        );
+    };
+
+    const handleAdd = async () => {
+        if (selectedUsers.length === 0) return;
+        setIsAdding(true);
+        try {
+            await onAddMembers(selectedUsers);
+            onOpenChange(false);
+            setSelectedUsers([]);
+            setSearchQuery('');
+            setSearchResults([]);
+        } catch (err) {
+            console.error('Error adding members:', err);
+        } finally {
+            setIsAdding(false);
+        }
+    };
+
+    const handleClose = () => {
+        onOpenChange(false);
+        setSelectedUsers([]);
+        setSearchQuery('');
+        setSearchResults([]);
+    };
+
+    return (
+        <Dialog open={open} onOpenChange={handleClose}>
+            <DialogContent className="sm:max-w-md">
+                <DialogHeader>
+                    <DialogTitle>Add Members</DialogTitle>
+                    <DialogDescription>
+                        Search for users to add to the group
+                    </DialogDescription>
+                </DialogHeader>
+
+                <div className="space-y-4">
+                    {/* Search input */}
+                    <div className="relative">
+                        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                        <Input
+                            placeholder="Search users..."
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            className="pl-9"
+                        />
+                    </div>
+
+                    {/* Selected users count */}
+                    {selectedUsers.length > 0 && (
+                        <div className="text-sm text-muted-foreground">
+                            {selectedUsers.length} user{selectedUsers.length !== 1 ? 's' : ''} selected
+                        </div>
+                    )}
+
+                    {/* Search results */}
+                    <div className="h-[250px] overflow-y-auto">
+                        {isSearching ? (
+                            <div className="flex items-center justify-center py-8">
+                                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                            </div>
+                        ) : searchResults.length > 0 ? (
+                            <div className="space-y-1">
+                                {searchResults.map((user) => (
+                                    <div
+                                        key={user.id}
+                                        className="flex items-center gap-3 rounded-md p-2 hover:bg-muted cursor-pointer"
+                                        onClick={() => toggleUser(user.id)}
+                                    >
+                                        <Checkbox
+                                            checked={selectedUsers.includes(user.id)}
+                                            onCheckedChange={() => toggleUser(user.id)}
+                                        />
+                                        <Avatar className="h-8 w-8">
+                                            {(user.avatar_url || user.avatar) && (
+                                                <AvatarImage
+                                                    src={String(user.avatar_url || `/storage/${user.avatar}`)}
+                                                    alt={user.name}
+                                                />
+                                            )}
+                                            <AvatarFallback>
+                                                {user.name
+                                                    .split(' ')
+                                                    .map((n) => n[0])
+                                                    .join('')
+                                                    .toUpperCase()
+                                                    .slice(0, 2)}
+                                            </AvatarFallback>
+                                        </Avatar>
+                                        <div className="flex-1 min-w-0">
+                                            <p className="font-medium truncate">{user.name}</p>
+                                            <p className="text-sm text-muted-foreground truncate">
+                                                {user.email}
+                                            </p>
+                                        </div>
+                                        {selectedUsers.includes(user.id) && (
+                                            <Check className="h-4 w-4 text-primary" />
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
+                        ) : searchQuery ? (
+                            <div className="text-center py-8 text-muted-foreground">
+                                No users found
+                            </div>
+                        ) : (
+                            <div className="text-center py-8 text-muted-foreground">
+                                Type to search for users
+                            </div>
+                        )}
+                    </div>
+                </div>
+
+                <DialogFooter>
+                    <Button variant="outline" onClick={handleClose}>
+                        Cancel
+                    </Button>
+                    <Button
+                        onClick={handleAdd}
+                        disabled={selectedUsers.length === 0 || isAdding}
+                    >
+                        {isAdding ? (
+                            <>
+                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                Adding...
+                            </>
+                        ) : (
+                            <>
+                                <UserPlus className="mr-2 h-4 w-4" />
+                                Add {selectedUsers.length > 0 ? `(${selectedUsers.length})` : ''}
+                            </>
+                        )}
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
 function GroupSettingsSheet({
     conversation,
     currentUser,
@@ -181,14 +384,60 @@ function GroupSettingsSheet({
     const [description, setDescription] = React.useState(conversation.description || '');
     const [showDeleteConfirm, setShowDeleteConfirm] = React.useState(false);
     const [showLeaveConfirm, setShowLeaveConfirm] = React.useState(false);
+    const [showAddMembers, setShowAddMembers] = React.useState(false);
+    const [avatarFile, setAvatarFile] = React.useState<File | null>(null);
+    const [avatarPreview, setAvatarPreview] = React.useState<string | null>(null);
+    const [isUploadingAvatar, setIsUploadingAvatar] = React.useState(false);
+    const avatarInputRef = React.useRef<HTMLInputElement>(null);
 
     const isAdmin = conversation.current_user_role === 'admin' || conversation.current_user_role === 'owner';
     const isOwner = conversation.current_user_role === 'owner';
+
+    // Get existing participant IDs for Add Members dialog
+    const existingParticipantIds = React.useMemo(
+        () => conversation.participants?.map((p) => p.user_id) || [],
+        [conversation.participants]
+    );
 
     const handleSave = async () => {
         if (onUpdateGroup) {
             await onUpdateGroup({ name, description });
             setIsEditing(false);
+        }
+    };
+
+    const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (file) {
+            setAvatarFile(file);
+            // Create preview
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                setAvatarPreview(reader.result as string);
+            };
+            reader.readAsDataURL(file);
+        }
+    };
+
+    const handleAvatarUpload = async () => {
+        if (!avatarFile || !onUpdateGroup) return;
+        setIsUploadingAvatar(true);
+        try {
+            await onUpdateGroup({ avatar: avatarFile });
+            setAvatarFile(null);
+            setAvatarPreview(null);
+        } catch (err) {
+            console.error('Error uploading avatar:', err);
+        } finally {
+            setIsUploadingAvatar(false);
+        }
+    };
+
+    const handleCancelAvatarUpload = () => {
+        setAvatarFile(null);
+        setAvatarPreview(null);
+        if (avatarInputRef.current) {
+            avatarInputRef.current.value = '';
         }
     };
 
@@ -205,14 +454,67 @@ function GroupSettingsSheet({
                 <div className="mt-6 mx-4 space-y-6">
                     {/* Group Info */}
                     <div className="flex flex-col items-center">
-                        <Avatar className="h-20 w-20">
-                            {conversation.avatar_url && (
-                                <AvatarImage src={conversation.avatar_url} alt={conversation.name || ''} />
+                        {/* Avatar with upload capability */}
+                        <div className="relative">
+                            <Avatar className="h-20 w-20">
+                                {avatarPreview ? (
+                                    <AvatarImage src={avatarPreview} alt="Preview" />
+                                ) : conversation.avatar_url ? (
+                                    <AvatarImage src={conversation.avatar_url} alt={conversation.name || ''} />
+                                ) : null}
+                                <AvatarFallback className="text-2xl">
+                                    <Users className="h-8 w-8" />
+                                </AvatarFallback>
+                            </Avatar>
+                            {isAdmin && (
+                                <button
+                                    type="button"
+                                    onClick={() => avatarInputRef.current?.click()}
+                                    className="absolute bottom-0 right-0 rounded-full bg-primary p-1.5 text-primary-foreground shadow-md hover:bg-primary/90 transition-colors"
+                                >
+                                    <Camera className="h-3.5 w-3.5" />
+                                </button>
                             )}
-                            <AvatarFallback className="text-2xl">
-                                <Users className="h-8 w-8" />
-                            </AvatarFallback>
-                        </Avatar>
+                            <input
+                                ref={avatarInputRef}
+                                type="file"
+                                accept="image/*"
+                                onChange={handleAvatarChange}
+                                className="hidden"
+                            />
+                        </div>
+
+                        {/* Avatar upload actions */}
+                        {avatarPreview && (
+                            <div className="mt-3 flex gap-2">
+                                <Button
+                                    size="sm"
+                                    onClick={handleAvatarUpload}
+                                    disabled={isUploadingAvatar}
+                                >
+                                    {isUploadingAvatar ? (
+                                        <>
+                                            <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+                                            Uploading...
+                                        </>
+                                    ) : (
+                                        <>
+                                            <Check className="mr-1 h-3 w-3" />
+                                            Save
+                                        </>
+                                    )}
+                                </Button>
+                                <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={handleCancelAvatarUpload}
+                                    disabled={isUploadingAvatar}
+                                >
+                                    <X className="mr-1 h-3 w-3" />
+                                    Cancel
+                                </Button>
+                            </div>
+                        )}
 
                         {isEditing ? (
                             <div className="mt-4 w-full space-y-3">
@@ -280,7 +582,11 @@ function GroupSettingsSheet({
                                 Members ({conversation.participants_count ?? conversation.participants?.length ?? 0})
                             </h4>
                             {isAdmin && onAddMembers && (
-                                <Button variant="outline" size="sm">
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => setShowAddMembers(true)}
+                                >
                                     <UserPlus className="h-4 w-4 mr-1" />
                                     Add
                                 </Button>
@@ -388,6 +694,16 @@ function GroupSettingsSheet({
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+
+            {/* Add Members Dialog */}
+            {onAddMembers && (
+                <AddMembersDialog
+                    open={showAddMembers}
+                    onOpenChange={setShowAddMembers}
+                    onAddMembers={onAddMembers}
+                    existingParticipantIds={existingParticipantIds}
+                />
+            )}
         </>
     );
 }
@@ -403,6 +719,9 @@ export function ChatHeader({
     onLeave,
     onDelete,
     onBlock,
+    onToggleMute,
+    onSearchMessages,
+    onScrollToMessage,
     showBackButton,
 }: ChatHeaderProps) {
     const isGroup = conversation.type === 'group';
@@ -414,12 +733,121 @@ export function ChatHeader({
         .toUpperCase()
         .slice(0, 2);
 
+    // Search state
+    const [isSearching, setIsSearching] = React.useState(false);
+    const [searchQuery, setSearchQuery] = React.useState('');
+    const [searchResults, setSearchResults] = React.useState<ChatMessage[]>([]);
+    const [isSearchLoading, setIsSearchLoading] = React.useState(false);
+
     const otherParticipant = !isGroup
         ? conversation.participants?.find(p => p.user_id !== currentUser.id)
         : null;
 
     // Use participants_count from server (always accurate) or fallback to array length
     const participantCount = conversation.participants_count ?? conversation.participants?.length ?? 0;
+
+    // Handle search
+    const handleSearch = React.useCallback(async (query: string) => {
+        setSearchQuery(query);
+        if (!query || query.length < 1 || !onSearchMessages) {
+            setSearchResults([]);
+            return;
+        }
+        setIsSearchLoading(true);
+        try {
+            const results = await onSearchMessages(query);
+            setSearchResults(results);
+        } catch (err) {
+            console.error('Search error:', err);
+            setSearchResults([]);
+        } finally {
+            setIsSearchLoading(false);
+        }
+    }, [onSearchMessages]);
+
+    // Handle mute toggle
+    const handleMuteToggle = React.useCallback(async () => {
+        if (!onToggleMute) return;
+        try {
+            await onToggleMute(!conversation.is_muted);
+        } catch (err) {
+            console.error('Mute toggle error:', err);
+        }
+    }, [onToggleMute, conversation.is_muted]);
+
+    // When searching, show search bar instead of normal header
+    if (isSearching) {
+        return (
+            <div className="flex flex-col border-b">
+                <div className="flex items-center gap-2 px-4 py-3">
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => {
+                            setIsSearching(false);
+                            setSearchQuery('');
+                            setSearchResults([]);
+                        }}
+                        className="shrink-0"
+                    >
+                        <X className="h-5 w-5" />
+                    </Button>
+                    <div className="relative flex-1">
+                        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                        <Input
+                            type="text"
+                            placeholder="Search messages..."
+                            value={searchQuery}
+                            onChange={(e) => handleSearch(e.target.value)}
+                            className="pl-9"
+                            autoFocus
+                        />
+                    </div>
+                </div>
+                {/* Search results */}
+                {searchQuery && (
+                    <div className="max-h-[300px] overflow-y-auto border-t">
+                        {isSearchLoading ? (
+                            <div className="flex items-center justify-center py-4">
+                                <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+                            </div>
+                        ) : searchResults.length > 0 ? (
+                            <div className="divide-y">
+                                {searchResults.map((message) => (
+                                    <div
+                                        key={message.id}
+                                        className="cursor-pointer px-4 py-2 hover:bg-muted"
+                                        onClick={() => {
+                                            onScrollToMessage?.(message.id);
+                                            setIsSearching(false);
+                                            setSearchQuery('');
+                                            setSearchResults([]);
+                                        }}
+                                    >
+                                        <div className="flex items-center gap-2">
+                                            <span className="text-sm font-medium">
+                                                {message.user?.name || 'Unknown'}
+                                            </span>
+                                            <span className="text-xs text-muted-foreground">
+                                                {new Date(message.created_at).toLocaleDateString()}
+                                            </span>
+                                        </div>
+                                        <p className="line-clamp-2 text-sm text-muted-foreground">
+                                            {message.content}
+                                        </p>
+                                    </div>
+                                ))}
+                            </div>
+                        ) : (
+                            <div className="py-4 text-center text-sm text-muted-foreground">
+                                No messages found
+                            </div>
+                        )}
+                    </div>
+                )}
+            </div>
+        );
+    }
 
     return (
         <div className="flex items-center gap-3 border-b px-4 py-3">
@@ -461,24 +889,54 @@ export function ChatHeader({
 
             {/* Actions */}
             <div className="flex items-center gap-1">
+                {/* Search button - for both group and private chats */}
+                {onSearchMessages && (
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => setIsSearching(true)}
+                        title="Search in conversation"
+                    >
+                        <Search className="h-5 w-5" />
+                    </Button>
+                )}
+
                 {isGroup ? (
-                    <Sheet>
-                        <SheetTrigger asChild>
-                            <Button variant="ghost" size="icon">
-                                <Settings className="h-5 w-5" />
+                    <>
+                        {/* Mute button for groups */}
+                        {onToggleMute && (
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={handleMuteToggle}
+                                title={conversation.is_muted ? 'Unmute' : 'Mute'}
+                            >
+                                {conversation.is_muted ? (
+                                    <BellOff className="h-5 w-5" />
+                                ) : (
+                                    <Bell className="h-5 w-5" />
+                                )}
                             </Button>
-                        </SheetTrigger>
-                        <GroupSettingsSheet
-                            conversation={conversation}
-                            currentUser={currentUser}
-                            onUpdateGroup={onUpdateGroup}
-                            onAddMembers={onAddMembers}
-                            onRemoveMember={onRemoveMember}
-                            onUpdateRole={onUpdateRole}
-                            onLeave={onLeave}
-                            onDelete={onDelete}
-                        />
-                    </Sheet>
+                        )}
+                        {/* Settings sheet for groups */}
+                        <Sheet>
+                            <SheetTrigger asChild>
+                                <Button variant="ghost" size="icon">
+                                    <Settings className="h-5 w-5" />
+                                </Button>
+                            </SheetTrigger>
+                            <GroupSettingsSheet
+                                conversation={conversation}
+                                currentUser={currentUser}
+                                onUpdateGroup={onUpdateGroup}
+                                onAddMembers={onAddMembers}
+                                onRemoveMember={onRemoveMember}
+                                onUpdateRole={onUpdateRole}
+                                onLeave={onLeave}
+                                onDelete={onDelete}
+                            />
+                        </Sheet>
+                    </>
                 ) : (
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
@@ -487,11 +945,11 @@ export function ChatHeader({
                             </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                            <DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => setIsSearching(true)}>
                                 <Search className="mr-2 h-4 w-4" />
                                 Search in conversation
                             </DropdownMenuItem>
-                            <DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => onToggleMute?.(!conversation.is_muted)}>
                                 {conversation.is_muted ? (
                                     <>
                                         <Bell className="mr-2 h-4 w-4" />

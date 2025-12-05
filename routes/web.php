@@ -180,6 +180,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/conversations/{conversation}/participants', [ChatController::class, 'addParticipants'])->name('add-participants');
         Route::delete('/conversations/{conversation}/participants/{userToRemove}', [ChatController::class, 'removeParticipant'])->name('remove-participant');
         Route::put('/conversations/{conversation}/participants/{targetUser}/role', [ChatController::class, 'updateParticipantRole'])->name('update-role');
+        Route::post('/conversations/{conversation}/leave', [ChatController::class, 'leaveGroup'])->name('leave-group');
 
         // Blocking
         Route::get('/blocked-users', [ChatController::class, 'blockedUsers'])->name('blocked-users');
@@ -189,6 +190,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Utilities
         Route::post('/conversations/{conversation}/typing', [ChatController::class, 'typing'])->name('typing');
         Route::post('/conversations/{conversation}/read', [ChatController::class, 'markAsRead'])->name('mark-read');
+        Route::post('/conversations/{conversation}/mute', [ChatController::class, 'toggleMute'])->name('toggle-mute');
+        Route::get('/conversations/{conversation}/search', [ChatController::class, 'searchMessages'])->name('search-messages');
         Route::get('/users/search', [ChatController::class, 'searchUsers'])->name('search-users');
 
         // Conversation-specific page (URL-based navigation) - must be LAST as it's a catch-all

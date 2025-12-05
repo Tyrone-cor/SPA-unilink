@@ -288,6 +288,7 @@ class ChatController extends Controller
         }
 
         $validated = $request->validated();
+        $changes = [];
 
         if (isset($validated['avatar'])) {
             // Delete old avatar
@@ -295,15 +296,41 @@ class ChatController extends Controller
                 Storage::disk('public')->delete($conversation->avatar);
             }
             $validated['avatar'] = $validated['avatar']->store('chat/avatars', 'public');
+            $changes[] = 'group photo';
+        }
+
+        if (isset($validated['name']) && $validated['name'] !== $conversation->name) {
+            $changes[] = 'group name';
+        }
+
+        if (isset($validated['description']) && $validated['description'] !== $conversation->description) {
+            $changes[] = 'group description';
         }
 
         $conversation->update($validated);
         $conversation->load(['activeParticipants.user', 'latestMessage']);
 
+        // Create system message if there were changes
+        $systemMessage = null;
+        if (count($changes) > 0) {
+            $changesText = implode(' and ', $changes);
+            $systemMessage = ChatMessage::create([
+                'conversation_id' => $conversation->id,
+                'user_id' => $user->id,
+                'content' => $user->name.' updated the '.$changesText,
+                'type' => 'system',
+            ]);
+            $systemMessage->load(['user', 'attachments', 'replyTo.user']);
+
+            // Broadcast to all participants including sender
+            broadcast(new MessageSent($systemMessage));
+        }
+
         broadcast(new ConversationUpdated($conversation, 'updated'))->toOthers();
 
         return response()->json([
             'conversation' => new ChatConversationResource($conversation),
+            'system_message' => $systemMessage ? new ChatMessageResource($systemMessage) : null,
         ]);
     }
 
@@ -425,6 +452,7 @@ class ChatController extends Controller
 
         $conversationId = $message->conversation_id;
         $messageId = $message->id;
+        $conversation = $message->conversation;
 
         // Delete attachments
         foreach ($message->attachments as $attachment) {
@@ -436,10 +464,25 @@ class ChatController extends Controller
 
         $message->delete();
 
+        // Create a system message indicating the message was deleted
+        $systemMessage = ChatMessage::create([
+            'conversation_id' => $conversationId,
+            'user_id' => $user->id,
+            'content' => $user->name.' deleted a message',
+            'type' => 'system',
+        ]);
+
+        // Broadcast the deletion and the new system message
         broadcast(new MessageDeleted($conversationId, $messageId))->toOthers();
+        broadcast(new MessageSent($systemMessage->load(['user', 'attachments', 'replyTo.user'])))->toOthers();
+
+        // Update the conversation to reflect the new latest message
+        $conversation->load(['activeParticipants.user', 'latestMessage']);
+        broadcast(new ConversationUpdated($conversation, 'message_deleted'))->toOthers();
 
         return response()->json([
             'message' => 'Message deleted',
+            'system_message' => new ChatMessageResource($systemMessage),
         ]);
     }
 
@@ -539,22 +582,38 @@ class ChatController extends Controller
             }
         }
 
+        $systemMessage = null;
         if (count($addedUsers) > 0) {
-            $addedUserNames = User::whereIn('id', $addedUsers)->pluck('name')->join(', ');
-            ChatMessage::create([
+            $addedUserNames = User::whereIn('id', $addedUsers)->pluck('name')->toArray();
+            $addedUserNamesString = implode(', ', $addedUserNames);
+
+            // Create system message with metadata for personalization
+            $systemMessage = ChatMessage::create([
                 'conversation_id' => $conversation->id,
                 'user_id' => $user->id,
-                'content' => $user->name.' added '.$addedUserNames.' to the group',
+                'content' => $user->name.' added '.$addedUserNamesString.' to the group',
                 'type' => 'system',
+                'metadata' => [
+                    'action' => 'added_to_group',
+                    'added_by_id' => $user->id,
+                    'added_by_name' => $user->name,
+                    'added_user_ids' => $addedUsers,
+                    'added_user_names' => $addedUserNames,
+                ],
             ]);
+            $systemMessage->load(['user', 'attachments', 'replyTo.user']);
 
             $conversation->load(['activeParticipants.user', 'latestMessage']);
+
+            // Broadcast to all participants including sender
+            broadcast(new MessageSent($systemMessage));
             broadcast(new ConversationUpdated($conversation, 'participants_added'))->toOthers();
         }
 
         return response()->json([
             'conversation' => new ChatConversationResource($conversation),
             'added_count' => count($addedUsers),
+            'system_message' => $systemMessage ? new ChatMessageResource($systemMessage) : null,
         ]);
     }
 
@@ -640,23 +699,37 @@ class ChatController extends Controller
         $oldRole = $participant->role;
         $newRole = $request->input('role');
 
+        $systemMessage = null;
         if ($oldRole !== $newRole) {
             $participant->update(['role' => $newRole]);
 
             $action = $newRole === 'admin' ? 'made '.$targetUser->name.' an admin' : 'removed '.$targetUser->name.' as admin';
-            ChatMessage::create([
+            $systemMessage = ChatMessage::create([
                 'conversation_id' => $conversation->id,
                 'user_id' => $user->id,
                 'content' => $user->name.' '.$action,
                 'type' => 'system',
+                'metadata' => [
+                    'action' => $newRole === 'admin' ? 'made_admin' : 'removed_admin',
+                    'actor_id' => $user->id,
+                    'actor_name' => $user->name,
+                    'target_user_id' => $targetUser->id,
+                    'target_user_name' => $targetUser->name,
+                    'new_role' => $newRole,
+                ],
             ]);
+            $systemMessage->load(['user', 'attachments', 'replyTo.user']);
 
             $conversation->load(['activeParticipants.user', 'latestMessage']);
+
+            // Broadcast to all participants
+            broadcast(new MessageSent($systemMessage));
             broadcast(new ConversationUpdated($conversation, 'role_changed'))->toOthers();
         }
 
         return response()->json([
             'conversation' => new ChatConversationResource($conversation),
+            'system_message' => $systemMessage ? new ChatMessageResource($systemMessage) : null,
         ]);
     }
 
@@ -769,6 +842,131 @@ class ChatController extends Controller
         }
 
         return response()->json(['status' => 'ok']);
+    }
+
+    /**
+     * Toggle mute for a conversation
+     */
+    public function toggleMute(Request $request, ChatConversation $conversation): JsonResponse
+    {
+        $user = $request->user();
+
+        if (! $conversation->hasUser($user->id)) {
+            abort(403, 'You are not a participant in this conversation');
+        }
+
+        $request->validate([
+            'muted' => 'required|boolean',
+            'duration' => 'nullable|integer|min:1', // Duration in hours, null means forever
+        ]);
+
+        $participant = $conversation->participants()->where('user_id', $user->id)->first();
+        if ($participant) {
+            $isMuted = $request->boolean('muted');
+            $duration = $request->input('duration');
+
+            $participant->update([
+                'muted_until' => $isMuted
+                    ? ($duration ? now()->addHours($duration) : now()->addYears(10)) // 10 years = "forever"
+                    : null,
+                'notifications_enabled' => ! $isMuted,
+            ]);
+        }
+
+        $conversation->load(['activeParticipants.user', 'latestMessage']);
+
+        return response()->json([
+            'conversation' => new ChatConversationResource($conversation),
+            'is_muted' => $participant?->isMuted() ?? false,
+        ]);
+    }
+
+    /**
+     * Search messages within a conversation
+     */
+    public function searchMessages(Request $request, ChatConversation $conversation): JsonResponse
+    {
+        $user = $request->user();
+
+        if (! $conversation->hasUser($user->id)) {
+            abort(403, 'You are not a participant in this conversation');
+        }
+
+        $request->validate([
+            'q' => 'required|string|min:1|max:255',
+        ]);
+
+        $query = $request->input('q');
+
+        $messages = $conversation->messages()
+            ->with(['user', 'attachments', 'replyTo.user'])
+            ->where('content', 'like', "%{$query}%")
+            ->orderByDesc('created_at')
+            ->limit(50)
+            ->get();
+
+        return response()->json([
+            'messages' => ChatMessageResource::collection($messages),
+            'total' => $messages->count(),
+        ]);
+    }
+
+    /**
+     * Leave a group conversation
+     */
+    public function leaveGroup(Request $request, ChatConversation $conversation): JsonResponse
+    {
+        $user = $request->user();
+
+        if (! $conversation->isGroup()) {
+            return response()->json(['error' => 'Not a group conversation'], 422);
+        }
+
+        if (! $conversation->hasUser($user->id)) {
+            abort(403, 'You are not a participant in this conversation');
+        }
+
+        $participant = $conversation->participants()
+            ->where('user_id', $user->id)
+            ->whereNull('left_at')
+            ->first();
+
+        if (! $participant) {
+            return response()->json(['error' => 'You are not an active participant'], 422);
+        }
+
+        // Owner cannot leave - must transfer ownership or delete the group
+        if ($participant->isOwner()) {
+            return response()->json(['error' => 'Group owner cannot leave. Transfer ownership or delete the group instead.'], 422);
+        }
+
+        // Mark as left
+        $participant->update(['left_at' => now()]);
+
+        // Create system message
+        $systemMessage = ChatMessage::create([
+            'conversation_id' => $conversation->id,
+            'user_id' => $user->id,
+            'content' => $user->name.' left the group',
+            'type' => 'system',
+            'metadata' => [
+                'action' => 'left_group',
+                'actor_id' => $user->id,
+                'actor_name' => $user->name,
+            ],
+        ]);
+        $systemMessage->load(['user', 'attachments', 'replyTo.user']);
+
+        $conversation->load(['activeParticipants.user', 'latestMessage']);
+
+        // Broadcast to all remaining participants (the leaving user won't receive since they're no longer in the channel)
+        broadcast(new MessageSent($systemMessage));
+        broadcast(new ConversationUpdated($conversation, 'participant_left'));
+
+        return response()->json([
+            'message' => 'You have left the group',
+            'system_message' => new ChatMessageResource($systemMessage),
+        ]);
     }
 
     /**

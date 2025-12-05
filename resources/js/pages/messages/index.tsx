@@ -23,7 +23,15 @@ import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Search, Loader2 } from 'lucide-react';
-import { index as chatIndex, showPage as chatShowPage } from '@/actions/App/Http/Controllers/ChatController';
+import {
+    index as chatIndex,
+    showPage as chatShowPage,
+    addParticipants,
+    removeParticipant,
+    updateParticipantRole,
+    updateGroup,
+    deleteGroup,
+} from '@/actions/App/Http/Controllers/ChatController';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { type ChatConversation, type ChatMessage } from '@/types/chat';
 
@@ -402,6 +410,10 @@ export default function MessagesPage({ conversations: initialConversations, sele
         remove,
         loadMore,
         sendTyping,
+        leaveGroup,
+        toggleMute,
+        searchInConversation,
+        addMessage,
     } = useChat(selectedConversation?.uuid || null, selectedConversation?.id || null, currentUser?.id, {
         // Update sidebar when user sends a message
         onMessageSent: updateConversationWithMessage,
@@ -499,6 +511,186 @@ export default function MessagesPage({ conversations: initialConversations, sele
         }
     };
 
+    const handleLeaveGroup = async () => {
+        try {
+            await leaveGroup();
+            setSelectedConversation(null);
+            removeConversation(selectedConversation?.id || 0);
+            // Use replace to avoid back button issues, and don't preserve state
+            // so mobile view properly resets to show conversation list
+            router.visit(chatIndex().url, { replace: true });
+        } catch (err) {
+            console.error('Failed to leave group:', err);
+        }
+    };
+
+    const handleToggleMute = async (muted: boolean) => {
+        try {
+            await toggleMute(muted);
+        } catch (err) {
+            console.error('Failed to toggle mute:', err);
+        }
+    };
+
+    // Handle scroll to a specific message (for search results)
+    const handleScrollToMessage = React.useCallback((messageId: number) => {
+        // Find the message element by data attribute
+        const messageElement = document.querySelector(`[data-message-id="${messageId}"]`);
+        if (messageElement) {
+            // Scroll to the message
+            messageElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            
+            // Add highlight effect
+            messageElement.classList.add('ring-2', 'ring-primary', 'ring-offset-2', 'rounded-lg');
+            
+            // Remove highlight after 2 seconds
+            setTimeout(() => {
+                messageElement.classList.remove('ring-2', 'ring-primary', 'ring-offset-2', 'rounded-lg');
+            }, 2000);
+        }
+    }, []);
+
+    // Handle adding members to group
+    const handleAddMembers = async (userIds: number[]) => {
+        if (!selectedConversation?.uuid) return;
+        
+        const response = await fetch(addParticipants(selectedConversation.uuid).url, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+            },
+            body: JSON.stringify({ user_ids: userIds }),
+        });
+
+        if (!response.ok) {
+            throw new Error('Failed to add members');
+        }
+
+        const data = await response.json();
+        // Update the selected conversation with new data
+        if (data.conversation) {
+            setSelectedConversation(data.conversation);
+            updateConversation(data.conversation);
+        }
+        // Add the system message to the chat (for sender's view)
+        // Note: The broadcast will handle this for other participants
+        if (data.system_message) {
+            addMessage(data.system_message);
+        }
+    };
+
+    // Handle removing a member from group
+    const handleRemoveMember = async (userId: number) => {
+        if (!selectedConversation?.uuid) return;
+        
+        const response = await fetch(removeParticipant({ conversation: selectedConversation.uuid, userToRemove: userId }).url, {
+            method: 'DELETE',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+            },
+        });
+
+        if (!response.ok) {
+            throw new Error('Failed to remove member');
+        }
+
+        const data = await response.json();
+        // Update the selected conversation with new data
+        if (data.conversation) {
+            setSelectedConversation(data.conversation);
+            updateConversation(data.conversation);
+        }
+    };
+
+    // Handle updating participant role
+    const handleUpdateRole = async (userId: number, role: 'member' | 'admin') => {
+        if (!selectedConversation?.uuid) return;
+        
+        const response = await fetch(updateParticipantRole({ conversation: selectedConversation.uuid, targetUser: userId }).url, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+            },
+            body: JSON.stringify({ role }),
+        });
+
+        if (!response.ok) {
+            throw new Error('Failed to update role');
+        }
+
+        const data = await response.json();
+        // Update the selected conversation with new data
+        if (data.conversation) {
+            setSelectedConversation(data.conversation);
+            updateConversation(data.conversation);
+        }
+        // Add the system message to the chat (for sender's view)
+        if (data.system_message) {
+            addMessage(data.system_message);
+        }
+    };
+
+    // Handle updating group info (name, description, avatar)
+    const handleUpdateGroup = async (data: { name?: string; description?: string; avatar?: File }) => {
+        if (!selectedConversation?.uuid) return;
+        
+        const formData = new FormData();
+        if (data.name) formData.append('name', data.name);
+        if (data.description !== undefined) formData.append('description', data.description || '');
+        if (data.avatar) formData.append('avatar', data.avatar);
+        // Laravel needs PUT method for this route - use POST with _method for file uploads
+        formData.append('_method', 'PUT');
+
+        const response = await fetch(updateGroup(selectedConversation.uuid).url, {
+            method: 'POST', // Use POST with _method for file uploads (Laravel handles this)
+            headers: {
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+            },
+            body: formData,
+        });
+
+        if (!response.ok) {
+            throw new Error('Failed to update group');
+        }
+
+        const result = await response.json();
+        // Update the selected conversation with new data in real-time
+        if (result.conversation) {
+            setSelectedConversation(result.conversation);
+            updateConversation(result.conversation);
+        }
+        // Add the system message to the chat (for sender's view)
+        // Note: The broadcast will handle this for other participants
+        if (result.system_message) {
+            addMessage(result.system_message);
+        }
+    };
+
+    // Handle deleting a group (owner only)
+    const handleDeleteGroup = async () => {
+        if (!selectedConversation?.uuid) return;
+
+        const response = await fetch(deleteGroup(selectedConversation.uuid).url, {
+            method: 'DELETE',
+            headers: {
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+                'Content-Type': 'application/json',
+            },
+        });
+
+        if (!response.ok) {
+            const error = await response.json();
+            throw new Error(error.message || 'Failed to delete group');
+        }
+
+        // Navigate back to conversations list after deletion
+        setSelectedConversation(null);
+        router.visit(chatIndex().url, { preserveState: true, preserveScroll: true });
+    };
+
     return (
         <AppLayout breadcrumbs={breadcrumbs} hideRightSidebar>
             <Head title="Messages" />
@@ -523,6 +715,15 @@ export default function MessagesPage({ conversations: initialConversations, sele
                     onTyping={sendTyping}
                     onCreateGroup={() => setShowCreateGroup(true)}
                     onStartConversation={() => setShowNewConversation(true)}
+                    onLeaveGroup={handleLeaveGroup}
+                    onToggleMute={handleToggleMute}
+                    onSearchMessages={searchInConversation}
+                    onScrollToMessage={handleScrollToMessage}
+                    onAddMembers={handleAddMembers}
+                    onRemoveMember={handleRemoveMember}
+                    onUpdateRole={handleUpdateRole}
+                    onUpdateGroup={handleUpdateGroup}
+                    onDeleteGroup={handleDeleteGroup}
                     onBack={() => {
                         setSelectedConversation(null);
                         router.visit(chatIndex().url, { preserveState: true, preserveScroll: true });

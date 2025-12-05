@@ -11,6 +11,7 @@ import { type ChatConversation } from '@/types/chat';
 interface ConversationListProps {
     conversations: ChatConversation[];
     selectedId?: number | null;
+    currentUserId?: number;
     onSelect: (conversation: ChatConversation) => void;
     onCreateGroup: () => void;
     onStartConversation: () => void;
@@ -36,10 +37,12 @@ function ConversationListSkeleton() {
 function ConversationItem({
     conversation,
     isSelected,
+    currentUserId,
     onClick,
 }: {
     conversation: ChatConversation;
     isSelected: boolean;
+    currentUserId?: number;
     onClick: () => void;
 }) {
     const displayName = conversation.name || 'Unknown';
@@ -54,10 +57,54 @@ function ConversationItem({
         ? formatDistanceToNow(new Date(conversation.last_message_at), { addSuffix: true })
         : null;
 
-    const lastMessagePreview = conversation.latest_message?.content
-        ? conversation.latest_message.content.length > 40
-            ? `${conversation.latest_message.content.slice(0, 40)}...`
-            : conversation.latest_message.content
+    // Personalize system messages based on metadata
+    const getPersonalizedContent = () => {
+        const message = conversation.latest_message;
+        if (!message?.content) return null;
+        
+        // Check if it's a system message with metadata for personalization
+        if (message.type === 'system' && message.metadata && currentUserId) {
+            const metadata = message.metadata as Record<string, unknown>;
+            
+            // Handle "added to group" messages
+            if (metadata.action === 'added_to_group') {
+                const addedUserIds = metadata.added_user_ids as number[] | undefined;
+                const addedByName = metadata.added_by_name as string | undefined;
+                
+                if (addedUserIds?.includes(currentUserId) && addedByName) {
+                    return `${addedByName} added you to the group`;
+                }
+            }
+            
+            // Handle "made admin" messages
+            if (metadata.action === 'made_admin' || metadata.action === 'removed_admin') {
+                const targetUserId = metadata.target_user_id as number | undefined;
+                const actorName = metadata.actor_name as string | undefined;
+                
+                if (targetUserId === currentUserId && actorName) {
+                    return metadata.action === 'made_admin' 
+                        ? `${actorName} made you an admin`
+                        : `${actorName} removed you as admin`;
+                }
+            }
+            
+            // Handle "left group" messages - no personalization needed, just show the message
+            if (metadata.action === 'left_group') {
+                const actorName = metadata.actor_name as string | undefined;
+                if (actorName) {
+                    return `${actorName} left the group`;
+                }
+            }
+        }
+        
+        return message.content;
+    };
+
+    const personalizedContent = getPersonalizedContent();
+    const lastMessagePreview = personalizedContent
+        ? personalizedContent.length > 40
+            ? `${personalizedContent.slice(0, 40)}...`
+            : personalizedContent
         : conversation.latest_message?.type === 'image'
             ? '📷 Image'
             : conversation.latest_message?.type === 'file'
@@ -132,6 +179,7 @@ function ConversationItem({
 export function ConversationList({
     conversations,
     selectedId,
+    currentUserId,
     onSelect,
     onCreateGroup,
     onStartConversation,
@@ -216,6 +264,7 @@ export function ConversationList({
                                 key={conversation.id}
                                 conversation={conversation}
                                 isSelected={selectedId === conversation.id}
+                                currentUserId={currentUserId}
                                 onClick={() => onSelect(conversation)}
                             />
                         ))}

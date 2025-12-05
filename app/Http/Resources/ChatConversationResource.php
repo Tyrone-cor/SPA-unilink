@@ -17,6 +17,9 @@ class ChatConversationResource extends JsonResource
         $avatar = $isGroup ? $this->avatar : $this->getOtherParticipant($user->id)?->user?->avatar;
         $avatarUrl = $avatar ? Storage::disk('public')->url($avatar) : null;
 
+        // Get current user's participant info
+        $currentUserParticipant = $this->activeParticipants->firstWhere('user_id', $user->id);
+
         return [
             'id' => $this->id,
             'uuid' => $this->uuid,
@@ -29,6 +32,8 @@ class ChatConversationResource extends JsonResource
             'is_group' => $isGroup,
             'is_admin' => $this->isAdmin($user->id),
             'is_owner' => $this->isOwner($user->id),
+            'is_muted' => $currentUserParticipant?->isMuted() ?? false,
+            'current_user_role' => $currentUserParticipant?->role,
             'participants' => ChatParticipantResource::collection($this->whenLoaded('activeParticipants')),
             'participants_count' => $this->activeParticipants->count(),
             'latest_message' => new ChatMessageResource($this->whenLoaded('latestMessage')),

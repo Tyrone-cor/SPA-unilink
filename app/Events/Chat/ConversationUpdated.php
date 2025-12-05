@@ -32,6 +32,7 @@ class ConversationUpdated implements ShouldBroadcastNow
 
     /**
      * Build conversation data specifically for a given user
+     * Note: This is a lightweight version for sidebar updates only
      */
     private function buildConversationDataForUser(int $userId): array
     {
@@ -51,7 +52,7 @@ class ConversationUpdated implements ShouldBroadcastNow
         // Calculate unread count for THIS specific user
         $unreadCount = $conversation->getUnreadCount($userId);
 
-        // Build latest message data
+        // Build latest message data (minimal for sidebar)
         $latestMessage = null;
         if ($conversation->latestMessage) {
             $msg = $conversation->latestMessage;
@@ -66,34 +67,16 @@ class ConversationUpdated implements ShouldBroadcastNow
                 ] : null,
                 'content' => $msg->content,
                 'type' => $msg->type,
+                'metadata' => $msg->metadata,
                 'created_at' => $msg->created_at->toISOString(),
             ];
-        }
-
-        // Build participants array for group chats
-        $participants = [];
-        if ($isGroup) {
-            foreach ($conversation->activeParticipants as $participant) {
-                $participants[] = [
-                    'id' => $participant->id,
-                    'user_id' => $participant->user_id,
-                    'role' => $participant->role,
-                    'joined_at' => $participant->joined_at?->toISOString(),
-                    'user' => $participant->user ? [
-                        'id' => $participant->user->id,
-                        'name' => $participant->user->name,
-                        'email' => $participant->user->email,
-                        'avatar' => $participant->user->avatar,
-                        'avatar_url' => $participant->user->avatar ? Storage::disk('public')->url($participant->user->avatar) : null,
-                    ] : null,
-                ];
-            }
         }
 
         // Get current user's role
         $currentUserParticipant = $conversation->activeParticipants->firstWhere('user_id', $userId);
         $currentUserRole = $currentUserParticipant?->role;
 
+        // Return lightweight data for sidebar (no full participants list)
         return [
             'id' => $conversation->id,
             'uuid' => $conversation->uuid,
@@ -107,7 +90,7 @@ class ConversationUpdated implements ShouldBroadcastNow
             'is_admin' => $conversation->isAdmin($userId),
             'is_owner' => $conversation->isOwner($userId),
             'current_user_role' => $currentUserRole,
-            'participants' => $participants,
+            'participants' => [], // Empty for sidebar updates - full list fetched when conversation is opened
             'participants_count' => $conversation->activeParticipants->count(),
             'latest_message' => $latestMessage,
             'unread_count' => $unreadCount,

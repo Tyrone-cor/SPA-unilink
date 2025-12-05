@@ -176,6 +176,7 @@ function MessageBubble({
     message,
     isOwn,
     showAvatar,
+    currentUserId,
     onReply,
     onDelete,
     onImageClick,
@@ -183,6 +184,7 @@ function MessageBubble({
     message: ChatMessage;
     isOwn: boolean;
     showAvatar: boolean;
+    currentUserId: number;
     onReply: () => void;
     onDelete: () => void;
     onImageClick: (url: string) => void;
@@ -190,10 +192,31 @@ function MessageBubble({
     const [, copy] = useClipboard();
 
     if (message.type === 'system') {
+        // Personalize system messages based on metadata
+        let displayContent = message.content;
+        
+        if (message.metadata?.action === 'added_to_group') {
+            const addedUserIds = message.metadata.added_user_ids as number[] | undefined;
+            const addedByName = message.metadata.added_by_name as string | undefined;
+            const addedUserNames = message.metadata.added_user_names as string[] | undefined;
+            
+            if (addedUserIds && addedByName && addedUserNames) {
+                // Check if the current user is one of the added users
+                const currentUserIndex = addedUserIds.indexOf(currentUserId);
+                if (currentUserIndex !== -1) {
+                    // Replace the current user's name with 'you'
+                    const personalizedNames = addedUserNames.map((name, index) => 
+                        addedUserIds[index] === currentUserId ? 'you' : name
+                    );
+                    displayContent = `${addedByName} added ${personalizedNames.join(', ')} to the group`;
+                }
+            }
+        }
+        
         return (
             <div className="flex justify-center py-2">
                 <span className="text-xs text-muted-foreground bg-muted/50 px-3 py-1 rounded-full">
-                    {message.content}
+                    {displayContent}
                 </span>
             </div>
         );
@@ -640,6 +663,7 @@ export function MessageArea({
                                             message={message}
                                             isOwn={message.user_id === currentUser.id}
                                             showAvatar={shouldShowAvatar(groupMessages, index)}
+                                            currentUserId={currentUser.id}
                                             onReply={() => onReply(message)}
                                             onDelete={() => onDelete(message.id)}
                                             onImageClick={setPreviewImage}

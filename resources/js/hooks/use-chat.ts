@@ -23,6 +23,10 @@ import {
     typing,
     markAsRead,
     searchUsers,
+    leaveGroup as leaveGroupAction,
+    toggleMute as toggleMuteAction,
+    searchMessages as searchMessagesAction,
+    removeParticipant,
 } from '@/actions/App/Http/Controllers/ChatController';
 
 /**
@@ -179,9 +183,6 @@ export function useConversations(userId?: number, activeConversationId?: number 
             
             // If this is the active conversation, reset unread count to 0
             const isActiveConversation = activeConversationId === event.conversation_id;
-            const updatedConversation = isActiveConversation 
-                ? { ...conversationData, unread_count: 0 }
-                : conversationData;
             
             // Update or add conversation
             setConversations(prev => {
@@ -189,13 +190,28 @@ export function useConversations(userId?: number, activeConversationId?: number 
                 const existingIndex = prev.findIndex(c => c.id === event.conversation_id);
                 
                 if (existingIndex >= 0) {
+                    // Merge with existing data to preserve participants list
+                    // (ConversationUpdated sends empty participants for lightweight sidebar updates)
+                    const existing = prev[existingIndex];
+                    const mergedConversation = {
+                        ...conversationData,
+                        // Preserve existing participants if update has empty array
+                        participants: conversationData.participants?.length > 0 
+                            ? conversationData.participants 
+                            : existing.participants,
+                        unread_count: isActiveConversation ? 0 : conversationData.unread_count,
+                    };
+                    
                     // Update existing conversation and move to top
                     const updated = [...prev];
                     updated.splice(existingIndex, 1);
-                    return [updatedConversation, ...updated];
+                    return [mergedConversation, ...updated];
                 } else {
                     // Add new conversation at the top
-                    return [updatedConversation, ...prev];
+                    const newConversation = isActiveConversation 
+                        ? { ...conversationData, unread_count: 0 }
+                        : conversationData;
+                    return [newConversation, ...prev];
                 }
             });
         },
@@ -505,6 +521,84 @@ export function useChat(
         }
     }, [conversationUuid]);
 
+    // Leave a group conversation
+    const leaveGroup = useCallback(async () => {
+        if (!conversationUuid) return;
+
+        try {
+            const response = await fetch(leaveGroupAction(conversationUuid).url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...getRequestHeaders(),
+                },
+            });
+
+            if (!response.ok) {
+                const data = await response.json();
+                throw new Error(data.error || 'Failed to leave group');
+            }
+
+            return true;
+        } catch (err) {
+            console.error('Error leaving group:', err);
+            throw err;
+        }
+    }, [conversationUuid]);
+
+    // Toggle mute for conversation
+    const toggleMute = useCallback(async (muted: boolean, duration?: number) => {
+        if (!conversationUuid) return;
+
+        try {
+            const response = await fetch(toggleMuteAction(conversationUuid).url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...getRequestHeaders(),
+                },
+                body: JSON.stringify({ muted, duration }),
+            });
+
+            if (!response.ok) {
+                const data = await response.json();
+                throw new Error(data.error || 'Failed to toggle mute');
+            }
+
+            const data = await response.json();
+            setConversation(data.conversation);
+            return data.is_muted;
+        } catch (err) {
+            console.error('Error toggling mute:', err);
+            throw err;
+        }
+    }, [conversationUuid]);
+
+    // Search messages in conversation
+    const searchInConversation = useCallback(async (query: string): Promise<ChatMessage[]> => {
+        if (!conversationUuid || query.length < 1) return [];
+
+        try {
+            const url = new URL(searchMessagesAction(conversationUuid).url, window.location.origin);
+            url.searchParams.set('q', query);
+
+            const response = await fetch(url.toString(), {
+                headers: getRequestHeaders(),
+            });
+
+            if (!response.ok) {
+                const data = await response.json();
+                throw new Error(data.error || 'Failed to search messages');
+            }
+
+            const data = await response.json();
+            return data.messages;
+        } catch (err) {
+            console.error('Error searching messages:', err);
+            return [];
+        }
+    }, [conversationUuid]);
+
     // Set up WebSocket listeners using useEcho hooks
     // Listen for new messages (leading . required because event uses broadcastAs)
     const channelName = conversationId ? `chat.conversation.${conversationId}` : '';
@@ -593,7 +687,18 @@ export function useChat(
             const conversationData = event.participant_data[String(userId)];
             if (!conversationData) return;
             
-            setConversation(conversationData);
+            // Merge with existing conversation to preserve participants list
+            // (ConversationUpdated sends empty participants for lightweight sidebar updates)
+            setConversation(prev => {
+                if (!prev) return conversationData;
+                return {
+                    ...conversationData,
+                    // Preserve existing participants if update has empty array
+                    participants: conversationData.participants?.length > 0 
+                        ? conversationData.participants 
+                        : prev.participants,
+                };
+            });
             
             // If this is a new message event and we have the latest message, add it to messages
             if (event.action === 'new_message' && conversationData.latest_message) {
@@ -627,6 +732,15 @@ export function useChat(
         }
     }, [conversationUuid, conversationId, fetchConversation, fetchMessages, markRead]);
 
+    // Add a message to the list (for system messages returned from API)
+    const addMessage = useCallback((message: ChatMessage) => {
+        setMessages(prev => {
+            // Avoid duplicates
+            if (prev.some(m => m.id === message.id)) return prev;
+            return [message, ...prev];
+        });
+    }, []);
+
     return {
         conversation,
         messages,
@@ -639,7 +753,11 @@ export function useChat(
         loadMore,
         sendTyping,
         markRead,
+        leaveGroup,
+        toggleMute,
+        searchInConversation,
         refresh: fetchConversation,
+        addMessage,
     };
 }
 

@@ -34,6 +34,9 @@ interface ChatLayoutProps {
     onLeaveGroup?: () => Promise<void>;
     onDeleteGroup?: () => Promise<void>;
     onBlockUser?: (userId: number) => Promise<void>;
+    onToggleMute?: (muted: boolean) => Promise<void>;
+    onSearchMessages?: (query: string) => Promise<ChatMessage[]>;
+    onScrollToMessage?: (messageId: number) => void;
     onBack?: () => void;
 }
 
@@ -63,6 +66,9 @@ export function ChatLayout({
     onLeaveGroup,
     onDeleteGroup,
     onBlockUser,
+    onToggleMute,
+    onSearchMessages,
+    onScrollToMessage,
     onBack,
 }: ChatLayoutProps) {
     const isMobile = useIsMobile();
@@ -108,6 +114,7 @@ export function ChatLayout({
                 <ConversationList
                     conversations={conversations}
                     selectedId={selectedConversation?.id}
+                    currentUserId={currentUser.id}
                     onSelect={handleSelectConversation}
                     onCreateGroup={onCreateGroup}
                     onStartConversation={onStartConversation}
@@ -136,6 +143,9 @@ export function ChatLayout({
                             onLeave={onLeaveGroup}
                             onDelete={onDeleteGroup}
                             onBlock={onBlockUser}
+                            onToggleMute={onToggleMute}
+                            onSearchMessages={onSearchMessages}
+                            onScrollToMessage={onScrollToMessage}
                             showBackButton={isMobile}
                         />
 
