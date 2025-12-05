@@ -633,4 +633,92 @@ class User extends Authenticatable
             return null;
         }
     }
+
+    /**
+     * Get all chat conversations for this user
+     */
+    public function chatConversations(): BelongsToMany
+    {
+        return $this->belongsToMany(ChatConversation::class, 'chat_participants', 'user_id', 'conversation_id')
+            ->using(ChatParticipant::class)
+            ->withPivot(['role', 'last_read_at', 'muted_until', 'notifications_enabled', 'joined_at', 'left_at'])
+            ->withTimestamps();
+    }
+
+    /**
+     * Get active chat conversations (not left)
+     */
+    public function activeChatConversations(): BelongsToMany
+    {
+        return $this->chatConversations()->wherePivotNull('left_at');
+    }
+
+    /**
+     * Get chat messages sent by this user
+     */
+    public function chatMessages(): HasMany
+    {
+        return $this->hasMany(ChatMessage::class);
+    }
+
+    /**
+     * Get users blocked by this user
+     */
+    public function blockedUsers(): HasMany
+    {
+        return $this->hasMany(BlockedUser::class);
+    }
+
+    /**
+     * Get users who have blocked this user
+     */
+    public function blockedBy(): HasMany
+    {
+        return $this->hasMany(BlockedUser::class, 'blocked_user_id');
+    }
+
+    /**
+     * Check if this user has blocked another user
+     */
+    public function hasBlocked(User $user): bool
+    {
+        return $this->blockedUsers()->where('blocked_user_id', $user->id)->exists();
+    }
+
+    /**
+     * Check if this user is blocked by another user
+     */
+    public function isBlockedBy(User $user): bool
+    {
+        return $this->blockedBy()->where('user_id', $user->id)->exists();
+    }
+
+    /**
+     * Block another user
+     */
+    public function block(User $user, ?string $reason = null): bool
+    {
+        if ($this->id === $user->id) {
+            return false;
+        }
+
+        if ($this->hasBlocked($user)) {
+            return false;
+        }
+
+        $this->blockedUsers()->create([
+            'blocked_user_id' => $user->id,
+            'reason' => $reason,
+        ]);
+
+        return true;
+    }
+
+    /**
+     * Unblock another user
+     */
+    public function unblock(User $user): bool
+    {
+        return $this->blockedUsers()->where('blocked_user_id', $user->id)->delete() > 0;
+    }
 }

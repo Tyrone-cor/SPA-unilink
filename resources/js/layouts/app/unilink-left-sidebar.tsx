@@ -206,10 +206,10 @@ export function UnilinkLeftSidebar({ variant, open = false, onClose }: UnilinkLe
                 </Link>
 
                 <Link
-                    href="/chats"
+                    href="/messages"
                     className={cn(
                         'flex items-center rounded-lg px-3 py-2 text-sm font-medium theme-transition cursor-pointer',
-                        isActive('/chats')
+                        isActive('/messages')
                             ? 'text-primary dark:text-primary'
                             : 'text-darkest hover:bg-secondary',
                     )}

@@ -325,6 +325,28 @@
     }
 }
 
+/* Main content margin constraints to align with constrained sidebars */
+@media (min-width: 1280px) {
+    .main-content-constrained {
+        margin-left: max(320px, calc((100vw - 1536px) / 2 + 320px));
+    }
+    
+    .main-content-constrained.no-right-sidebar {
+        margin-right: max(0px, calc((100vw - 1536px) / 2));
+    }
+    
+    .main-content-constrained.with-right-sidebar {
+        margin-right: max(320px, calc((100vw - 1536px) / 2 + 320px));
+    }
+}
+
+/* Right sidebar only appears at md breakpoint */
+@media (min-width: 768px) and (max-width: 1279px) {
+    .main-content-constrained.with-right-sidebar {
+        margin-right: 320px;
+    }
+}
+
 @layer components {
     .transition-colors {
         transition-property: color, background-color, border-color;

@@ -1,0 +1,836 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Events\Chat\ConversationUpdated;
+use App\Events\Chat\MessageDeleted;
+use App\Events\Chat\MessageSent;
+use App\Events\Chat\MessageUpdated;
+use App\Events\Chat\UserTyping;
+use App\Http\Requests\Chat\CreateGroupRequest;
+use App\Http\Requests\Chat\SendMessageRequest;
+use App\Http\Requests\Chat\UpdateGroupRequest;
+use App\Http\Resources\ChatConversationResource;
+use App\Http\Resources\ChatMessageResource;
+use App\Jobs\DeleteConversationJob;
+use App\Models\ChatConversation;
+use App\Models\ChatMessage;
+use App\Models\ChatMessageAttachment;
+use App\Models\ChatParticipant;
+use App\Models\User;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class ChatController extends Controller
+{
+    /**
+     * Display the chat interface
+     */
+    public function index(Request $request): Response
+    {
+        $user = $request->user();
+
+        $conversations = $user->activeChatConversations()
+            ->with(['activeParticipants.user', 'latestMessage.user'])
+            ->orderByDesc('last_message_at')
+            ->get();
+
+        return Inertia::render('messages/index', [
+            'conversations' => ChatConversationResource::collection($conversations),
+            'selectedConversationId' => $request->query('conversation'),
+        ]);
+    }
+
+    /**
+     * Get all conversations for the user
+     */
+    public function conversations(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        $conversations = $user->activeChatConversations()
+            ->with(['activeParticipants.user', 'latestMessage.user'])
+            ->orderByDesc('last_message_at')
+            ->get();
+
+        return response()->json([
+            'conversations' => ChatConversationResource::collection($conversations),
+        ]);
+    }
+
+    /**
+     * Get a specific conversation with messages
+     */
+    public function show(Request $request, ChatConversation $conversation): JsonResponse
+    {
+        $user = $request->user();
+
+        if (! $conversation->hasUser($user->id)) {
+            abort(403, 'You are not a participant in this conversation');
+        }
+
+        $conversation->load(['activeParticipants.user', 'latestMessage']);
+
+        // Mark as read
+        $participant = $conversation->participants()->where('user_id', $user->id)->first();
+        if ($participant) {
+            $participant->update(['last_read_at' => now()]);
+        }
+
+        return response()->json([
+            'conversation' => new ChatConversationResource($conversation),
+        ]);
+    }
+
+    /**
+     * Get messages for a conversation with pagination
+     */
+    public function messages(Request $request, ChatConversation $conversation): JsonResponse
+    {
+        $user = $request->user();
+
+        if (! $conversation->hasUser($user->id)) {
+            abort(403, 'You are not a participant in this conversation');
+        }
+
+        $messages = $conversation->messages()
+            ->with(['user', 'attachments', 'replyTo.user'])
+            ->orderByDesc('created_at')
+            ->cursorPaginate(30);
+
+        return response()->json([
+            'messages' => ChatMessageResource::collection($messages),
+            'next_cursor' => $messages->nextCursor()?->encode(),
+            'has_more' => $messages->hasMorePages(),
+        ]);
+    }
+
+    /**
+     * Start or get existing private conversation
+     */
+    public function startPrivateConversation(Request $request): JsonResponse
+    {
+        $request->validate([
+            'user_id' => 'required|exists:users,id',
+        ]);
+
+        $user = $request->user();
+        $otherUserId = $request->input('user_id');
+
+        if ($user->id === $otherUserId) {
+            return response()->json(['error' => 'Cannot start conversation with yourself'], 422);
+        }
+
+        // Check if user is blocked
+        if ($user->hasBlocked(User::find($otherUserId)) || $user->isBlockedBy(User::find($otherUserId))) {
+            return response()->json(['error' => 'Cannot message this user'], 403);
+        }
+
+        // Check for existing private conversation
+        $existingConversation = ChatConversation::query()
+            ->where('type', 'private')
+            ->whereHas('participants', function ($query) use ($user) {
+                $query->where('user_id', $user->id)->whereNull('left_at');
+            })
+            ->whereHas('participants', function ($query) use ($otherUserId) {
+                $query->where('user_id', $otherUserId)->whereNull('left_at');
+            })
+            ->first();
+
+        if ($existingConversation) {
+            $existingConversation->load(['activeParticipants.user', 'latestMessage']);
+
+            return response()->json([
+                'conversation' => new ChatConversationResource($existingConversation),
+                'is_new' => false,
+            ]);
+        }
+
+        // Create new private conversation
+        $conversation = DB::transaction(function () use ($user, $otherUserId) {
+            $conversation = ChatConversation::create([
+                'type' => 'private',
+                'created_by' => $user->id,
+            ]);
+
+            ChatParticipant::create([
+                'conversation_id' => $conversation->id,
+                'user_id' => $user->id,
+                'role' => 'member',
+                'joined_at' => now(),
+            ]);
+
+            ChatParticipant::create([
+                'conversation_id' => $conversation->id,
+                'user_id' => $otherUserId,
+                'role' => 'member',
+                'joined_at' => now(),
+            ]);
+
+            return $conversation;
+        });
+
+        $conversation->load(['activeParticipants.user', 'latestMessage']);
+
+        return response()->json([
+            'conversation' => new ChatConversationResource($conversation),
+            'is_new' => true,
+        ]);
+    }
+
+    /**
+     * Create a group conversation
+     */
+    public function createGroup(CreateGroupRequest $request): JsonResponse
+    {
+        $user = $request->user();
+        $validated = $request->validated();
+
+        $conversation = DB::transaction(function () use ($user, $validated) {
+            $avatarPath = null;
+            if (isset($validated['avatar'])) {
+                $avatarPath = $validated['avatar']->store('chat/avatars', 'public');
+            }
+
+            $conversation = ChatConversation::create([
+                'type' => 'group',
+                'name' => $validated['name'],
+                'description' => $validated['description'] ?? null,
+                'avatar' => $avatarPath,
+                'created_by' => $user->id,
+            ]);
+
+            // Add creator as owner
+            ChatParticipant::create([
+                'conversation_id' => $conversation->id,
+                'user_id' => $user->id,
+                'role' => 'owner',
+                'joined_at' => now(),
+            ]);
+
+            // Add members
+            foreach ($validated['members'] as $memberId) {
+                if ($memberId !== $user->id) {
+                    ChatParticipant::create([
+                        'conversation_id' => $conversation->id,
+                        'user_id' => $memberId,
+                        'role' => 'member',
+                        'joined_at' => now(),
+                    ]);
+                }
+            }
+
+            // Create system message
+            ChatMessage::create([
+                'conversation_id' => $conversation->id,
+                'user_id' => $user->id,
+                'content' => $user->name.' created the group "'.$validated['name'].'"',
+                'type' => 'system',
+            ]);
+
+            return $conversation;
+        });
+
+        $conversation->load(['activeParticipants.user', 'latestMessage']);
+
+        return response()->json([
+            'conversation' => new ChatConversationResource($conversation),
+        ], 201);
+    }
+
+    /**
+     * Update a group conversation
+     */
+    public function updateGroup(UpdateGroupRequest $request, ChatConversation $conversation): JsonResponse
+    {
+        $user = $request->user();
+
+        if (! $conversation->isGroup()) {
+            return response()->json(['error' => 'Not a group conversation'], 422);
+        }
+
+        if (! $conversation->isAdmin($user->id)) {
+            abort(403, 'Only admins can update the group');
+        }
+
+        $validated = $request->validated();
+
+        if (isset($validated['avatar'])) {
+            // Delete old avatar
+            if ($conversation->avatar) {
+                Storage::disk('public')->delete($conversation->avatar);
+            }
+            $validated['avatar'] = $validated['avatar']->store('chat/avatars', 'public');
+        }
+
+        $conversation->update($validated);
+        $conversation->load(['activeParticipants.user', 'latestMessage']);
+
+        broadcast(new ConversationUpdated($conversation, 'updated'))->toOthers();
+
+        return response()->json([
+            'conversation' => new ChatConversationResource($conversation),
+        ]);
+    }
+
+    /**
+     * Delete a group (background job)
+     */
+    public function deleteGroup(Request $request, ChatConversation $conversation): JsonResponse
+    {
+        $user = $request->user();
+
+        if (! $conversation->isGroup()) {
+            return response()->json(['error' => 'Not a group conversation'], 422);
+        }
+
+        if (! $conversation->isOwner($user->id)) {
+            abort(403, 'Only the owner can delete the group');
+        }
+
+        // Dispatch background job
+        DeleteConversationJob::dispatch($conversation->id, $user->id);
+
+        return response()->json([
+            'message' => 'Group deletion has been scheduled',
+        ]);
+    }
+
+    /**
+     * Send a message
+     */
+    public function sendMessage(SendMessageRequest $request, ChatConversation $conversation): JsonResponse
+    {
+        $user = $request->user();
+
+        if (! $conversation->hasUser($user->id)) {
+            abort(403, 'You are not a participant in this conversation');
+        }
+
+        $validated = $request->validated();
+
+        $message = DB::transaction(function () use ($user, $conversation, $validated, $request) {
+            $message = ChatMessage::create([
+                'conversation_id' => $conversation->id,
+                'user_id' => $user->id,
+                'content' => $validated['content'] ?? null,
+                'type' => $validated['type'] ?? 'text',
+                'reply_to_id' => $validated['reply_to_id'] ?? null,
+            ]);
+
+            // Handle attachments
+            if ($request->hasFile('attachments')) {
+                foreach ($request->file('attachments') as $file) {
+                    $this->storeAttachment($message, $file);
+                }
+            }
+
+            $conversation->update(['last_message_at' => now()]);
+
+            return $message;
+        });
+
+        $message->load(['user', 'attachments', 'replyTo.user']);
+
+        // Broadcast the new message to other participants in the conversation
+        broadcast(new MessageSent($message))->toOthers();
+
+        // Broadcast conversation update for sidebar (shows latest message preview)
+        $conversation->refresh();
+        broadcast(new ConversationUpdated($conversation, 'new_message'))->toOthers();
+
+        return response()->json([
+            'message' => new ChatMessageResource($message),
+        ], 201);
+    }
+
+    /**
+     * Update a message
+     */
+    public function updateMessage(Request $request, ChatMessage $message): JsonResponse
+    {
+        $user = $request->user();
+
+        if (! $message->isOwnedBy($user->id)) {
+            abort(403, 'You can only edit your own messages');
+        }
+
+        if ($message->isSystemMessage()) {
+            return response()->json(['error' => 'Cannot edit system messages'], 422);
+        }
+
+        $request->validate([
+            'content' => 'required|string|max:5000',
+        ]);
+
+        $message->update([
+            'content' => $request->input('content'),
+            'is_edited' => true,
+            'edited_at' => now(),
+        ]);
+
+        $message->load(['user', 'attachments', 'replyTo.user']);
+
+        broadcast(new MessageUpdated($message))->toOthers();
+
+        return response()->json([
+            'message' => new ChatMessageResource($message),
+        ]);
+    }
+
+    /**
+     * Delete a message
+     */
+    public function deleteMessage(Request $request, ChatMessage $message): JsonResponse
+    {
+        $user = $request->user();
+
+        if (! $message->isOwnedBy($user->id)) {
+            abort(403, 'You can only delete your own messages');
+        }
+
+        $conversationId = $message->conversation_id;
+        $messageId = $message->id;
+
+        // Delete attachments
+        foreach ($message->attachments as $attachment) {
+            Storage::disk('public')->delete($attachment->file_path);
+            if ($attachment->thumbnail_path) {
+                Storage::disk('public')->delete($attachment->thumbnail_path);
+            }
+        }
+
+        $message->delete();
+
+        broadcast(new MessageDeleted($conversationId, $messageId))->toOthers();
+
+        return response()->json([
+            'message' => 'Message deleted',
+        ]);
+    }
+
+    /**
+     * Upload attachments for a message
+     */
+    public function uploadAttachment(Request $request): JsonResponse
+    {
+        $request->validate([
+            'file' => 'required|file|max:102400', // 100MB max
+        ]);
+
+        $file = $request->file('file');
+        $mimeType = $file->getMimeType();
+        $fileType = $this->getFileType($mimeType);
+
+        $filename = Str::uuid().'.'.$file->getClientOriginalExtension();
+        $path = $file->storeAs('chat/attachments/'.date('Y/m'), $filename, 'public');
+
+        return response()->json([
+            'path' => $path,
+            'filename' => $filename,
+            'original_filename' => $file->getClientOriginalName(),
+            'file_size' => $file->getSize(),
+            'mime_type' => $mimeType,
+            'file_type' => $fileType,
+            'url' => Storage::url($path),
+        ]);
+    }
+
+    /**
+     * Record audio message
+     */
+    public function uploadAudio(Request $request): JsonResponse
+    {
+        $request->validate([
+            'audio' => 'required|file|mimes:webm,mp3,wav,ogg|max:51200', // 50MB max
+            'duration' => 'nullable|integer',
+        ]);
+
+        $file = $request->file('audio');
+        $filename = Str::uuid().'.'.$file->getClientOriginalExtension();
+        $path = $file->storeAs('chat/audio/'.date('Y/m'), $filename, 'public');
+
+        return response()->json([
+            'path' => $path,
+            'filename' => $filename,
+            'original_filename' => $file->getClientOriginalName(),
+            'file_size' => $file->getSize(),
+            'mime_type' => $file->getMimeType(),
+            'file_type' => 'audio',
+            'duration' => $request->input('duration'),
+            'url' => Storage::url($path),
+        ]);
+    }
+
+    /**
+     * Add participants to a group
+     */
+    public function addParticipants(Request $request, ChatConversation $conversation): JsonResponse
+    {
+        $user = $request->user();
+
+        if (! $conversation->isGroup()) {
+            return response()->json(['error' => 'Not a group conversation'], 422);
+        }
+
+        if (! $conversation->isAdmin($user->id)) {
+            abort(403, 'Only admins can add participants');
+        }
+
+        $request->validate([
+            'user_ids' => 'required|array|min:1',
+            'user_ids.*' => 'exists:users,id',
+        ]);
+
+        $addedUsers = [];
+
+        foreach ($request->input('user_ids') as $userId) {
+            // Check if already a participant
+            $existing = $conversation->participants()
+                ->where('user_id', $userId)
+                ->first();
+
+            if ($existing && $existing->left_at) {
+                // Rejoin
+                $existing->update(['left_at' => null, 'joined_at' => now()]);
+                $addedUsers[] = $userId;
+            } elseif (! $existing) {
+                ChatParticipant::create([
+                    'conversation_id' => $conversation->id,
+                    'user_id' => $userId,
+                    'role' => 'member',
+                    'joined_at' => now(),
+                ]);
+                $addedUsers[] = $userId;
+            }
+        }
+
+        if (count($addedUsers) > 0) {
+            $addedUserNames = User::whereIn('id', $addedUsers)->pluck('name')->join(', ');
+            ChatMessage::create([
+                'conversation_id' => $conversation->id,
+                'user_id' => $user->id,
+                'content' => $user->name.' added '.$addedUserNames.' to the group',
+                'type' => 'system',
+            ]);
+
+            $conversation->load(['activeParticipants.user', 'latestMessage']);
+            broadcast(new ConversationUpdated($conversation, 'participants_added'))->toOthers();
+        }
+
+        return response()->json([
+            'conversation' => new ChatConversationResource($conversation),
+            'added_count' => count($addedUsers),
+        ]);
+    }
+
+    /**
+     * Remove a participant from a group
+     */
+    public function removeParticipant(Request $request, ChatConversation $conversation, User $userToRemove): JsonResponse
+    {
+        $user = $request->user();
+
+        if (! $conversation->isGroup()) {
+            return response()->json(['error' => 'Not a group conversation'], 422);
+        }
+
+        if (! $conversation->isAdmin($user->id) && $user->id !== $userToRemove->id) {
+            abort(403, 'Only admins can remove other participants');
+        }
+
+        $participant = $conversation->participants()
+            ->where('user_id', $userToRemove->id)
+            ->whereNull('left_at')
+            ->first();
+
+        if (! $participant) {
+            return response()->json(['error' => 'User is not a participant'], 422);
+        }
+
+        // Can't remove the owner unless it's themselves leaving
+        if ($participant->isOwner() && $user->id !== $userToRemove->id) {
+            return response()->json(['error' => 'Cannot remove the group owner'], 422);
+        }
+
+        $participant->update(['left_at' => now()]);
+
+        $action = $user->id === $userToRemove->id ? 'left' : 'removed '.$userToRemove->name.' from';
+        ChatMessage::create([
+            'conversation_id' => $conversation->id,
+            'user_id' => $user->id,
+            'content' => $user->name.' '.$action.' the group',
+            'type' => 'system',
+        ]);
+
+        $conversation->load(['activeParticipants.user', 'latestMessage']);
+        broadcast(new ConversationUpdated($conversation, 'participant_removed'))->toOthers();
+
+        return response()->json([
+            'conversation' => new ChatConversationResource($conversation),
+        ]);
+    }
+
+    /**
+     * Update participant role (grant/revoke admin)
+     */
+    public function updateParticipantRole(Request $request, ChatConversation $conversation, User $targetUser): JsonResponse
+    {
+        $user = $request->user();
+
+        if (! $conversation->isGroup()) {
+            return response()->json(['error' => 'Not a group conversation'], 422);
+        }
+
+        if (! $conversation->isOwner($user->id)) {
+            abort(403, 'Only the owner can change roles');
+        }
+
+        $request->validate([
+            'role' => 'required|in:member,admin',
+        ]);
+
+        $participant = $conversation->participants()
+            ->where('user_id', $targetUser->id)
+            ->whereNull('left_at')
+            ->first();
+
+        if (! $participant) {
+            return response()->json(['error' => 'User is not a participant'], 422);
+        }
+
+        if ($participant->isOwner()) {
+            return response()->json(['error' => 'Cannot change owner role'], 422);
+        }
+
+        $oldRole = $participant->role;
+        $newRole = $request->input('role');
+
+        if ($oldRole !== $newRole) {
+            $participant->update(['role' => $newRole]);
+
+            $action = $newRole === 'admin' ? 'made '.$targetUser->name.' an admin' : 'removed '.$targetUser->name.' as admin';
+            ChatMessage::create([
+                'conversation_id' => $conversation->id,
+                'user_id' => $user->id,
+                'content' => $user->name.' '.$action,
+                'type' => 'system',
+            ]);
+
+            $conversation->load(['activeParticipants.user', 'latestMessage']);
+            broadcast(new ConversationUpdated($conversation, 'role_changed'))->toOthers();
+        }
+
+        return response()->json([
+            'conversation' => new ChatConversationResource($conversation),
+        ]);
+    }
+
+    /**
+     * Block a user
+     */
+    public function blockUser(Request $request): JsonResponse
+    {
+        $request->validate([
+            'user_id' => 'required|exists:users,id',
+            'reason' => 'nullable|string|max:500',
+        ]);
+
+        $user = $request->user();
+        $userToBlock = User::find($request->input('user_id'));
+
+        if ($user->hasBlocked($userToBlock)) {
+            return response()->json(['error' => 'User is already blocked'], 422);
+        }
+
+        $user->block($userToBlock, $request->input('reason'));
+
+        return response()->json([
+            'message' => 'User blocked successfully',
+        ]);
+    }
+
+    /**
+     * Unblock a user
+     */
+    public function unblockUser(Request $request): JsonResponse
+    {
+        $request->validate([
+            'user_id' => 'required|exists:users,id',
+        ]);
+
+        $user = $request->user();
+        $userToUnblock = User::find($request->input('user_id'));
+
+        if (! $user->hasBlocked($userToUnblock)) {
+            return response()->json(['error' => 'User is not blocked'], 422);
+        }
+
+        $user->unblock($userToUnblock);
+
+        return response()->json([
+            'message' => 'User unblocked successfully',
+        ]);
+    }
+
+    /**
+     * Get blocked users
+     */
+    public function blockedUsers(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        $blockedUsers = $user->blockedUsers()
+            ->with('blockedUser:id,name,avatar,username')
+            ->get()
+            ->map(fn ($blocked) => [
+                'id' => $blocked->id,
+                'user' => [
+                    'id' => $blocked->blockedUser->id,
+                    'name' => $blocked->blockedUser->name,
+                    'avatar' => $blocked->blockedUser->avatar,
+                    'username' => $blocked->blockedUser->username,
+                ],
+                'reason' => $blocked->reason,
+                'blocked_at' => $blocked->created_at->toISOString(),
+            ]);
+
+        return response()->json([
+            'blocked_users' => $blockedUsers,
+        ]);
+    }
+
+    /**
+     * Send typing indicator
+     */
+    public function typing(Request $request, ChatConversation $conversation): JsonResponse
+    {
+        $user = $request->user();
+
+        if (! $conversation->hasUser($user->id)) {
+            abort(403, 'You are not a participant in this conversation');
+        }
+
+        $isTyping = $request->boolean('is_typing', true);
+
+        broadcast(new UserTyping($conversation->id, $user, $isTyping))->toOthers();
+
+        return response()->json(['status' => 'ok']);
+    }
+
+    /**
+     * Mark conversation as read
+     */
+    public function markAsRead(Request $request, ChatConversation $conversation): JsonResponse
+    {
+        $user = $request->user();
+
+        if (! $conversation->hasUser($user->id)) {
+            abort(403, 'You are not a participant in this conversation');
+        }
+
+        $participant = $conversation->participants()->where('user_id', $user->id)->first();
+        if ($participant) {
+            $participant->update(['last_read_at' => now()]);
+        }
+
+        return response()->json(['status' => 'ok']);
+    }
+
+    /**
+     * Search users to start conversation
+     */
+    public function searchUsers(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $query = $request->input('q', '');
+
+        if (strlen($query) < 2) {
+            return response()->json(['users' => []]);
+        }
+
+        $blockedIds = $user->blockedUsers()->pluck('blocked_user_id');
+        $blockedByIds = $user->blockedBy()->pluck('user_id');
+
+        $users = User::query()
+            ->where('id', '!=', $user->id)
+            ->whereNotIn('id', $blockedIds)
+            ->whereNotIn('id', $blockedByIds)
+            ->where(function ($q) use ($query) {
+                $q->where('name', 'like', "%{$query}%")
+                    ->orWhere('username', 'like', "%{$query}%")
+                    ->orWhere('email', 'like', "%{$query}%");
+            })
+            ->select(['id', 'name', 'username', 'avatar', 'email'])
+            ->limit(20)
+            ->get()
+            ->map(function ($user) {
+                return [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'username' => $user->username,
+                    'avatar' => $user->avatar,
+                    'avatar_url' => $user->avatar ? Storage::disk('public')->url($user->avatar) : null,
+                    'email' => $user->email,
+                ];
+            });
+
+        return response()->json([
+            'users' => $users,
+        ]);
+    }
+
+    /**
+     * Store an attachment for a message
+     */
+    private function storeAttachment(ChatMessage $message, $file): ChatMessageAttachment
+    {
+        $mimeType = $file->getMimeType();
+        $fileType = $this->getFileType($mimeType);
+
+        $filename = Str::uuid().'.'.$file->getClientOriginalExtension();
+        $path = $file->storeAs('chat/attachments/'.date('Y/m'), $filename, 'public');
+
+        $dimensions = null;
+        if ($fileType === 'image') {
+            $imageInfo = getimagesize($file->getRealPath());
+            if ($imageInfo) {
+                $dimensions = ['width' => $imageInfo[0], 'height' => $imageInfo[1]];
+            }
+        }
+
+        return ChatMessageAttachment::create([
+            'message_id' => $message->id,
+            'filename' => $filename,
+            'original_filename' => $file->getClientOriginalName(),
+            'file_path' => $path,
+            'file_size' => $file->getSize(),
+            'mime_type' => $mimeType,
+            'file_type' => $fileType,
+            'dimensions' => $dimensions,
+        ]);
+    }
+
+    /**
+     * Determine file type from MIME type
+     */
+    private function getFileType(string $mimeType): string
+    {
+        if (str_starts_with($mimeType, 'image/')) {
+            return 'image';
+        }
+        if (str_starts_with($mimeType, 'video/')) {
+            return 'video';
+        }
+        if (str_starts_with($mimeType, 'audio/')) {
+            return 'audio';
+        }
+
+        return 'document';
+    }
+}

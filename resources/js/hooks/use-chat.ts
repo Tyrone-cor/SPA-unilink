@@ -1,0 +1,640 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEcho } from '@laravel/echo-react';
+import { getSocketId } from '@/lib/echo';
+import {
+    type ChatConversation,
+    type ChatMessage,
+    type ConversationDeletedEvent,
+    type ConversationUpdatedEvent,
+    type MessageDeletedEvent,
+    type MessageSentEvent,
+    type MessageUpdatedEvent,
+    type TypingUser,
+    type UserTypingEvent,
+} from '@/types/chat';
+import {
+    conversations as getConversations,
+    show as getConversation,
+    messages as getMessages,
+    startPrivateConversation,
+    createGroup,
+    sendMessage,
+    deleteMessage,
+    typing,
+    markAsRead,
+    searchUsers,
+} from '@/actions/App/Http/Controllers/ChatController';
+
+/**
+ * Helper to get common headers including socket ID for toOthers() functionality
+ */
+function getRequestHeaders(): Record<string, string> {
+    const headers: Record<string, string> = {
+        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+    };
+    
+    const socketId = getSocketId();
+    if (socketId) {
+        headers['X-Socket-ID'] = socketId;
+    }
+    
+    return headers;
+}
+
+// Custom hook for managing conversations list with real-time updates
+export function useConversations(userId?: number, activeConversationId?: number | null) {
+    const [conversations, setConversations] = useState<ChatConversation[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
+
+    const fetchConversations = useCallback(async () => {
+        try {
+            setIsLoading(true);
+            const response = await fetch(getConversations().url);
+            const data = await response.json();
+            // Handle both direct array and wrapped response formats
+            const conversationsData = Array.isArray(data) 
+                ? data 
+                : Array.isArray(data?.conversations) 
+                    ? data.conversations 
+                    : Array.isArray(data?.data) 
+                        ? data.data 
+                        : [];
+            setConversations(conversationsData);
+            setError(null);
+        } catch (err) {
+            setError('Failed to load conversations');
+            console.error('Error fetching conversations:', err);
+        } finally {
+            setIsLoading(false);
+        }
+    }, []);
+
+    const startPrivateChat = useCallback(async (userId: number) => {
+        try {
+            const response = await fetch(startPrivateConversation().url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...getRequestHeaders(),
+                },
+                body: JSON.stringify({ user_id: userId }),
+            });
+            const data = await response.json();
+            
+            if (!response.ok) {
+                throw new Error(data.error || 'Failed to start conversation');
+            }
+
+            if (data.is_new) {
+                setConversations(prev => [data.conversation, ...prev]);
+            }
+            
+            return data.conversation;
+        } catch (err) {
+            console.error('Error starting private conversation:', err);
+            throw err;
+        }
+    }, []);
+
+    const createGroupChat = useCallback(async (name: string, members: number[], description?: string, avatar?: File) => {
+        try {
+            const formData = new FormData();
+            formData.append('name', name);
+            if (description) formData.append('description', description);
+            if (avatar) formData.append('avatar', avatar);
+            members.forEach(id => formData.append('members[]', String(id)));
+
+            const response = await fetch(createGroup().url, {
+                method: 'POST',
+                headers: getRequestHeaders(),
+                body: formData,
+            });
+            const data = await response.json();
+            
+            if (!response.ok) {
+                throw new Error(data.error || 'Failed to create group');
+            }
+
+            setConversations(prev => [data.conversation, ...prev]);
+            return data.conversation;
+        } catch (err) {
+            console.error('Error creating group:', err);
+            throw err;
+        }
+    }, []);
+
+    const updateConversation = useCallback((updatedConversation: ChatConversation) => {
+        setConversations(prev =>
+            prev.map(c => (c.id === updatedConversation.id ? updatedConversation : c))
+        );
+    }, []);
+
+    // Update conversation with a new message (for sender-side optimistic updates)
+    const updateConversationWithMessage = useCallback((conversationId: number, message: ChatMessage) => {
+        setConversations(prev => {
+            const existingIndex = prev.findIndex(c => c.id === conversationId);
+            if (existingIndex < 0) return prev;
+            
+            const conversation = prev[existingIndex];
+            const updated: ChatConversation = {
+                ...conversation,
+                latest_message: message,
+                last_message_at: message.created_at,
+                unread_count: 0, // Sender's own messages don't count as unread
+            };
+            
+            // Move to top of list
+            const newList = [...prev];
+            newList.splice(existingIndex, 1);
+            return [updated, ...newList];
+        });
+    }, []);
+
+    const removeConversation = useCallback((conversationId: number) => {
+        setConversations(prev => prev.filter(c => c.id !== conversationId));
+    }, []);
+
+    useEffect(() => {
+        fetchConversations();
+    }, [fetchConversations]);
+
+    // Listen for conversation updates on user's personal channel (leading . required because event uses broadcastAs)
+    useEcho<ConversationUpdatedEvent>(
+        userId ? `chat.user.${userId}` : '',
+        '.conversation.updated',
+        (event) => {
+            if (!userId) return;
+            
+            // Extract conversation data specific to this user
+            const conversationData = event.participant_data[String(userId)];
+            if (!conversationData) return;
+            
+            // If this is the active conversation, reset unread count to 0
+            const isActiveConversation = activeConversationId === event.conversation_id;
+            const updatedConversation = isActiveConversation 
+                ? { ...conversationData, unread_count: 0 }
+                : conversationData;
+            
+            // Update or add conversation
+            setConversations(prev => {
+                // Check if conversation already exists
+                const existingIndex = prev.findIndex(c => c.id === event.conversation_id);
+                
+                if (existingIndex >= 0) {
+                    // Update existing conversation and move to top
+                    const updated = [...prev];
+                    updated.splice(existingIndex, 1);
+                    return [updatedConversation, ...updated];
+                } else {
+                    // Add new conversation at the top
+                    return [updatedConversation, ...prev];
+                }
+            });
+        },
+        [userId, activeConversationId] // Re-subscribe when user or active conversation changes
+    );
+
+    // Listen for conversation deletions on user's personal channel
+    useEcho<ConversationDeletedEvent>(
+        userId ? `chat.user.${userId}` : '',
+        '.conversation.deleted',
+        (event) => {
+            if (!userId) return;
+            removeConversation(event.conversation_id);
+        },
+        [userId] // Re-subscribe when user changes
+    );
+
+    return {
+        conversations,
+        isLoading,
+        error,
+        fetchConversations,
+        startPrivateChat,
+        createGroupChat,
+        updateConversation,
+        updateConversationWithMessage,
+        removeConversation,
+    };
+}
+
+interface UseChatOptions {
+    onMessageSent?: (conversationId: number, message: ChatMessage) => void;
+    currentUser?: { id: number; name: string; avatar?: string; email: string };
+}
+
+// Custom hook for managing a single conversation with messages
+export function useChat(
+    conversationId: number | null, 
+    userId?: number,
+    options?: UseChatOptions
+) {
+    const [conversation, setConversation] = useState<ChatConversation | null>(null);
+    const [messages, setMessages] = useState<ChatMessage[]>([]);
+    const [isLoading, setIsLoading] = useState(false);
+    const [isSending, setIsSending] = useState(false);
+    const [hasMore, setHasMore] = useState(false);
+    const [nextCursor, setNextCursor] = useState<string | null>(null);
+    const [typingUsers, setTypingUsers] = useState<TypingUser[]>([]);
+    const typingTimeoutRef = useRef<Map<number, NodeJS.Timeout>>(new Map());
+    const optimisticIdCounter = useRef(-1); // Negative IDs for optimistic messages
+
+    // Fetch conversation details
+    const fetchConversation = useCallback(async () => {
+        if (!conversationId) return;
+
+        try {
+            setIsLoading(true);
+            const response = await fetch(getConversation(conversationId).url);
+            const data = await response.json();
+            setConversation(data.conversation);
+        } catch (err) {
+            console.error('Error fetching conversation:', err);
+        } finally {
+            setIsLoading(false);
+        }
+    }, [conversationId]);
+
+    // Fetch messages with pagination
+    const fetchMessages = useCallback(async (cursor?: string) => {
+        if (!conversationId) return;
+
+        try {
+            setIsLoading(true);
+            const url = new URL(getMessages(conversationId).url, window.location.origin);
+            if (cursor) url.searchParams.set('cursor', cursor);
+
+            const response = await fetch(url.toString());
+            const data = await response.json();
+
+            setMessages(prev => cursor ? [...prev, ...data.messages] : data.messages);
+            setHasMore(data.has_more);
+            setNextCursor(data.next_cursor);
+        } catch (err) {
+            console.error('Error fetching messages:', err);
+        } finally {
+            setIsLoading(false);
+        }
+    }, [conversationId]);
+
+    // Load more messages (infinite scroll)
+    const loadMore = useCallback(() => {
+        if (nextCursor && !isLoading) {
+            fetchMessages(nextCursor);
+        }
+    }, [nextCursor, isLoading, fetchMessages]);
+
+    // Send a message with optimistic updates
+    const send = useCallback(async (content: string, attachments?: File[], replyToId?: number) => {
+        if (!conversationId) return;
+
+        const currentUser = options?.currentUser;
+        
+        // Create optimistic message for immediate display (text-only, no attachments)
+        let optimisticMessage: ChatMessage | null = null;
+        let optimisticId: number | null = null;
+        
+        if (currentUser && content && (!attachments || attachments.length === 0)) {
+            optimisticId = optimisticIdCounter.current--;
+            optimisticMessage = {
+                id: optimisticId,
+                conversation_id: conversationId,
+                user_id: currentUser.id,
+                user: {
+                    id: currentUser.id,
+                    name: currentUser.name,
+                    email: currentUser.email,
+                    avatar: currentUser.avatar,
+                    email_verified_at: null,
+                    created_at: new Date().toISOString(),
+                    updated_at: new Date().toISOString(),
+                },
+                content: content,
+                type: 'text',
+                reply_to_id: replyToId || null,
+                reply_to: null,
+                attachments: [],
+                metadata: null,
+                is_edited: false,
+                edited_at: null,
+                created_at: new Date().toISOString(),
+                updated_at: new Date().toISOString(),
+                deleted_at: null,
+            };
+            
+            // Immediately add the optimistic message
+            setMessages(prev => [optimisticMessage!, ...prev]);
+            
+            // Update sidebar optimistically
+            if (options?.onMessageSent) {
+                options.onMessageSent(conversationId, optimisticMessage);
+            }
+        }
+
+        try {
+            // Only show sending state for messages with attachments
+            if (attachments && attachments.length > 0) {
+                setIsSending(true);
+            }
+
+            const formData = new FormData();
+            if (content) formData.append('content', content);
+            if (replyToId) formData.append('reply_to_id', String(replyToId));
+            if (attachments) {
+                attachments.forEach(file => formData.append('attachments[]', file));
+            }
+
+            // Include X-Socket-ID header so toOthers() works correctly
+            const response = await fetch(sendMessage(conversationId).url, {
+                method: 'POST',
+                headers: getRequestHeaders(),
+                body: formData,
+            });
+
+            const data = await response.json();
+            
+            if (!response.ok) {
+                // Remove optimistic message on error
+                if (optimisticId !== null) {
+                    setMessages(prev => prev.filter(m => m.id !== optimisticId));
+                }
+                throw new Error(data.error || 'Failed to send message');
+            }
+
+            // Replace optimistic message with real message, or add new message
+            if (optimisticId !== null) {
+                setMessages(prev => prev.map(m => 
+                    m.id === optimisticId ? data.message : m
+                ));
+                // Update sidebar with real message
+                if (options?.onMessageSent) {
+                    options.onMessageSent(conversationId, data.message);
+                }
+            } else {
+                // For messages with attachments, add normally
+                setMessages(prev => [data.message, ...prev]);
+                if (options?.onMessageSent) {
+                    options.onMessageSent(conversationId, data.message);
+                }
+            }
+            
+            return data.message;
+        } catch (err) {
+            console.error('Error sending message:', err);
+            throw err;
+        } finally {
+            setIsSending(false);
+        }
+    }, [conversationId, options]);
+
+    // Delete a message
+    const remove = useCallback(async (messageId: number) => {
+        try {
+            const response = await fetch(deleteMessage(messageId).url, {
+                method: 'DELETE',
+                headers: getRequestHeaders(),
+            });
+
+            if (!response.ok) {
+                const data = await response.json();
+                throw new Error(data.error || 'Failed to delete message');
+            }
+
+            // Optimistically remove the message
+            setMessages(prev => prev.filter(m => m.id !== messageId));
+        } catch (err) {
+            console.error('Error deleting message:', err);
+            throw err;
+        }
+    }, []);
+
+    // Send typing indicator
+    const sendTyping = useCallback(async (isTyping: boolean) => {
+        if (!conversationId) return;
+
+        try {
+            await fetch(typing(conversationId).url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...getRequestHeaders(),
+                },
+                body: JSON.stringify({ is_typing: isTyping }),
+            });
+        } catch (err) {
+            console.error('Error sending typing indicator:', err);
+        }
+    }, [conversationId]);
+
+    // Mark conversation as read
+    const markRead = useCallback(async () => {
+        if (!conversationId) return;
+
+        try {
+            await fetch(markAsRead(conversationId).url, {
+                method: 'POST',
+                credentials: 'include',
+                headers: getRequestHeaders(),
+            });
+        } catch (err) {
+            console.error('Error marking as read:', err);
+        }
+    }, [conversationId]);
+
+    // Set up WebSocket listeners using useEcho hooks
+    // Listen for new messages (leading . required because event uses broadcastAs)
+    const channelName = conversationId ? `chat.conversation.${conversationId}` : '';
+    
+    // IMPORTANT: Pass [conversationId] as dependencies so the subscription re-creates when conversation changes
+    useEcho<MessageSentEvent>(
+        channelName,
+        '.message.sent',
+        (event) => {
+            if (!conversationId) return;
+            setMessages(prev => {
+                // Avoid duplicates
+                if (prev.some(m => m.id === event.message.id)) return prev;
+                return [event.message, ...prev];
+            });
+        },
+        [conversationId] // Re-subscribe when conversation changes
+    );
+
+    // Listen for message updates
+    useEcho<MessageUpdatedEvent>(
+        channelName,
+        '.message.updated',
+        (event) => {
+            if (!conversationId) return;
+            setMessages(prev =>
+                prev.map(m => (m.id === event.message.id ? event.message : m))
+            );
+        },
+        [conversationId] // Re-subscribe when conversation changes
+    );
+
+    // Listen for message deletions
+    useEcho<MessageDeletedEvent>(
+        channelName,
+        '.message.deleted',
+        (event) => {
+            if (!conversationId) return;
+            setMessages(prev => prev.filter(m => m.id !== event.message_id));
+        },
+        [conversationId] // Re-subscribe when conversation changes
+    );
+
+    // Listen for typing indicators
+    useEcho<UserTypingEvent>(
+        channelName,
+        '.user.typing',
+        (event) => {
+            if (!conversationId) return;
+            const { user, is_typing } = event;
+
+            // Clear existing timeout for this user
+            const existingTimeout = typingTimeoutRef.current.get(user.id);
+            if (existingTimeout) {
+                clearTimeout(existingTimeout);
+            }
+
+            if (is_typing) {
+                setTypingUsers(prev => {
+                    if (prev.some(u => u.id === user.id)) return prev;
+                    return [...prev, { ...user, isTyping: true }];
+                });
+
+                // Auto-remove after 3 seconds
+                const timeout = setTimeout(() => {
+                    setTypingUsers(prev => prev.filter(u => u.id !== user.id));
+                    typingTimeoutRef.current.delete(user.id);
+                }, 3000);
+
+                typingTimeoutRef.current.set(user.id, timeout);
+            } else {
+                setTypingUsers(prev => prev.filter(u => u.id !== user.id));
+            }
+        },
+        [conversationId] // Re-subscribe when conversation changes
+    );
+
+    // Listen for conversation updates (on user channel) - also handles incoming messages
+    useEcho<ConversationUpdatedEvent>(
+        userId ? `chat.user.${userId}` : '',
+        '.conversation.updated',
+        (event) => {
+            // Only process if this is the currently active conversation
+            if (!conversationId || !userId || event.conversation_id !== conversationId) return;
+            
+            const conversationData = event.participant_data[String(userId)];
+            if (!conversationData) return;
+            
+            setConversation(conversationData);
+            
+            // If this is a new message event and we have the latest message, add it to messages
+            if (event.action === 'new_message' && conversationData.latest_message) {
+                setMessages(prev => {
+                    // Avoid duplicates
+                    if (prev.some(m => m.id === conversationData.latest_message!.id)) return prev;
+                    return [conversationData.latest_message!, ...prev];
+                });
+            }
+        },
+        [userId, conversationId] // Re-subscribe when user or conversation changes
+    );
+
+    // Cleanup typing timeouts on unmount
+    useEffect(() => {
+        return () => {
+            typingTimeoutRef.current.forEach(timeout => clearTimeout(timeout));
+            typingTimeoutRef.current.clear();
+        };
+    }, []);
+
+    // Initial fetch
+    useEffect(() => {
+        if (conversationId) {
+            fetchConversation();
+            fetchMessages();
+            markRead();
+        } else {
+            setConversation(null);
+            setMessages([]);
+        }
+    }, [conversationId, fetchConversation, fetchMessages, markRead]);
+
+    return {
+        conversation,
+        messages,
+        isLoading,
+        isSending,
+        hasMore,
+        typingUsers,
+        send,
+        remove,
+        loadMore,
+        sendTyping,
+        markRead,
+        refresh: fetchConversation,
+    };
+}
+
+// Custom hook for searching users
+export function useUserSearch() {
+    const [query, setQuery] = useState('');
+    const [results, setResults] = useState<Array<{ id: number; name: string; username: string; avatar?: string; email: string }>>([]);
+    const [isSearching, setIsSearching] = useState(false);
+
+    const search = useCallback(async (searchQuery: string) => {
+        if (searchQuery.length < 2) {
+            setResults([]);
+            return;
+        }
+
+        try {
+            setIsSearching(true);
+            const url = new URL(searchUsers().url, window.location.origin);
+            url.searchParams.set('q', searchQuery);
+
+            const response = await fetch(url.toString());
+            const data = await response.json();
+            setResults(data.users);
+        } catch (err) {
+            console.error('Error searching users:', err);
+            setResults([]);
+        } finally {
+            setIsSearching(false);
+        }
+    }, []);
+
+    useEffect(() => {
+        const timeoutId = setTimeout(() => {
+            if (query) search(query);
+        }, 300);
+
+        return () => clearTimeout(timeoutId);
+    }, [query, search]);
+
+    return {
+        query,
+        setQuery,
+        results,
+        isSearching,
+    };
+}
+
+// Custom hook for global chat notifications (listening on user channel)
+export function useChatNotifications(userId: number | undefined, onConversationDeleted?: (conversationId: number) => void) {
+    // Listen for conversation deletions on the user's personal channel
+    useEcho<ConversationDeletedEvent>(
+        userId ? `chat.user.${userId}` : '',
+        '.conversation.deleted',
+        (event) => {
+            if (userId) {
+                onConversationDeleted?.(event.conversation_id);
+            }
+        },
+        [userId] // Re-subscribe when user changes
+    );
+}

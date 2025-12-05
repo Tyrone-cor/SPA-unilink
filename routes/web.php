@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ChatController;
 use App\Http\Controllers\ConnectionController;
 use App\Http\Controllers\ConnectionManagementController;
 use App\Http\Controllers\DashboardController;
@@ -147,6 +148,49 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('scholarships/{scholarship}/edit', [ScholarshipController::class, 'edit'])->name('scholarships.edit');
     Route::put('scholarships/{scholarship}', [ScholarshipController::class, 'update'])->name('scholarships.update');
     Route::delete('scholarships/{scholarship}', [ScholarshipController::class, 'destroy'])->name('scholarships.destroy');
+
+    // Chat/Messaging routes
+    Route::prefix('messages')->name('chat.')->group(function () {
+        // Main chat interface
+        Route::get('/', [ChatController::class, 'index'])->name('index');
+
+        // Conversations
+        Route::get('/conversations', [ChatController::class, 'conversations'])->name('conversations');
+        Route::get('/conversations/{conversation}', [ChatController::class, 'show'])->name('show');
+
+        // Start/Create conversations
+        Route::post('/conversations/private', [ChatController::class, 'startPrivateConversation'])->name('start-private');
+        Route::post('/conversations/group', [ChatController::class, 'createGroup'])->name('create-group');
+
+        // Group management
+        Route::put('/conversations/{conversation}', [ChatController::class, 'updateGroup'])->name('update-group');
+        Route::delete('/conversations/{conversation}', [ChatController::class, 'deleteGroup'])->name('delete-group');
+
+        // Messages
+        Route::get('/conversations/{conversation}/messages', [ChatController::class, 'messages'])->name('messages');
+        Route::post('/conversations/{conversation}/messages', [ChatController::class, 'sendMessage'])->name('send-message');
+        Route::put('/messages/{message}', [ChatController::class, 'updateMessage'])->name('update-message');
+        Route::delete('/messages/{message}', [ChatController::class, 'deleteMessage'])->name('delete-message');
+
+        // File uploads
+        Route::post('/upload/attachment', [ChatController::class, 'uploadAttachment'])->name('upload-attachment');
+        Route::post('/upload/audio', [ChatController::class, 'uploadAudio'])->name('upload-audio');
+
+        // Participants
+        Route::post('/conversations/{conversation}/participants', [ChatController::class, 'addParticipants'])->name('add-participants');
+        Route::delete('/conversations/{conversation}/participants/{userToRemove}', [ChatController::class, 'removeParticipant'])->name('remove-participant');
+        Route::put('/conversations/{conversation}/participants/{targetUser}/role', [ChatController::class, 'updateParticipantRole'])->name('update-role');
+
+        // Blocking
+        Route::get('/blocked-users', [ChatController::class, 'blockedUsers'])->name('blocked-users');
+        Route::post('/block', [ChatController::class, 'blockUser'])->name('block-user');
+        Route::post('/unblock', [ChatController::class, 'unblockUser'])->name('unblock-user');
+
+        // Utilities
+        Route::post('/conversations/{conversation}/typing', [ChatController::class, 'typing'])->name('typing');
+        Route::post('/conversations/{conversation}/read', [ChatController::class, 'markAsRead'])->name('mark-read');
+        Route::get('/users/search', [ChatController::class, 'searchUsers'])->name('search-users');
+    });
 });
 
 require __DIR__.'/settings.php';

@@ -1,0 +1,494 @@
+import * as React from 'react';
+import { Head, usePage } from '@inertiajs/react';
+import AppLayout from '@/layouts/app-layout';
+import { ChatLayout } from '@/components/chat';
+import {
+    useConversations,
+    useChat,
+    useChatNotifications,
+} from '@/hooks/use-chat';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Search, Loader2 } from 'lucide-react';
+import { index as chatIndex } from '@/actions/App/Http/Controllers/ChatController';
+import { type BreadcrumbItem, type SharedData } from '@/types';
+import { type ChatConversation, type ChatMessage } from '@/types/chat';
+
+const breadcrumbs: BreadcrumbItem[] = [
+    {
+        title: 'Messages',
+        href: chatIndex().url,
+    },
+];
+
+interface MessagesPageProps {
+    conversations: ChatConversation[];
+    selectedConversationId?: number | null;
+}
+
+function NewConversationDialog({
+    open,
+    onOpenChange,
+    onStartConversation,
+}: {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    onStartConversation: (userId: number) => Promise<void>;
+}) {
+    const [searchQuery, setSearchQuery] = React.useState('');
+    const [searchResults, setSearchResults] = React.useState<Array<{
+        id: number;
+        name: string;
+        username: string;
+        avatar?: string;
+        avatar_url?: string;
+        email: string;
+    }>>([]);
+    const [isSearching, setIsSearching] = React.useState(false);
+    const [selectedUserId, setSelectedUserId] = React.useState<number | null>(null);
+    const [isStarting, setIsStarting] = React.useState(false);
+
+    // Search users
+    React.useEffect(() => {
+        if (searchQuery.length < 2) {
+            setSearchResults([]);
+            return;
+        }
+
+        const timeoutId = setTimeout(async () => {
+            setIsSearching(true);
+            try {
+                const response = await fetch(`/messages/users/search?q=${encodeURIComponent(searchQuery)}`);
+                const data = await response.json();
+                setSearchResults(data.users);
+            } catch (err) {
+                console.error('Error searching users:', err);
+            } finally {
+                setIsSearching(false);
+            }
+        }, 300);
+
+        return () => clearTimeout(timeoutId);
+    }, [searchQuery]);
+
+    const handleStart = async () => {
+        if (!selectedUserId) return;
+        
+        setIsStarting(true);
+        try {
+            await onStartConversation(selectedUserId);
+            onOpenChange(false);
+            setSearchQuery('');
+            setSelectedUserId(null);
+        } catch (err) {
+            console.error('Error starting conversation:', err);
+        } finally {
+            setIsStarting(false);
+        }
+    };
+
+    return (
+        <Dialog open={open} onOpenChange={onOpenChange}>
+            <DialogContent className="sm:max-w-md">
+                <DialogHeader>
+                    <DialogTitle>New Message</DialogTitle>
+                    <DialogDescription>
+                        Search for a user to start a conversation
+                    </DialogDescription>
+                </DialogHeader>
+
+                <div className="space-y-4">
+                    <div className="relative">
+                        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                        <Input
+                            placeholder="Search by name, username, or email..."
+                            value={searchQuery}
+                            onChange={e => setSearchQuery(e.target.value)}
+                            className="pl-9"
+                        />
+                    </div>
+
+                    <div className="max-h-64 overflow-y-auto space-y-1">
+                        {isSearching ? (
+                            <div className="flex justify-center py-4">
+                                <Loader2 className="h-6 w-6 animate-spin" />
+                            </div>
+                        ) : searchResults.length > 0 ? (
+                            searchResults.map(user => (
+                                <button
+                                    key={user.id}
+                                    onClick={() => setSelectedUserId(user.id)}
+                                    className={`flex w-full items-center gap-3 rounded-lg p-2 transition-colors ${
+                                        selectedUserId === user.id
+                                            ? 'bg-accent'
+                                            : 'hover:bg-muted'
+                                    }`}
+                                >
+                                    <Avatar className="h-10 w-10">
+                                        {(user.avatar_url || user.avatar) && (
+                                            <AvatarImage src={user.avatar_url || `/storage/${user.avatar}`} alt={user.name} />
+                                        )}
+                                        <AvatarFallback>
+                                            {user.name.split(' ').map(n => n[0]).join('').slice(0, 2)}
+                                        </AvatarFallback>
+                                    </Avatar>
+                                    <div className="text-left">
+                                        <p className="font-medium">{user.name}</p>
+                                        <p className="text-sm text-muted-foreground">
+                                            @{user.username}
+                                        </p>
+                                    </div>
+                                </button>
+                            ))
+                        ) : searchQuery.length >= 2 ? (
+                            <p className="py-4 text-center text-sm text-muted-foreground">
+                                No users found
+                            </p>
+                        ) : null}
+                    </div>
+                </div>
+
+                <DialogFooter>
+                    <Button variant="outline" onClick={() => onOpenChange(false)}>
+                        Cancel
+                    </Button>
+                    <Button onClick={handleStart} disabled={!selectedUserId || isStarting}>
+                        {isStarting ? (
+                            <>
+                                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                                Starting...
+                            </>
+                        ) : (
+                            'Start Conversation'
+                        )}
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+function CreateGroupDialog({
+    open,
+    onOpenChange,
+    onCreateGroup,
+}: {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    onCreateGroup: (name: string, members: number[], description?: string) => Promise<void>;
+}) {
+    const [name, setName] = React.useState('');
+    const [description, setDescription] = React.useState('');
+    const [searchQuery, setSearchQuery] = React.useState('');
+    const [searchResults, setSearchResults] = React.useState<Array<{
+        id: number;
+        name: string;
+        username: string;
+        avatar?: string;
+        avatar_url?: string;
+        email: string;
+    }>>([]);
+    const [selectedMembers, setSelectedMembers] = React.useState<number[]>([]);
+    const [isSearching, setIsSearching] = React.useState(false);
+    const [isCreating, setIsCreating] = React.useState(false);
+
+    // Search users
+    React.useEffect(() => {
+        if (searchQuery.length < 2) {
+            setSearchResults([]);
+            return;
+        }
+
+        const timeoutId = setTimeout(async () => {
+            setIsSearching(true);
+            try {
+                const response = await fetch(`/messages/users/search?q=${encodeURIComponent(searchQuery)}`);
+                const data = await response.json();
+                setSearchResults(data.users);
+            } catch (err) {
+                console.error('Error searching users:', err);
+            } finally {
+                setIsSearching(false);
+            }
+        }, 300);
+
+        return () => clearTimeout(timeoutId);
+    }, [searchQuery]);
+
+    const toggleMember = (userId: number) => {
+        setSelectedMembers(prev =>
+            prev.includes(userId)
+                ? prev.filter(id => id !== userId)
+                : [...prev, userId]
+        );
+    };
+
+    const handleCreate = async () => {
+        if (!name.trim() || selectedMembers.length === 0) return;
+
+        setIsCreating(true);
+        try {
+            await onCreateGroup(name.trim(), selectedMembers, description.trim() || undefined);
+            onOpenChange(false);
+            setName('');
+            setDescription('');
+            setSelectedMembers([]);
+        } catch (err) {
+            console.error('Error creating group:', err);
+        } finally {
+            setIsCreating(false);
+        }
+    };
+
+    return (
+        <Dialog open={open} onOpenChange={onOpenChange}>
+            <DialogContent className="sm:max-w-md">
+                <DialogHeader>
+                    <DialogTitle>Create Group</DialogTitle>
+                    <DialogDescription>
+                        Create a new group chat with multiple members
+                    </DialogDescription>
+                </DialogHeader>
+
+                <div className="space-y-4">
+                    <div>
+                        <Label htmlFor="group-name">Group Name</Label>
+                        <Input
+                            id="group-name"
+                            placeholder="Enter group name..."
+                            value={name}
+                            onChange={e => setName(e.target.value)}
+                        />
+                    </div>
+
+                    <div>
+                        <Label htmlFor="group-description">Description (optional)</Label>
+                        <Textarea
+                            id="group-description"
+                            placeholder="Enter group description..."
+                            value={description}
+                            onChange={e => setDescription(e.target.value)}
+                            rows={2}
+                        />
+                    </div>
+
+                    <div>
+                        <Label>Add Members</Label>
+                        <div className="relative mt-1">
+                            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                            <Input
+                                placeholder="Search users..."
+                                value={searchQuery}
+                                onChange={e => setSearchQuery(e.target.value)}
+                                className="pl-9"
+                            />
+                        </div>
+
+                        <div className="mt-2 max-h-40 overflow-y-auto space-y-1">
+                            {isSearching ? (
+                                <div className="flex justify-center py-4">
+                                    <Loader2 className="h-6 w-6 animate-spin" />
+                                </div>
+                            ) : searchResults.length > 0 ? (
+                                searchResults.map(user => (
+                                    <label
+                                        key={user.id}
+                                        className="flex items-center gap-3 rounded-lg p-2 cursor-pointer hover:bg-muted"
+                                    >
+                                        <Checkbox
+                                            checked={selectedMembers.includes(user.id)}
+                                            onCheckedChange={() => toggleMember(user.id)}
+                                        />
+                                        <Avatar className="h-8 w-8">
+                                            {(user.avatar_url || user.avatar) && (
+                                                <AvatarImage src={user.avatar_url || `/storage/${user.avatar}`} alt={user.name} />
+                                            )}
+                                            <AvatarFallback>
+                                                {user.name.split(' ').map(n => n[0]).join('').slice(0, 2)}
+                                            </AvatarFallback>
+                                        </Avatar>
+                                        <span className="text-sm">{user.name}</span>
+                                    </label>
+                                ))
+                            ) : null}
+                        </div>
+
+                        {selectedMembers.length > 0 && (
+                            <p className="mt-2 text-sm text-muted-foreground">
+                                {selectedMembers.length} member{selectedMembers.length > 1 ? 's' : ''} selected
+                            </p>
+                        )}
+                    </div>
+                </div>
+
+                <DialogFooter>
+                    <Button variant="outline" onClick={() => onOpenChange(false)}>
+                        Cancel
+                    </Button>
+                    <Button
+                        onClick={handleCreate}
+                        disabled={!name.trim() || selectedMembers.length === 0 || isCreating}
+                    >
+                        {isCreating ? (
+                            <>
+                                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                                Creating...
+                            </>
+                        ) : (
+                            'Create Group'
+                        )}
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+export default function MessagesPage({ conversations: initialConversations, selectedConversationId }: MessagesPageProps) {
+    const { auth } = usePage<SharedData>().props;
+    const currentUser = auth.user;
+
+    // Ensure initialConversations is always an array
+    const safeInitialConversations = React.useMemo(() => {
+        if (Array.isArray(initialConversations)) return initialConversations;
+        if (initialConversations && typeof initialConversations === 'object') {
+            // Handle Laravel resource collection that may be wrapped in 'data'
+            const data = (initialConversations as { data?: ChatConversation[] }).data;
+            if (Array.isArray(data)) return data;
+        }
+        return [];
+    }, [initialConversations]);
+
+    // State
+    const [selectedConversation, setSelectedConversation] = React.useState<ChatConversation | null>(null);
+    const [replyTo, setReplyTo] = React.useState<ChatMessage | null>(null);
+    const [showNewConversation, setShowNewConversation] = React.useState(false);
+    const [showCreateGroup, setShowCreateGroup] = React.useState(false);
+
+    // Hooks
+    const {
+        conversations,
+        isLoading: isLoadingConversations,
+        startPrivateChat,
+        createGroupChat,
+        updateConversation,
+        updateConversationWithMessage,
+        removeConversation,
+    } = useConversations(currentUser?.id, selectedConversation?.id);
+
+    const {
+        messages,
+        isLoading: isLoadingMessages,
+        isSending,
+        hasMore,
+        typingUsers,
+        send,
+        remove,
+        loadMore,
+        sendTyping,
+    } = useChat(selectedConversation?.id || null, currentUser?.id, {
+        // Update sidebar when user sends a message
+        onMessageSent: updateConversationWithMessage,
+        // Pass current user for optimistic updates
+        currentUser: currentUser ? {
+            id: currentUser.id,
+            name: currentUser.name,
+            email: currentUser.email,
+            avatar: currentUser.avatar,
+        } : undefined,
+    });
+
+    // Handle conversation deletion notifications
+    useChatNotifications(currentUser?.id, (conversationId) => {
+        removeConversation(conversationId);
+        if (selectedConversation?.id === conversationId) {
+            setSelectedConversation(null);
+        }
+    });
+
+    // Set initial selected conversation
+    React.useEffect(() => {
+        if (selectedConversationId && conversations.length > 0) {
+            const conversation = conversations.find(c => c.id === selectedConversationId);
+            if (conversation) {
+                setSelectedConversation(conversation);
+            }
+        }
+    }, [selectedConversationId, conversations]);
+
+    // Handlers
+    const handleSelectConversation = (conversation: ChatConversation) => {
+        setSelectedConversation(conversation);
+        setReplyTo(null);
+    };
+
+    const handleSendMessage = async (content: string, attachments?: File[], replyToId?: number) => {
+        await send(content, attachments, replyToId);
+    };
+
+    const handleStartConversation = async (userId: number) => {
+        const conversation = await startPrivateChat(userId);
+        setSelectedConversation(conversation);
+    };
+
+    const handleCreateGroup = async (name: string, members: number[], description?: string) => {
+        const conversation = await createGroupChat(name, members, description);
+        setSelectedConversation(conversation);
+    };
+
+    return (
+        <AppLayout breadcrumbs={breadcrumbs} hideRightSidebar>
+            <Head title="Messages" />
+
+            <div className="h-full w-full overflow-hidden">
+                <ChatLayout
+                    conversations={conversations.length > 0 ? conversations : safeInitialConversations}
+                    selectedConversation={selectedConversation}
+                    messages={messages}
+                    currentUser={currentUser}
+                    typingUsers={typingUsers}
+                    hasMoreMessages={hasMore}
+                    isLoadingMessages={isLoadingMessages}
+                    isLoadingConversations={isLoadingConversations}
+                    replyTo={replyTo}
+                    onSelectConversation={handleSelectConversation}
+                    onSendMessage={handleSendMessage}
+                    onDeleteMessage={remove}
+                    onReply={setReplyTo}
+                    onCancelReply={() => setReplyTo(null)}
+                    onLoadMoreMessages={loadMore}
+                    onTyping={sendTyping}
+                    onCreateGroup={() => setShowCreateGroup(true)}
+                    onStartConversation={() => setShowNewConversation(true)}
+                />
+            </div>
+
+            {/* New Conversation Dialog */}
+            <NewConversationDialog
+                open={showNewConversation}
+                onOpenChange={setShowNewConversation}
+                onStartConversation={handleStartConversation}
+            />
+
+            {/* Create Group Dialog */}
+            <CreateGroupDialog
+                open={showCreateGroup}
+                onOpenChange={setShowCreateGroup}
+                onCreateGroup={handleCreateGroup}
+            />
+        </AppLayout>
+    );
+}

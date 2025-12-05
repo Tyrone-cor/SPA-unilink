@@ -1,0 +1,582 @@
+import * as React from 'react';
+import { format, isToday, isYesterday, isSameDay } from 'date-fns';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+import {
+    MoreVertical,
+    Reply,
+    Trash2,
+    Copy,
+    Download,
+    Play,
+    Pause,
+    FileText,
+    Image as ImageIcon,
+    Film,
+    Loader2,
+} from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { type ChatMessage, type ChatAttachment, type TypingUser } from '@/types/chat';
+import { type User } from '@/types';
+import { useClipboard } from '@/hooks/use-clipboard';
+
+interface MessageAreaProps {
+    messages: ChatMessage[];
+    currentUser: User;
+    hasMore: boolean;
+    isLoading: boolean;
+    onLoadMore: () => void;
+    onReply: (message: ChatMessage) => void;
+    onDelete: (messageId: number) => void;
+    typingUsers: TypingUser[];
+    conversationId?: number | null;
+}
+
+function TypingIndicator({ users }: { users: TypingUser[] }) {
+    if (users.length === 0) return null;
+
+    const names = users.map(u => u.name.split(' ')[0]).join(', ');
+
+    return (
+        <div className="flex items-center gap-2 px-4 py-2 text-sm text-muted-foreground">
+            <div className="flex gap-1">
+                <span className="animate-bounce delay-0">•</span>
+                <span className="animate-bounce delay-100">•</span>
+                <span className="animate-bounce delay-200">•</span>
+            </div>
+            <span>{names} {users.length === 1 ? 'is' : 'are'} typing...</span>
+        </div>
+    );
+}
+
+function DateSeparator({ date }: { date: Date }) {
+    const formatDate = (date: Date) => {
+        if (isToday(date)) return 'Today';
+        if (isYesterday(date)) return 'Yesterday';
+        return format(date, 'MMMM d, yyyy');
+    };
+
+    return (
+        <div className="flex items-center gap-4 py-4">
+            <div className="h-px flex-1 bg-border" />
+            <span className="text-xs font-medium text-muted-foreground">
+                {formatDate(date)}
+            </span>
+            <div className="h-px flex-1 bg-border" />
+        </div>
+    );
+}
+
+function AttachmentPreview({ attachment, onClick }: { attachment: ChatAttachment; onClick?: () => void }) {
+    const [isPlaying, setIsPlaying] = React.useState(false);
+    const audioRef = React.useRef<HTMLAudioElement>(null);
+
+    const handleAudioToggle = () => {
+        if (!audioRef.current) return;
+        if (isPlaying) {
+            audioRef.current.pause();
+        } else {
+            audioRef.current.play();
+        }
+        setIsPlaying(!isPlaying);
+    };
+
+    if (attachment.file_type === 'image') {
+        return (
+            <button
+                onClick={onClick}
+                className="relative max-w-xs overflow-hidden rounded-lg hover:opacity-90 transition-opacity"
+            >
+                <img
+                    src={attachment.url}
+                    alt={attachment.original_filename}
+                    className="max-h-64 object-cover rounded-lg"
+                    loading="lazy"
+                />
+            </button>
+        );
+    }
+
+    if (attachment.file_type === 'video') {
+        return (
+            <div className="relative max-w-xs overflow-hidden rounded-lg">
+                <video
+                    src={attachment.url}
+                    controls
+                    className="max-h-64 rounded-lg"
+                    preload="metadata"
+                />
+            </div>
+        );
+    }
+
+    if (attachment.file_type === 'audio') {
+        return (
+            <div className="flex items-center gap-3 rounded-lg bg-muted/50 p-3">
+                <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={handleAudioToggle}
+                    className="h-10 w-10 rounded-full"
+                >
+                    {isPlaying ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5" />}
+                </Button>
+                <audio
+                    ref={audioRef}
+                    src={attachment.url}
+                    onEnded={() => setIsPlaying(false)}
+                    className="hidden"
+                />
+                <div className="flex-1">
+                    <p className="text-sm font-medium truncate">{attachment.original_filename}</p>
+                    {attachment.duration && (
+                        <p className="text-xs text-muted-foreground">
+                            {Math.floor(attachment.duration / 60)}:{String(attachment.duration % 60).padStart(2, '0')}
+                        </p>
+                    )}
+                </div>
+            </div>
+        );
+    }
+
+    // Document/file
+    return (
+        <a
+            href={attachment.url}
+            download={attachment.original_filename}
+            className="flex items-center gap-3 rounded-lg bg-muted/50 p-3 hover:bg-muted transition-colors"
+        >
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
+                <FileText className="h-5 w-5 text-primary" />
+            </div>
+            <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium truncate">{attachment.original_filename}</p>
+                <p className="text-xs text-muted-foreground">
+                    {(attachment.file_size / 1024 / 1024).toFixed(2)} MB
+                </p>
+            </div>
+            <Download className="h-4 w-4 text-muted-foreground" />
+        </a>
+    );
+}
+
+function MessageBubble({
+    message,
+    isOwn,
+    showAvatar,
+    onReply,
+    onDelete,
+    onImageClick,
+}: {
+    message: ChatMessage;
+    isOwn: boolean;
+    showAvatar: boolean;
+    onReply: () => void;
+    onDelete: () => void;
+    onImageClick: (url: string) => void;
+}) {
+    const [, copy] = useClipboard();
+
+    if (message.type === 'system') {
+        return (
+            <div className="flex justify-center py-2">
+                <span className="text-xs text-muted-foreground bg-muted/50 px-3 py-1 rounded-full">
+                    {message.content}
+                </span>
+            </div>
+        );
+    }
+
+    const initials = message.user?.name
+        ?.split(' ')
+        .map(n => n[0])
+        .join('')
+        .toUpperCase()
+        .slice(0, 2) || '??';
+
+    return (
+        <div className={cn('group flex gap-2', isOwn ? 'flex-row-reverse' : 'flex-row')}>
+            {/* Avatar - only show for received messages */}
+            {!isOwn && (
+                <div className="w-8 shrink-0">
+                    {showAvatar && (
+                        <Avatar className="h-8 w-8">
+                            {(message.user?.avatar_url || message.user?.avatar) && (
+                                <AvatarImage src={String(message.user.avatar_url || `/storage/${message.user.avatar}`)} alt={message.user.name} />
+                            )}
+                            <AvatarFallback className="text-xs">{initials}</AvatarFallback>
+                        </Avatar>
+                    )}
+                </div>
+            )}
+
+            <div className={cn('flex flex-col max-w-[75%] min-w-0 gap-1', isOwn && 'items-end')}>
+                {/* Reply preview */}
+                {message.reply_to && (
+                    <div className={cn(
+                        'rounded-lg px-3 py-1.5 text-xs border-l-2 max-w-full',
+                        isOwn ? 'bg-primary/5 border-primary/50' : 'bg-muted/50 border-muted-foreground/50'
+                    )}>
+                        <span className="font-medium">{message.reply_to.user?.name}</span>
+                        <p className="truncate text-muted-foreground">
+                            {message.reply_to.content?.slice(0, 50) || 'Attachment'}
+                        </p>
+                    </div>
+                )}
+
+                {/* Message content */}
+                <div
+                    className={cn(
+                        'rounded-2xl px-4 py-2 min-w-0 max-w-full break-words',
+                        isOwn
+                            ? 'bg-primary text-primary-foreground rounded-br-sm'
+                            : 'bg-muted rounded-bl-sm'
+                    )}
+                >
+                    {/* Sender name for group chats */}
+                    {!isOwn && showAvatar && (
+                        <p className="text-xs font-medium mb-1 opacity-70">
+                            {message.user?.name}
+                        </p>
+                    )}
+
+                    {/* Text content with markdown */}
+                    {message.content && (
+                        <div className={cn(
+                            'prose prose-sm max-w-full break-words overflow-hidden [&>*]:break-words [&_pre]:overflow-x-auto [&_pre]:max-w-full',
+                            isOwn ? 'prose-invert' : 'dark:prose-invert'
+                        )}>
+                            <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                                {message.content}
+                            </ReactMarkdown>
+                        </div>
+                    )}
+
+                    {/* Attachments */}
+                    {message.attachments && message.attachments.length > 0 && (
+                        <div className="mt-2 space-y-2">
+                            {message.attachments.map(attachment => (
+                                <AttachmentPreview
+                                    key={attachment.id}
+                                    attachment={attachment}
+                                    onClick={
+                                        attachment.file_type === 'image'
+                                            ? () => onImageClick(attachment.url)
+                                            : undefined
+                                    }
+                                />
+                            ))}
+                        </div>
+                    )}
+
+                    {/* Timestamp and edited indicator */}
+                    <div className={cn(
+                        'mt-1 flex items-center gap-1 text-[10px]',
+                        isOwn ? 'text-primary-foreground/70' : 'text-muted-foreground'
+                    )}>
+                        <span>{format(new Date(message.created_at), 'h:mm a')}</span>
+                        {message.is_edited && <span>(edited)</span>}
+                    </div>
+                </div>
+            </div>
+
+            {/* Actions dropdown - appears on left for own messages, right for received */}
+            <div className={cn(
+                'opacity-0 group-hover:opacity-100 transition-opacity shrink-0 self-center'
+            )}>
+                <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon" className="h-6 w-6">
+                            <MoreVertical className="h-4 w-4" />
+                        </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align={isOwn ? 'start' : 'end'}>
+                        <DropdownMenuItem onClick={onReply}>
+                            <Reply className="mr-2 h-4 w-4" />
+                            Reply
+                        </DropdownMenuItem>
+                        {message.content && (
+                            <DropdownMenuItem onClick={() => copy(message.content || '')}>
+                                <Copy className="mr-2 h-4 w-4" />
+                                Copy
+                            </DropdownMenuItem>
+                        )}
+                        {isOwn && (
+                            <DropdownMenuItem onClick={onDelete} className="text-destructive">
+                                <Trash2 className="mr-2 h-4 w-4" />
+                                Delete
+                            </DropdownMenuItem>
+                        )}
+                    </DropdownMenuContent>
+                </DropdownMenu>
+            </div>
+        </div>
+    );
+}
+
+export function MessageArea({
+    messages,
+    currentUser,
+    hasMore,
+    isLoading,
+    onLoadMore,
+    onReply,
+    onDelete,
+    typingUsers,
+    conversationId,
+}: MessageAreaProps) {
+    const containerRef = React.useRef<HTMLDivElement>(null);
+    const bottomRef = React.useRef<HTMLDivElement>(null);
+    const [previewImage, setPreviewImage] = React.useState<string | null>(null);
+    const prevMessageCountRef = React.useRef(0);
+    const hasScrolledRef = React.useRef(false);
+    const prevConversationIdRef = React.useRef<number | null | undefined>(null);
+    const isLoadingOlderRef = React.useRef(false);
+    const scrollHeightBeforeLoadRef = React.useRef<number>(0);
+
+    // Reset scroll state when conversation changes
+    React.useEffect(() => {
+        if (prevConversationIdRef.current !== conversationId) {
+            hasScrolledRef.current = false;
+            prevMessageCountRef.current = 0;
+            prevConversationIdRef.current = conversationId;
+            isLoadingOlderRef.current = false;
+            scrollHeightBeforeLoadRef.current = 0;
+        }
+    }, [conversationId]);
+
+    // Preserve scroll position when loading older messages - runs synchronously before paint
+    React.useLayoutEffect(() => {
+        if (isLoadingOlderRef.current && containerRef.current && scrollHeightBeforeLoadRef.current > 0) {
+            const newScrollHeight = containerRef.current.scrollHeight;
+            const scrollDiff = newScrollHeight - scrollHeightBeforeLoadRef.current;
+            // Restore scroll position by adding the difference in height
+            containerRef.current.scrollTop = scrollDiff;
+            // Reset flags
+            isLoadingOlderRef.current = false;
+            scrollHeightBeforeLoadRef.current = 0;
+            // Update message count to prevent auto-scroll effect from firing
+            prevMessageCountRef.current = messages.length;
+        }
+    }, [messages]);
+
+    // Auto-scroll to bottom when messages load or new messages arrive
+    React.useEffect(() => {
+        if (messages.length === 0) return;
+        
+        // Skip if we're loading older messages - the layoutEffect handles scroll preservation
+        if (isLoadingOlderRef.current) return;
+        
+        const prevCount = prevMessageCountRef.current;
+        const currentCount = messages.length;
+        const isFirstLoad = !hasScrolledRef.current;
+        
+        // Check if this is a new message (not older messages loaded at top)
+        const wasNewMessage = prevCount > 0 && currentCount > prevCount;
+        
+        // Scroll on first load OR when new messages arrive (not older messages)
+        if (isFirstLoad && bottomRef.current && containerRef.current) {
+            // For first load, wait for images to load before scrolling
+            const images = containerRef.current.querySelectorAll('img');
+            if (images.length > 0) {
+                let loadedCount = 0;
+                const totalImages = images.length;
+                const scrollToBottom = () => {
+                    bottomRef.current?.scrollIntoView({
+                        behavior: 'instant',
+                        block: 'end',
+                    });
+                };
+                
+                images.forEach((img) => {
+                    if (img.complete) {
+                        loadedCount++;
+                        if (loadedCount === totalImages) {
+                            requestAnimationFrame(scrollToBottom);
+                        }
+                    } else {
+                        img.addEventListener('load', () => {
+                            loadedCount++;
+                            if (loadedCount === totalImages) {
+                                requestAnimationFrame(scrollToBottom);
+                            }
+                        }, { once: true });
+                        img.addEventListener('error', () => {
+                            loadedCount++;
+                            if (loadedCount === totalImages) {
+                                requestAnimationFrame(scrollToBottom);
+                            }
+                        }, { once: true });
+                    }
+                });
+                
+                // Fallback: scroll after timeout in case images don't load
+                setTimeout(scrollToBottom, 500);
+            } else {
+                requestAnimationFrame(() => {
+                    bottomRef.current?.scrollIntoView({
+                        behavior: 'instant',
+                        block: 'end',
+                    });
+                });
+            }
+            hasScrolledRef.current = true;
+        } else if (wasNewMessage && bottomRef.current) {
+            requestAnimationFrame(() => {
+                bottomRef.current?.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'end',
+                });
+            });
+        }
+
+        prevMessageCountRef.current = currentCount;
+    }, [messages]);
+
+    // Scroll to bottom when typing indicator appears
+    React.useEffect(() => {
+        if (typingUsers.length > 0 && bottomRef.current) {
+            bottomRef.current.scrollIntoView({ behavior: 'smooth', block: 'end' });
+        }
+    }, [typingUsers]);
+
+    // Infinite scroll handler
+    const handleScroll = React.useCallback((e: React.UIEvent<HTMLDivElement>) => {
+        const target = e.currentTarget;
+        // Since messages are reversed (newest first displayed at bottom),
+        // we load more when scrolling up (near top)
+        if (target.scrollTop < 100 && hasMore && !isLoading && !isLoadingOlderRef.current) {
+            // Save scroll height before loading older messages
+            isLoadingOlderRef.current = true;
+            scrollHeightBeforeLoadRef.current = target.scrollHeight;
+            onLoadMore();
+        }
+    }, [hasMore, isLoading, onLoadMore]);
+
+    // Group messages by date
+    const groupedMessages = React.useMemo(() => {
+        const groups: { date: Date; messages: ChatMessage[] }[] = [];
+        let currentGroup: ChatMessage[] = [];
+        let currentDate: Date | null = null;
+
+        // Messages come in reverse chronological order (newest first)
+        // We need to reverse for display but keep date grouping
+        const sortedMessages = [...messages].reverse();
+
+        sortedMessages.forEach(message => {
+            const messageDate = new Date(message.created_at);
+            
+            if (!currentDate || !isSameDay(currentDate, messageDate)) {
+                if (currentGroup.length > 0 && currentDate) {
+                    groups.push({ date: currentDate, messages: currentGroup });
+                }
+                currentDate = messageDate;
+                currentGroup = [message];
+            } else {
+                currentGroup.push(message);
+            }
+        });
+
+        if (currentGroup.length > 0 && currentDate) {
+            groups.push({ date: currentDate, messages: currentGroup });
+        }
+
+        return groups;
+    }, [messages]);
+
+    // Check if we should show avatar (different sender than previous message)
+    const shouldShowAvatar = (messages: ChatMessage[], index: number) => {
+        if (index === 0) return true;
+        return messages[index].user_id !== messages[index - 1].user_id;
+    };
+
+    if (isLoading && messages.length === 0) {
+        return (
+            <div className="flex-1 flex items-center justify-center">
+                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+            </div>
+        );
+    }
+
+    return (
+        <>
+            <div
+                ref={containerRef}
+                className="flex-1 overflow-y-auto overflow-x-hidden p-4 space-y-4"
+                onScroll={handleScroll}
+            >
+                <div className="space-y-4">
+                    {/* Load more indicator */}
+                    {hasMore && (
+                        <div className="flex justify-center py-2">
+                            {isLoading ? (
+                                <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+                            ) : (
+                                <Button variant="ghost" size="sm" onClick={onLoadMore}>
+                                    Load earlier messages
+                                </Button>
+                            )}
+                        </div>
+                    )}
+
+                    {/* Messages grouped by date */}
+                    {groupedMessages.map(({ date, messages: groupMessages }) => (
+                        <div key={date.toISOString()}>
+                            <DateSeparator date={date} />
+                            <div className="space-y-3">
+                                {groupMessages.map((message, index) => (
+                                    <MessageBubble
+                                        key={message.id}
+                                        message={message}
+                                        isOwn={message.user_id === currentUser.id}
+                                        showAvatar={shouldShowAvatar(groupMessages, index)}
+                                        onReply={() => onReply(message)}
+                                        onDelete={() => onDelete(message.id)}
+                                        onImageClick={setPreviewImage}
+                                    />
+                                ))}
+                            </div>
+                        </div>
+                    ))}
+
+                    {/* Empty state */}
+                    {messages.length === 0 && !isLoading && (
+                        <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground">
+                            <p>No messages yet</p>
+                            <p className="text-sm">Start the conversation!</p>
+                        </div>
+                    )}
+
+                    {/* Typing indicator */}
+                    <TypingIndicator users={typingUsers} />
+
+                    {/* Scroll anchor for auto-scrolling to bottom */}
+                    <div ref={bottomRef} />
+                </div>
+            </div>
+
+            {/* Image preview dialog */}
+            <Dialog open={!!previewImage} onOpenChange={() => setPreviewImage(null)}>
+                <DialogContent className="max-w-4xl p-0 overflow-hidden">
+                    {previewImage && (
+                        <img
+                            src={previewImage}
+                            alt="Preview"
+                            className="w-full h-auto max-h-[90vh] object-contain"
+                        />
+                    )}
+                </DialogContent>
+            </Dialog>
+        </>
+    );
+}

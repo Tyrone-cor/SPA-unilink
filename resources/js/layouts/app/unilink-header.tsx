@@ -102,7 +102,7 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
 
     return (
         <nav className="fixed top-0 z-50 w-full bg-secondary border-b theme-transition">
-            <div className="mx-auto max-w-screen-2xl px-2 sm:px-6 lg:px-8">
+            <div className="mx-auto max-w-screen-2xl px-2 sm:px-4">
                 <div className="flex h-14 items-center justify-between sm:h-16">
                     <div className="flex items-center gap-2 xl:gap-4">
                         <button

@@ -6,13 +6,13 @@ const sampleConversations = [
         id: 1,
         title: 'Student Council',
         preview: 'Meeting agenda updated for Friday.',
-        href: '/chats',
+        href: '/messages',
     },
     {
         id: 2,
         title: 'CS 4A Study Group',
         preview: 'Quiz reviewer uploaded to shared folder.',
-        href: '/chats',
+        href: '/messages',
     },
 ];
 
@@ -51,7 +51,7 @@ export function UnilinkRightSidebar() {
                             </div>
                             <div className="flex justify-center py-3">
                                 <Link
-                                    href="/chats"
+                                    href="/messages"
                                     className="inline-flex items-center text-xs font-medium text-primary hover:text-darkest"
                                 >
                                     Open Chats
