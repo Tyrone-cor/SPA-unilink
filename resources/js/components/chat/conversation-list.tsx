@@ -2,6 +2,7 @@ import * as React from 'react';
 import { formatDistanceToNow } from 'date-fns';
 import { Search, Plus, Users, MessageSquare } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { personalizeSystemMessage } from '@/lib/system-message-utils';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -57,44 +58,14 @@ function ConversationItem({
         ? formatDistanceToNow(new Date(conversation.last_message_at), { addSuffix: true })
         : null;
 
-    // Personalize system messages based on metadata
+    // Personalize system messages based on current user's perspective
     const getPersonalizedContent = () => {
         const message = conversation.latest_message;
         if (!message?.content) return null;
         
-        // Check if it's a system message with metadata for personalization
-        if (message.type === 'system' && message.metadata && currentUserId) {
-            const metadata = message.metadata as Record<string, unknown>;
-            
-            // Handle "added to group" messages
-            if (metadata.action === 'added_to_group') {
-                const addedUserIds = metadata.added_user_ids as number[] | undefined;
-                const addedByName = metadata.added_by_name as string | undefined;
-                
-                if (addedUserIds?.includes(currentUserId) && addedByName) {
-                    return `${addedByName} added you to the group`;
-                }
-            }
-            
-            // Handle "made admin" messages
-            if (metadata.action === 'made_admin' || metadata.action === 'removed_admin') {
-                const targetUserId = metadata.target_user_id as number | undefined;
-                const actorName = metadata.actor_name as string | undefined;
-                
-                if (targetUserId === currentUserId && actorName) {
-                    return metadata.action === 'made_admin' 
-                        ? `${actorName} made you an admin`
-                        : `${actorName} removed you as admin`;
-                }
-            }
-            
-            // Handle "left group" messages - no personalization needed, just show the message
-            if (metadata.action === 'left_group') {
-                const actorName = metadata.actor_name as string | undefined;
-                if (actorName) {
-                    return `${actorName} left the group`;
-                }
-            }
+        // Use the centralized personalization utility for system messages
+        if (message.type === 'system' && currentUserId) {
+            return personalizeSystemMessage(message, currentUserId);
         }
         
         return message.content;

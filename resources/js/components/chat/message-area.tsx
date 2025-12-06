@@ -18,6 +18,7 @@ import {
     AlertCircle,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { personalizeSystemMessage } from '@/lib/system-message-utils';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import {
@@ -192,26 +193,8 @@ function MessageBubble({
     const [, copy] = useClipboard();
 
     if (message.type === 'system') {
-        // Personalize system messages based on metadata
-        let displayContent = message.content;
-        
-        if (message.metadata?.action === 'added_to_group') {
-            const addedUserIds = message.metadata.added_user_ids as number[] | undefined;
-            const addedByName = message.metadata.added_by_name as string | undefined;
-            const addedUserNames = message.metadata.added_user_names as string[] | undefined;
-            
-            if (addedUserIds && addedByName && addedUserNames) {
-                // Check if the current user is one of the added users
-                const currentUserIndex = addedUserIds.indexOf(currentUserId);
-                if (currentUserIndex !== -1) {
-                    // Replace the current user's name with 'you'
-                    const personalizedNames = addedUserNames.map((name, index) => 
-                        addedUserIds[index] === currentUserId ? 'you' : name
-                    );
-                    displayContent = `${addedByName} added ${personalizedNames.join(', ')} to the group`;
-                }
-            }
-        }
+        // Personalize system messages based on current user's perspective
+        const displayContent = personalizeSystemMessage(message, currentUserId);
         
         return (
             <div className="flex justify-center py-2">

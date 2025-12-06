@@ -5,11 +5,13 @@ import { getXsrfToken } from '@/lib/utils';
 import {
     type ChatConversation,
     type ChatMessage,
+    type ChatParticipant,
     type ConversationDeletedEvent,
     type ConversationUpdatedEvent,
     type MessageDeletedEvent,
     type MessageSentEvent,
     type MessageUpdatedEvent,
+    type ParticipantsUpdatedEvent,
     type TypingUser,
     type UserTypingEvent,
 } from '@/types/chat';
@@ -723,6 +725,35 @@ export function useChat(
             }
         },
         [conversationId] // Re-subscribe when conversation changes
+    );
+
+    // Listen for participants updates (on conversation channel) - handles member add/remove/role changes
+    useEcho<ParticipantsUpdatedEvent>(
+        channelName,
+        '.participants.updated',
+        (event) => {
+            if (!conversationId || event.conversation_id !== conversationId) return;
+            
+            // Update the conversation's participants list in real-time
+            // Also recalculate current_user_role from the updated participants
+            setConversation(prev => {
+                if (!prev) return prev;
+                
+                // Find current user's role from updated participants
+                const currentUserParticipant = userId 
+                    ? event.participants.find(p => p.user_id === userId)
+                    : null;
+                const newRole = currentUserParticipant?.role ?? null;
+                
+                return {
+                    ...prev,
+                    participants: event.participants,
+                    participants_count: event.participants_count,
+                    current_user_role: newRole,
+                };
+            });
+        },
+        [conversationId, userId] // Re-subscribe when conversation or user changes
     );
 
     // Listen for conversation updates (on user channel) - also handles incoming messages

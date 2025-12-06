@@ -6,6 +6,7 @@ use App\Events\Chat\ConversationUpdated;
 use App\Events\Chat\MessageDeleted;
 use App\Events\Chat\MessageSent;
 use App\Events\Chat\MessageUpdated;
+use App\Events\Chat\ParticipantsUpdated;
 use App\Events\Chat\UserTyping;
 use App\Http\Requests\Chat\CreateGroupRequest;
 use App\Http\Requests\Chat\SendMessageRequest;
@@ -289,6 +290,7 @@ class ChatController extends Controller
 
         $validated = $request->validated();
         $changes = [];
+        $changedFields = [];
 
         if (isset($validated['avatar'])) {
             // Delete old avatar
@@ -297,14 +299,17 @@ class ChatController extends Controller
             }
             $validated['avatar'] = $validated['avatar']->store('chat/avatars', 'public');
             $changes[] = 'group photo';
+            $changedFields[] = 'avatar';
         }
 
         if (isset($validated['name']) && $validated['name'] !== $conversation->name) {
             $changes[] = 'group name';
+            $changedFields[] = 'name';
         }
 
         if (isset($validated['description']) && $validated['description'] !== $conversation->description) {
             $changes[] = 'group description';
+            $changedFields[] = 'description';
         }
 
         $conversation->update($validated);
@@ -319,6 +324,13 @@ class ChatController extends Controller
                 'user_id' => $user->id,
                 'content' => $user->name.' updated the '.$changesText,
                 'type' => 'system',
+                'metadata' => [
+                    'action' => 'group_updated',
+                    'actor_id' => $user->id,
+                    'actor_name' => $user->name,
+                    'fields' => $changedFields,
+                    'field' => $changedFields[0] ?? null, // Primary field for simple lookups
+                ],
             ]);
             $systemMessage->load(['user', 'attachments', 'replyTo.user']);
 
@@ -607,6 +619,7 @@ class ChatController extends Controller
 
             // Broadcast to all participants including sender
             broadcast(new MessageSent($systemMessage));
+            broadcast(new ParticipantsUpdated($conversation, 'participants_added'));
             broadcast(new ConversationUpdated($conversation, 'participants_added'))->toOthers();
         }
 
@@ -648,19 +661,32 @@ class ChatController extends Controller
 
         $participant->update(['left_at' => now()]);
 
-        $action = $user->id === $userToRemove->id ? 'left' : 'removed '.$userToRemove->name.' from';
-        ChatMessage::create([
+        // Create system message with metadata for personalization
+        $systemMessage = ChatMessage::create([
             'conversation_id' => $conversation->id,
             'user_id' => $user->id,
-            'content' => $user->name.' '.$action.' the group',
+            'content' => $user->name.' removed '.$userToRemove->name.' from the group',
             'type' => 'system',
+            'metadata' => [
+                'action' => 'removed_from_group',
+                'actor_id' => $user->id,
+                'actor_name' => $user->name,
+                'removed_user_id' => $userToRemove->id,
+                'removed_user_name' => $userToRemove->name,
+            ],
         ]);
+        $systemMessage->load(['user', 'attachments', 'replyTo.user']);
 
         $conversation->load(['activeParticipants.user', 'latestMessage']);
+
+        // Broadcast to all participants
+        broadcast(new MessageSent($systemMessage));
+        broadcast(new ParticipantsUpdated($conversation, 'participant_removed'));
         broadcast(new ConversationUpdated($conversation, 'participant_removed'))->toOthers();
 
         return response()->json([
             'conversation' => new ChatConversationResource($conversation),
+            'system_message' => new ChatMessageResource($systemMessage),
         ]);
     }
 
@@ -724,6 +750,7 @@ class ChatController extends Controller
 
             // Broadcast to all participants
             broadcast(new MessageSent($systemMessage));
+            broadcast(new ParticipantsUpdated($conversation, 'role_changed'));
             broadcast(new ConversationUpdated($conversation, 'role_changed'))->toOthers();
         }
 
@@ -961,6 +988,7 @@ class ChatController extends Controller
 
         // Broadcast to all remaining participants (the leaving user won't receive since they're no longer in the channel)
         broadcast(new MessageSent($systemMessage));
+        broadcast(new ParticipantsUpdated($conversation, 'participant_left'));
         broadcast(new ConversationUpdated($conversation, 'participant_left'));
 
         return response()->json([

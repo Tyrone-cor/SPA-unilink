@@ -160,6 +160,13 @@ export interface ConversationDeletedEvent {
     conversation_name: string | null;
 }
 
+export interface ParticipantsUpdatedEvent {
+    conversation_id: number;
+    action: string;
+    participants: ChatParticipant[];
+    participants_count: number;
+}
+
 export interface UserTypingEvent {
     conversation_id: number;
     user: Pick<User, 'id' | 'name' | 'avatar'>;
