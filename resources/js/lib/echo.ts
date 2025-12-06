@@ -1,4 +1,5 @@
 import { configureEcho, echo } from '@laravel/echo-react';
+import { getXsrfToken } from './utils';
 
 // Configure Echo instance for Laravel Reverb
 configureEcho({
@@ -18,8 +19,6 @@ configureEcho({
                 return;
             }
             
-            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
-            
             // Use URLSearchParams for form-urlencoded format (required by Laravel)
             const formData = new URLSearchParams();
             formData.append('socket_id', socketId);
@@ -30,7 +29,7 @@ configureEcho({
                 headers: {
                     'Content-Type': 'application/x-www-form-urlencoded',
                     'Accept': 'application/json',
-                    'X-CSRF-TOKEN': csrfToken,
+                    'X-XSRF-TOKEN': getXsrfToken(),
                     'X-Requested-With': 'XMLHttpRequest',
                 },
                 credentials: 'include',

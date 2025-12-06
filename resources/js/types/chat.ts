@@ -136,6 +136,7 @@ export interface SearchUsersResponse {
 // WebSocket Event Payloads
 export interface MessageSentEvent {
     message: ChatMessage;
+    conversation_id: number;
 }
 
 export interface MessageDeletedEvent {

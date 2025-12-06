@@ -2,6 +2,7 @@ import * as React from 'react';
 import { Head, usePage, router } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
 import { ChatLayout } from '@/components/chat';
+import { getXsrfToken } from '@/lib/utils';
 import {
     useConversations,
     useChat,
@@ -558,7 +559,8 @@ export default function MessagesPage({ conversations: initialConversations, sele
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+                'X-XSRF-TOKEN': getXsrfToken(),
+                'Accept': 'application/json',
             },
             body: JSON.stringify({ user_ids: userIds }),
         });
@@ -588,7 +590,8 @@ export default function MessagesPage({ conversations: initialConversations, sele
             method: 'DELETE',
             headers: {
                 'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+                'X-XSRF-TOKEN': getXsrfToken(),
+                'Accept': 'application/json',
             },
         });
 
@@ -612,7 +615,8 @@ export default function MessagesPage({ conversations: initialConversations, sele
             method: 'PUT',
             headers: {
                 'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+                'X-XSRF-TOKEN': getXsrfToken(),
+                'Accept': 'application/json',
             },
             body: JSON.stringify({ role }),
         });
@@ -647,7 +651,8 @@ export default function MessagesPage({ conversations: initialConversations, sele
         const response = await fetch(updateGroup(selectedConversation.uuid).url, {
             method: 'POST', // Use POST with _method for file uploads (Laravel handles this)
             headers: {
-                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+                'X-XSRF-TOKEN': getXsrfToken(),
+                'Accept': 'application/json',
             },
             body: formData,
         });
@@ -676,7 +681,8 @@ export default function MessagesPage({ conversations: initialConversations, sele
         const response = await fetch(deleteGroup(selectedConversation.uuid).url, {
             method: 'DELETE',
             headers: {
-                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+                'X-XSRF-TOKEN': getXsrfToken(),
+                'Accept': 'application/json',
                 'Content-Type': 'application/json',
             },
         });

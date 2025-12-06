@@ -14,16 +14,31 @@ class MessageSent implements ShouldBroadcastNow
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 
+    private array $participantUserIds = [];
+
     public function __construct(public ChatMessage $message)
     {
-        $this->message->load(['user', 'attachments', 'replyTo.user']);
+        $this->message->load(['user', 'attachments', 'replyTo.user', 'conversation.activeParticipants']);
+
+        // Cache participant user IDs for broadcasting to their user channels
+        $this->participantUserIds = $this->message->conversation->activeParticipants
+            ->pluck('user_id')
+            ->toArray();
     }
 
     public function broadcastOn(): array
     {
-        return [
+        $channels = [
+            // Broadcast to the conversation channel (for users viewing this conversation)
             new PrivateChannel('chat.conversation.'.$this->message->conversation_id),
         ];
+
+        // Also broadcast to each participant's user channel (for sidebar updates)
+        foreach ($this->participantUserIds as $userId) {
+            $channels[] = new PrivateChannel('chat.user.'.$userId);
+        }
+
+        return $channels;
     }
 
     public function broadcastAs(): string
@@ -35,6 +50,7 @@ class MessageSent implements ShouldBroadcastNow
     {
         return [
             'message' => new ChatMessageResource($this->message),
+            'conversation_id' => $this->message->conversation_id,
         ];
     }
 }

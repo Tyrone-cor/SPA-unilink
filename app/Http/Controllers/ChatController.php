@@ -394,11 +394,11 @@ class ChatController extends Controller
         $message->load(['user', 'attachments', 'replyTo.user']);
 
         // Broadcast the new message to other participants in the conversation
+        // Note: We don't broadcast ConversationUpdated here because:
+        // 1. MessageSent already contains the message data
+        // 2. Frontend updates the sidebar optimistically and via MessageSent event
+        // 3. ConversationUpdated is expensive (builds data for all participants)
         broadcast(new MessageSent($message))->toOthers();
-
-        // Broadcast conversation update for sidebar (shows latest message preview)
-        $conversation->refresh();
-        broadcast(new ConversationUpdated($conversation, 'new_message'))->toOthers();
 
         return response()->json([
             'message' => new ChatMessageResource($message),

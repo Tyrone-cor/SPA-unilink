@@ -145,12 +145,13 @@ export function MessageInput({
     onTyping,
     disabled,
 }: MessageInputProps) {
-    const [content, setContent] = React.useState('');
     const [attachments, setAttachments] = React.useState<File[]>([]);
     const [isRecording, setIsRecording] = React.useState(false);
     const [recordingTime, setRecordingTime] = React.useState(0);
     const [isSending, setIsSending] = React.useState(false);
     const [emojiOpen, setEmojiOpen] = React.useState(false);
+    // Track content for send button visibility only
+    const [hasContent, setHasContent] = React.useState(false);
 
     const textareaRef = React.useRef<HTMLTextAreaElement>(null);
     const fileInputRef = React.useRef<HTMLInputElement>(null);
@@ -158,8 +159,9 @@ export function MessageInput({
     const mediaRecorderRef = React.useRef<MediaRecorder | null>(null);
     const audioChunksRef = React.useRef<Blob[]>([]);
     const typingTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
+    const resizeRafRef = React.useRef<number | null>(null);
 
-    // Handle typing indicator
+    // Handle typing indicator - debounced
     const handleTyping = React.useCallback(() => {
         onTyping?.(true);
 
@@ -172,16 +174,39 @@ export function MessageInput({
         }, 2000);
     }, [onTyping]);
 
-    // Handle content change
-    const handleContentChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-        setContent(e.target.value);
-        handleTyping();
+    // Debounced resize function
+    const resizeTextarea = React.useCallback((textarea: HTMLTextAreaElement) => {
+        if (resizeRafRef.current) {
+            cancelAnimationFrame(resizeRafRef.current);
+        }
+        resizeRafRef.current = requestAnimationFrame(() => {
+            textarea.style.height = 'auto';
+            textarea.style.height = `${Math.min(textarea.scrollHeight, 120)}px`;
+        });
+    }, []);
 
-        // Auto-resize textarea
+    // Handle content change - optimized to avoid unnecessary re-renders
+    const handleContentChange = React.useCallback((e: React.ChangeEvent<HTMLTextAreaElement>) => {
         const textarea = e.target;
-        textarea.style.height = 'auto';
-        textarea.style.height = `${Math.min(textarea.scrollHeight, 120)}px`;
-    };
+        const newHasContent = textarea.value.trim().length > 0;
+        
+        // Only update React state if hasContent actually changed (for send button)
+        setHasContent(prev => {
+            if (prev !== newHasContent) return newHasContent;
+            return prev;
+        });
+        
+        // Debounce typing indicator - only notify after 300ms of no typing
+        if (typingTimeoutRef.current) {
+            clearTimeout(typingTimeoutRef.current);
+        }
+        typingTimeoutRef.current = setTimeout(() => {
+            handleTyping();
+        }, 300);
+
+        // Debounce resize using requestAnimationFrame
+        resizeTextarea(textarea);
+    }, [handleTyping, resizeTextarea]);
 
     // Handle file selection
     const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -201,7 +226,24 @@ export function MessageInput({
 
     // Handle emoji selection
     const handleEmojiSelect = (emoji: string) => {
-        setContent(prev => prev + emoji);
+        if (textareaRef.current) {
+            const textarea = textareaRef.current;
+            const start = textarea.selectionStart;
+            const end = textarea.selectionEnd;
+            const currentValue = textarea.value;
+            const newValue = currentValue.substring(0, start) + emoji + currentValue.substring(end);
+            textarea.value = newValue;
+            
+            // Move cursor after emoji
+            const newCursorPos = start + emoji.length;
+            textarea.setSelectionRange(newCursorPos, newCursorPos);
+            
+            // Update hasContent state
+            setHasContent(newValue.trim().length > 0);
+            
+            // Resize textarea
+            resizeTextarea(textarea);
+        }
         setEmojiOpen(false);
         textareaRef.current?.focus();
     };
@@ -266,6 +308,7 @@ export function MessageInput({
 
     // Handle send
     const handleSend = async () => {
+        const content = textareaRef.current?.value || '';
         if ((!content.trim() && attachments.length === 0) || isSending || disabled) return;
 
         const messageContent = content.trim();
@@ -274,14 +317,13 @@ export function MessageInput({
         const hasAttachments = messageAttachments.length > 0;
 
         // Clear input immediately for instant feedback
-        setContent('');
-        setAttachments([]);
-        onCancelReply?.();
-        
-        // Reset textarea height
         if (textareaRef.current) {
+            textareaRef.current.value = '';
             textareaRef.current.style.height = 'auto';
         }
+        setHasContent(false);
+        setAttachments([]);
+        onCancelReply?.();
 
         // For text-only messages, fire and forget (optimistic update handles UI)
         // For messages with attachments, show loading state and wait
@@ -410,7 +452,6 @@ export function MessageInput({
                     <Textarea
                         ref={textareaRef}
                         placeholder="Type a message..."
-                        value={content}
                         onChange={handleContentChange}
                         onKeyDown={handleKeyDown}
                         disabled={disabled || isRecording}
@@ -436,7 +477,7 @@ export function MessageInput({
 
                 {/* Send/Record buttons */}
                 <div className="flex gap-1">
-                    {content.trim() || attachments.length > 0 ? (
+                    {hasContent || attachments.length > 0 ? (
                         <Button
                             onClick={handleSend}
                             disabled={isSending || disabled}

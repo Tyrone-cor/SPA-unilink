@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useEcho } from '@laravel/echo-react';
 import { getSocketId } from '@/lib/echo';
+import { getXsrfToken } from '@/lib/utils';
 import {
     type ChatConversation,
     type ChatMessage,
@@ -31,10 +32,13 @@ import {
 
 /**
  * Helper to get common headers including socket ID for toOthers() functionality
+ * Uses X-XSRF-TOKEN from cookie (not meta tag) to handle Inertia SPA navigation properly
  */
 function getRequestHeaders(): Record<string, string> {
     const headers: Record<string, string> = {
-        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+        'X-XSRF-TOKEN': getXsrfToken(),
+        'Accept': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
     };
     
     const socketId = getSocketId();
@@ -227,6 +231,51 @@ export function useConversations(userId?: number, activeConversationId?: number 
             removeConversation(event.conversation_id);
         },
         [userId] // Re-subscribe when user changes
+    );
+
+    // Listen for new messages on user's personal channel (for sidebar updates)
+    // This handles messages from OTHER users - the sender updates optimistically
+    useEcho<MessageSentEvent>(
+        userId ? `chat.user.${userId}` : '',
+        '.message.sent',
+        (event) => {
+            if (!userId) return;
+            
+            const { message, conversation_id } = event;
+            if (!message || !conversation_id) return;
+            
+            // Don't process our own messages (we already update optimistically)
+            if (message.user_id === userId) return;
+            
+            // Update the sidebar with the new message
+            setConversations(prev => {
+                const existingIndex = prev.findIndex(c => c.id === conversation_id);
+                
+                if (existingIndex >= 0) {
+                    const existing = prev[existingIndex];
+                    const isActiveConversation = activeConversationId === conversation_id;
+                    
+                    const updated: ChatConversation = {
+                        ...existing,
+                        latest_message: message,
+                        last_message_at: message.created_at,
+                        // Increment unread count only if not the active conversation
+                        unread_count: isActiveConversation ? 0 : (existing.unread_count || 0) + 1,
+                    };
+                    
+                    // Move to top of list
+                    const newList = [...prev];
+                    newList.splice(existingIndex, 1);
+                    return [updated, ...newList];
+                }
+                
+                // Conversation not in list - this might be a new conversation
+                // Fetch fresh conversations list
+                fetchConversations();
+                return prev;
+            });
+        },
+        [userId, activeConversationId, fetchConversations] // Re-subscribe when user or active conversation changes
     );
 
     return {
