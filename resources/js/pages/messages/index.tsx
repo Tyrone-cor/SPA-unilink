@@ -560,6 +560,9 @@ export default function MessagesPage({ conversations: initialConversations, sele
         }
     };
 
+    // Track when navigating to a specific message to prevent auto-scroll interference
+    const [isNavigatingToMessage, setIsNavigatingToMessage] = React.useState(false);
+
     // Handle scroll to a specific message (for search results)
     const handleScrollToMessage = React.useCallback(async (messageId: number): Promise<void> => {
         // Helper function to scroll to element and highlight it
@@ -599,20 +602,31 @@ export default function MessagesPage({ conversations: initialConversations, sele
             return;
         }
 
-        // Message not in DOM - need to load messages until we have it
-        const result = await loadMessagesUntil(messageId);
-        
-        if (result.success) {
-            // Wait for React to render the new messages with retry mechanism
-            const element = await waitForElement(`[data-message-id="${messageId}"]`);
-            if (element) {
-                // Small delay to let React finish rendering, then scroll
-                await new Promise(resolve => setTimeout(resolve, 50));
-                scrollToAndHighlight(element);
-                // Final scroll after a short delay to ensure correct position
-                await new Promise(resolve => setTimeout(resolve, 500));
-                element.scrollIntoView({ behavior: 'instant', block: 'center' });
+        // Set flag BEFORE loading to prevent auto-scroll from firing
+        setIsNavigatingToMessage(true);
+
+        try {
+            // Message not in DOM - need to load messages until we have it
+            const result = await loadMessagesUntil(messageId);
+            
+            if (result.success) {
+                // Wait for React to render the new messages with retry mechanism
+                const element = await waitForElement(`[data-message-id="${messageId}"]`);
+                if (element) {
+                    // Small delay to let React finish rendering, then scroll
+                    await new Promise(resolve => setTimeout(resolve, 50));
+                    scrollToAndHighlight(element);
+                    // Final scroll after a short delay to ensure correct position
+                    await new Promise(resolve => setTimeout(resolve, 500));
+                    element.scrollIntoView({ behavior: 'instant', block: 'center' });
+                }
             }
+        } finally {
+            // Clear the flag after navigation completes
+            // Use timeout to ensure React has finished all re-renders
+            setTimeout(() => {
+                setIsNavigatingToMessage(false);
+            }, 1000);
         }
     }, [loadMessagesUntil]);
 
@@ -785,6 +799,7 @@ export default function MessagesPage({ conversations: initialConversations, sele
                     onCancelReply={() => setReplyTo(null)}
                     onLoadMoreMessages={loadMore}
                     onTyping={sendTyping}
+                    isNavigatingToMessage={isNavigatingToMessage}
                     onCreateGroup={() => setShowCreateGroup(true)}
                     onStartConversation={() => setShowNewConversation(true)}
                     onLeaveGroup={handleLeaveGroup}

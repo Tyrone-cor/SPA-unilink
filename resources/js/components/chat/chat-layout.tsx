@@ -17,6 +17,7 @@ interface ChatLayoutProps {
     hasMoreMessages: boolean;
     isLoadingMessages: boolean;
     isLoadingConversations: boolean;
+    isNavigatingToMessage?: boolean;
     replyTo: ChatMessage | null;
     onSelectConversation: (conversation: ChatConversation) => void;
     onSendMessage: (content: string, attachments?: File[], replyToId?: number) => Promise<void>;
@@ -72,6 +73,7 @@ export function ChatLayout({
     onSearchMessages,
     onScrollToMessage,
     onBack,
+    isNavigatingToMessage = false,
 }: ChatLayoutProps) {
     const isMobile = useIsMobile();
     // On mobile, if a conversation is already selected (e.g., from URL), show chat panel
@@ -163,6 +165,7 @@ export function ChatLayout({
                             onDelete={onDeleteMessage}
                             typingUsers={typingUsers}
                             conversationId={selectedConversation?.id}
+                            isNavigatingToMessage={isNavigatingToMessage}
                         />
 
                         {/* Message Input */}

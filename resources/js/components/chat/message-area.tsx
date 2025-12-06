@@ -80,6 +80,7 @@ interface MessageAreaProps {
     onDelete: (messageId: number) => void;
     typingUsers: TypingUser[];
     conversationId?: number | null;
+    isNavigatingToMessage?: boolean;
 }
 
 function TypingIndicator({ users }: { users: TypingUser[] }) {
@@ -441,6 +442,7 @@ export function MessageArea({
     onDelete,
     typingUsers,
     conversationId,
+    isNavigatingToMessage = false,
 }: MessageAreaProps) {
     const containerRef = React.useRef<HTMLDivElement>(null);
     const bottomRef = React.useRef<HTMLDivElement>(null);
@@ -565,8 +567,8 @@ export function MessageArea({
         if (!containerRef.current) return;
 
         const observer = new MutationObserver((mutations) => {
-            // Don't scroll to bottom if we're loading older messages
-            if (isLoadingOlderRef.current || justLoadedOlderRef.current) return;
+            // Don't scroll to bottom if we're loading older messages or navigating to a specific message
+            if (isLoadingOlderRef.current || justLoadedOlderRef.current || isNavigatingToMessage) return;
             
             for (const mutation of mutations) {
                 if (mutation.type === 'childList' && mutation.addedNodes.length > 0) {
@@ -590,7 +592,7 @@ export function MessageArea({
         });
 
         return () => observer.disconnect();
-    }, [waitForImagesAndScroll]);
+    }, [waitForImagesAndScroll, isNavigatingToMessage]);
 
     // Initial scroll - use layoutEffect to run synchronously after DOM mutations
     // This ensures we scroll after messages are actually rendered
@@ -598,6 +600,7 @@ export function MessageArea({
         if (messages.length === 0) return;
         if (hasScrolledRef.current) return;
         if (isLoadingOlderRef.current) return;
+        if (isNavigatingToMessage) return; // Skip auto-scroll when navigating to a specific message
         if (!containerRef.current) return;
 
         // Mark as scrolled immediately to prevent duplicate scrolls
@@ -612,7 +615,7 @@ export function MessageArea({
                 }
             });
         });
-    }, [messages, waitForImagesAndScroll]);
+    }, [messages, waitForImagesAndScroll, isNavigatingToMessage]);
     
     // Auto-scroll when new messages arrive (not on initial load - handled above)
     React.useEffect(() => {
@@ -626,6 +629,12 @@ export function MessageArea({
         // Skip if we just finished loading older messages - don't scroll or do anything
         // The justLoadedOlderRef flag is managed by the layoutEffect with a timeout
         if (justLoadedOlderRef.current) {
+            prevMessageCountRef.current = messages.length;
+            return;
+        }
+
+        // Skip auto-scroll when navigating to a specific message
+        if (isNavigatingToMessage) {
             prevMessageCountRef.current = messages.length;
             return;
         }
@@ -653,7 +662,7 @@ export function MessageArea({
         }
 
         prevMessageCountRef.current = currentCount;
-    }, [messages, scrollToBottom]);
+    }, [messages, scrollToBottom, isNavigatingToMessage]);
 
     // Scroll to bottom when typing indicator appears
     React.useEffect(() => {
