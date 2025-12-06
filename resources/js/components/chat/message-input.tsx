@@ -351,7 +351,7 @@ export function MessageInput({
     };
 
     return (
-        <div className="border-t bg-background">
+        <div className="border-t bg-card/30">
             {/* Reply preview */}
             {replyTo && onCancelReply && (
                 <ReplyPreview message={replyTo} onCancel={onCancelReply} />

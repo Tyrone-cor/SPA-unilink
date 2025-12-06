@@ -110,7 +110,7 @@ export function ChatLayout({
             {/* Conversation List Panel */}
             <div
                 className={cn(
-                    'flex flex-col border-r bg-muted/30 overflow-hidden shrink-0',
+                    'flex flex-col border-r bg-card/30 overflow-hidden shrink-0',
                     isMobile ? 'w-full' : 'w-72 xl:w-80',
                     !showList && 'hidden',
                 )}

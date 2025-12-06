@@ -296,7 +296,7 @@ function MessageBubble({
                         'rounded-2xl px-4 py-2 min-w-0 max-w-full break-words',
                         isOwn
                             ? 'bg-primary text-primary-foreground rounded-br-sm'
-                            : 'bg-tertiary rounded-bl-sm'
+                            : 'bg-tertiary/50 rounded-bl-sm'
                     )}
                 >
                     {/* Sender name for group chats */}

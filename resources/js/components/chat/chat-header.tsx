@@ -249,7 +249,7 @@ function AddMembersDialog({
 
     return (
         <Dialog open={open} onOpenChange={handleClose}>
-            <DialogContent className="sm:max-w-md">
+            <DialogContent className="sm:max-w-md bg-background">
                 <DialogHeader>
                     <DialogTitle>Add Members</DialogTitle>
                     <DialogDescription>
@@ -864,7 +864,7 @@ export function ChatHeader({
     }
 
     return (
-        <div className="flex items-center gap-3 border-b px-4 py-3">
+        <div className="flex items-center bg-card/30 gap-3 border-b px-4 py-3">
             {/* Back button (mobile) */}
             {showBackButton && onBack && (
                 <Button variant="ghost" size="icon" onClick={onBack} className="shrink-0">
