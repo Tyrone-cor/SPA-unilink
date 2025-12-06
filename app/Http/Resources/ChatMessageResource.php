@@ -37,6 +37,7 @@ class ChatMessageResource extends JsonResource
             'metadata' => $this->metadata,
             'is_edited' => $this->is_edited,
             'edited_at' => $this->edited_at?->toISOString(),
+            'deleted_at' => $this->deleted_at?->toISOString(),
             'is_own_message' => $this->user_id === $request->user()?->id,
             'created_at' => $this->created_at->toISOString(),
             'updated_at' => $this->updated_at->toISOString(),

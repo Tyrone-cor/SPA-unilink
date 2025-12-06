@@ -192,6 +192,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/conversations/{conversation}/read', [ChatController::class, 'markAsRead'])->name('mark-read');
         Route::post('/conversations/{conversation}/mute', [ChatController::class, 'toggleMute'])->name('toggle-mute');
         Route::get('/conversations/{conversation}/search', [ChatController::class, 'searchMessages'])->name('search-messages');
+        Route::get('/conversations/{conversation}/messages-until', [ChatController::class, 'messagesUntil'])->name('messages-until');
         Route::get('/users/search', [ChatController::class, 'searchUsers'])->name('search-users');
 
         // Conversation-specific page (URL-based navigation) - must be LAST as it's a catch-all

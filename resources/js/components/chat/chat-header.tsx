@@ -72,7 +72,7 @@ interface ChatHeaderProps {
     onBlock?: (userId: number) => Promise<void>;
     onToggleMute?: (muted: boolean) => Promise<void>;
     onSearchMessages?: (query: string) => Promise<ChatMessage[]>;
-    onScrollToMessage?: (messageId: number) => void;
+    onScrollToMessage?: (messageId: number) => Promise<void> | void;
     showBackButton?: boolean;
 }
 
@@ -618,7 +618,7 @@ function GroupSettingsSheet({
                     <Separator />
 
                     {/* Actions */}
-                    <div className="space-y-2">
+                    <div className="flex flex-row gap-2">
                         <Button
                             variant="outline"
                             className="w-full justify-start text-destructive"
@@ -738,6 +738,7 @@ export function ChatHeader({
     const [searchQuery, setSearchQuery] = React.useState('');
     const [searchResults, setSearchResults] = React.useState<ChatMessage[]>([]);
     const [isSearchLoading, setIsSearchLoading] = React.useState(false);
+    const [isNavigatingToMessage, setIsNavigatingToMessage] = React.useState(false);
 
     const otherParticipant = !isGroup
         ? conversation.participants?.find(p => p.user_id !== currentUser.id)
@@ -806,22 +807,35 @@ export function ChatHeader({
                 </div>
                 {/* Search results */}
                 {searchQuery && (
-                    <div className="max-h-[300px] overflow-y-auto border-t">
+                    <div className="relative max-h-[300px] overflow-y-auto border-t">
                         {isSearchLoading ? (
                             <div className="flex items-center justify-center py-4">
                                 <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
                             </div>
                         ) : searchResults.length > 0 ? (
                             <div className="divide-y">
+                                {isNavigatingToMessage && (
+                                    <div className="absolute inset-0 z-10 flex items-center justify-center bg-background/80 backdrop-blur-sm">
+                                        <div className="flex flex-col items-center gap-2">
+                                            <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+                                            <span className="text-sm text-muted-foreground">Loading messages...</span>
+                                        </div>
+                                    </div>
+                                )}
                                 {searchResults.map((message) => (
                                     <div
                                         key={message.id}
                                         className="cursor-pointer px-4 py-2 hover:bg-muted"
-                                        onClick={() => {
-                                            onScrollToMessage?.(message.id);
-                                            setIsSearching(false);
-                                            setSearchQuery('');
-                                            setSearchResults([]);
+                                        onClick={async () => {
+                                            setIsNavigatingToMessage(true);
+                                            try {
+                                                await onScrollToMessage?.(message.id);
+                                            } finally {
+                                                setIsNavigatingToMessage(false);
+                                                setIsSearching(false);
+                                                setSearchQuery('');
+                                                setSearchResults([]);
+                                            }
                                         }}
                                     >
                                         <div className="flex items-center gap-2">

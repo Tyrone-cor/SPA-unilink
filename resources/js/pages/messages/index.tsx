@@ -387,6 +387,9 @@ export default function MessagesPage({ conversations: initialConversations, sele
     const [replyTo, setReplyTo] = React.useState<ChatMessage | null>(null);
     const [showNewConversation, setShowNewConversation] = React.useState(false);
     const [showCreateGroup, setShowCreateGroup] = React.useState(false);
+    const [editingMessage, setEditingMessage] = React.useState<ChatMessage | null>(null);
+    const [editContent, setEditContent] = React.useState('');
+    const [isEditing, setIsEditing] = React.useState(false);
 
     // Hooks
     const {
@@ -408,8 +411,10 @@ export default function MessagesPage({ conversations: initialConversations, sele
         hasMore,
         typingUsers,
         send,
+        edit,
         remove,
         loadMore,
+        loadMessagesUntil,
         sendTyping,
         leaveGroup,
         toggleMute,
@@ -488,6 +493,28 @@ export default function MessagesPage({ conversations: initialConversations, sele
         await send(content, attachments, replyToId);
     };
 
+    // Handle opening the edit message dialog
+    const handleEditMessage = (message: ChatMessage) => {
+        setEditingMessage(message);
+        setEditContent(message.content || '');
+    };
+
+    // Handle saving the edited message
+    const handleSaveEdit = async () => {
+        if (!editingMessage || !editContent.trim()) return;
+        
+        setIsEditing(true);
+        try {
+            await edit(editingMessage.id, editContent.trim());
+            setEditingMessage(null);
+            setEditContent('');
+        } catch (err) {
+            console.error('Failed to edit message:', err);
+        } finally {
+            setIsEditing(false);
+        }
+    };
+
     const handleStartConversation = async (userId: number) => {
         const conversation = await startPrivateChat(userId);
         setSelectedConversation(conversation);
@@ -534,22 +561,60 @@ export default function MessagesPage({ conversations: initialConversations, sele
     };
 
     // Handle scroll to a specific message (for search results)
-    const handleScrollToMessage = React.useCallback((messageId: number) => {
-        // Find the message element by data attribute
+    const handleScrollToMessage = React.useCallback(async (messageId: number): Promise<void> => {
+        // Helper function to scroll to element and highlight it
+        const scrollToAndHighlight = (element: Element) => {
+            element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            element.classList.add('ring-2', 'ring-primary', 'ring-offset-2', 'rounded-lg');
+            setTimeout(() => {
+                element.classList.remove('ring-2', 'ring-primary', 'ring-offset-2', 'rounded-lg');
+            }, 2000);
+        };
+
+        // Helper function to wait for element to appear in DOM with retries
+        const waitForElement = (selector: string, maxAttempts: number = 30, interval: number = 100): Promise<Element | null> => {
+            return new Promise((resolve) => {
+                let attempts = 0;
+                const check = () => {
+                    const element = document.querySelector(selector);
+                    if (element) {
+                        resolve(element);
+                        return;
+                    }
+                    attempts++;
+                    if (attempts >= maxAttempts) {
+                        resolve(null);
+                        return;
+                    }
+                    setTimeout(check, interval);
+                };
+                check();
+            });
+        };
+
+        // First, check if the message is already in the DOM
         const messageElement = document.querySelector(`[data-message-id="${messageId}"]`);
         if (messageElement) {
-            // Scroll to the message
-            messageElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            
-            // Add highlight effect
-            messageElement.classList.add('ring-2', 'ring-primary', 'ring-offset-2', 'rounded-lg');
-            
-            // Remove highlight after 2 seconds
-            setTimeout(() => {
-                messageElement.classList.remove('ring-2', 'ring-primary', 'ring-offset-2', 'rounded-lg');
-            }, 2000);
+            scrollToAndHighlight(messageElement);
+            return;
         }
-    }, []);
+
+        // Message not in DOM - need to load messages until we have it
+        const result = await loadMessagesUntil(messageId);
+        
+        if (result.success) {
+            // Wait for React to render the new messages with retry mechanism
+            const element = await waitForElement(`[data-message-id="${messageId}"]`);
+            if (element) {
+                // Small delay to let React finish rendering, then scroll
+                await new Promise(resolve => setTimeout(resolve, 50));
+                scrollToAndHighlight(element);
+                // Final scroll after a short delay to ensure correct position
+                await new Promise(resolve => setTimeout(resolve, 500));
+                element.scrollIntoView({ behavior: 'instant', block: 'center' });
+            }
+        }
+    }, [loadMessagesUntil]);
 
     // Handle adding members to group
     const handleAddMembers = async (userIds: number[]) => {
@@ -714,6 +779,7 @@ export default function MessagesPage({ conversations: initialConversations, sele
                     replyTo={replyTo}
                     onSelectConversation={handleSelectConversation}
                     onSendMessage={handleSendMessage}
+                    onEditMessage={handleEditMessage}
                     onDeleteMessage={remove}
                     onReply={setReplyTo}
                     onCancelReply={() => setReplyTo(null)}
@@ -750,6 +816,48 @@ export default function MessagesPage({ conversations: initialConversations, sele
                 onOpenChange={setShowCreateGroup}
                 onCreateGroup={handleCreateGroup}
             />
+
+            {/* Edit Message Dialog */}
+            <Dialog open={!!editingMessage} onOpenChange={(open) => !open && setEditingMessage(null)}>
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Edit Message</DialogTitle>
+                        <DialogDescription>
+                            Make changes to your message below.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="space-y-4 py-4">
+                        <Textarea
+                            value={editContent}
+                            onChange={(e) => setEditContent(e.target.value)}
+                            placeholder="Enter your message..."
+                            className="min-h-[100px]"
+                        />
+                    </div>
+                    <DialogFooter>
+                        <Button
+                            variant="outline"
+                            onClick={() => setEditingMessage(null)}
+                            disabled={isEditing}
+                        >
+                            Cancel
+                        </Button>
+                        <Button
+                            onClick={handleSaveEdit}
+                            disabled={isEditing || !editContent.trim()}
+                        >
+                            {isEditing ? (
+                                <>
+                                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                    Saving...
+                                </>
+                            ) : (
+                                'Save Changes'
+                            )}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </AppLayout>
     );
 }

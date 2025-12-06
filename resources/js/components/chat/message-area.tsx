@@ -19,6 +19,7 @@ import {
     Loader2,
     Check,
     AlertCircle,
+    Pencil,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { personalizeSystemMessage } from '@/lib/system-message-utils';
@@ -75,6 +76,7 @@ interface MessageAreaProps {
     isLoading: boolean;
     onLoadMore: () => void;
     onReply: (message: ChatMessage) => void;
+    onEdit: (message: ChatMessage) => void;
     onDelete: (messageId: number) => void;
     typingUsers: TypingUser[];
     conversationId?: number | null;
@@ -194,6 +196,7 @@ function MessageBubble({
     showAvatar,
     currentUserId,
     onReply,
+    onEdit,
     onDelete,
     onImageClick,
 }: {
@@ -202,10 +205,39 @@ function MessageBubble({
     showAvatar: boolean;
     currentUserId: number;
     onReply: () => void;
+    onEdit: () => void;
     onDelete: () => void;
     onImageClick: (url: string) => void;
 }) {
     const [, copy] = useClipboard();
+
+    // Handle deleted messages - show placeholder bubble
+    if (message.deleted_at) {
+        const deletedByName = message.user?.name || 'Someone';
+        const displayText = isOwn
+            ? 'You deleted this message'
+            : `${deletedByName} deleted this message`;
+        const deletedTime = format(new Date(message.deleted_at), 'h:mm a');
+
+        return (
+            <div className={cn('group flex gap-2', isOwn ? 'flex-row-reverse' : 'flex-row')}>
+                {/* Avatar placeholder for alignment */}
+                {!isOwn && <div className="w-8 shrink-0" />}
+                
+                <div className={cn(
+                    'rounded-2xl px-4 py-2 max-w-[75%] border border-dashed',
+                    'bg-muted/30 border-muted-foreground/20'
+                )}>
+                    <p className="text-sm italic text-muted-foreground">
+                        {displayText}
+                    </p>
+                    <span className="text-[10px] text-muted-foreground/70">
+                        {deletedTime}
+                    </span>
+                </div>
+            </div>
+        );
+    }
 
     if (message.type === 'system') {
         // Personalize system messages based on current user's perspective
@@ -379,6 +411,12 @@ function MessageBubble({
                                 Copy
                             </DropdownMenuItem>
                         )}
+                        {isOwn && message.content && (
+                            <DropdownMenuItem onClick={onEdit}>
+                                <Pencil className="mr-2 h-4 w-4" />
+                                Edit
+                            </DropdownMenuItem>
+                        )}
                         {isOwn && (
                             <DropdownMenuItem onClick={onDelete} className="text-destructive">
                                 <Trash2 className="mr-2 h-4 w-4" />
@@ -399,18 +437,21 @@ export function MessageArea({
     isLoading,
     onLoadMore,
     onReply,
+    onEdit,
     onDelete,
     typingUsers,
     conversationId,
 }: MessageAreaProps) {
     const containerRef = React.useRef<HTMLDivElement>(null);
     const bottomRef = React.useRef<HTMLDivElement>(null);
+    const topAnchorRef = React.useRef<HTMLDivElement>(null);
     const [previewImage, setPreviewImage] = React.useState<string | null>(null);
     const prevMessageCountRef = React.useRef(0);
     const hasScrolledRef = React.useRef(false);
     const prevConversationIdRef = React.useRef<number | null | undefined>(null);
     const isLoadingOlderRef = React.useRef(false);
-    const scrollHeightBeforeLoadRef = React.useRef<number>(0);
+    const prevScrollHeightRef = React.useRef<number>(0);
+    const prevScrollTopRef = React.useRef<number>(0);
 
     // Reset scroll state when conversation changes
     React.useEffect(() => {
@@ -419,27 +460,47 @@ export function MessageArea({
             prevMessageCountRef.current = 0;
             prevConversationIdRef.current = conversationId;
             isLoadingOlderRef.current = false;
-            scrollHeightBeforeLoadRef.current = 0;
+            prevScrollHeightRef.current = 0;
+            prevScrollTopRef.current = 0;
         }
     }, [conversationId]);
 
-    // Preserve scroll position when loading older messages - runs synchronously before paint
+    // Track if we just finished loading older messages to prevent auto-scroll interference
+    const justLoadedOlderRef = React.useRef(false);
+
+    // Preserve scroll position when loading older messages using scrollHeight difference
     React.useLayoutEffect(() => {
-        if (isLoadingOlderRef.current && containerRef.current && scrollHeightBeforeLoadRef.current > 0) {
+        if (isLoadingOlderRef.current && containerRef.current && prevScrollHeightRef.current > 0) {
             const newScrollHeight = containerRef.current.scrollHeight;
-            const scrollDiff = newScrollHeight - scrollHeightBeforeLoadRef.current;
-            // Restore scroll position by adding the difference in height
-            containerRef.current.scrollTop = scrollDiff;
-            // Reset flags
+            const heightDifference = newScrollHeight - prevScrollHeightRef.current;
+            const newScrollTop = prevScrollTopRef.current + heightDifference;
+            
+            // Set new scroll position to maintain the same content in view
+            containerRef.current.scrollTop = newScrollTop;
+            
+            // Mark that we just loaded older messages to prevent other effects from scrolling
+            // This will be reset after a delay to allow async operations to complete
+            justLoadedOlderRef.current = true;
+            
+            // Reset the flag after a delay to allow image loading callbacks to also be blocked
+            setTimeout(() => {
+                justLoadedOlderRef.current = false;
+            }, 1500);
+            
+            // Reset other flags
             isLoadingOlderRef.current = false;
-            scrollHeightBeforeLoadRef.current = 0;
+            prevScrollHeightRef.current = 0;
+            prevScrollTopRef.current = 0;
             // Update message count to prevent auto-scroll effect from firing
             prevMessageCountRef.current = messages.length;
         }
     }, [messages]);
 
-    // Helper function to scroll to bottom
+    // Helper function to scroll to bottom - respects the justLoadedOlderRef flag
     const scrollToBottom = React.useCallback((behavior: ScrollBehavior = 'instant') => {
+        // Don't scroll to bottom if we just loaded older messages
+        if (justLoadedOlderRef.current) return;
+        
         if (containerRef.current) {
             containerRef.current.scrollTop = containerRef.current.scrollHeight;
         }
@@ -504,6 +565,9 @@ export function MessageArea({
         if (!containerRef.current) return;
 
         const observer = new MutationObserver((mutations) => {
+            // Don't scroll to bottom if we're loading older messages
+            if (isLoadingOlderRef.current || justLoadedOlderRef.current) return;
+            
             for (const mutation of mutations) {
                 if (mutation.type === 'childList' && mutation.addedNodes.length > 0) {
                     // Check if any added nodes contain images
@@ -549,13 +613,22 @@ export function MessageArea({
             });
         });
     }, [messages, waitForImagesAndScroll]);
-
+    
     // Auto-scroll when new messages arrive (not on initial load - handled above)
     React.useEffect(() => {
         if (messages.length === 0) return;
         
         // Skip if we're loading older messages - the layoutEffect handles scroll preservation
-        if (isLoadingOlderRef.current) return;
+        if (isLoadingOlderRef.current) {
+            return;
+        }
+        
+        // Skip if we just finished loading older messages - don't scroll or do anything
+        // The justLoadedOlderRef flag is managed by the layoutEffect with a timeout
+        if (justLoadedOlderRef.current) {
+            prevMessageCountRef.current = messages.length;
+            return;
+        }
         
         const prevCount = prevMessageCountRef.current;
         const currentCount = messages.length;
@@ -564,7 +637,9 @@ export function MessageArea({
         if (!hasScrolledRef.current) return;
         
         // Check if this is a new message (not older messages loaded at top)
-        const wasNewMessage = prevCount > 0 && currentCount > prevCount;
+        // A new message is when count increases by a small amount (1-3 usually)
+        // Loading older messages typically adds many more messages at once
+        const wasNewMessage = prevCount > 0 && currentCount > prevCount && (currentCount - prevCount) <= 5;
         
         // Scroll when new messages arrive (not older messages)
         if (wasNewMessage && containerRef.current) {
@@ -593,9 +668,22 @@ export function MessageArea({
         // Since messages are reversed (newest first displayed at bottom),
         // we load more when scrolling up (near top)
         if (target.scrollTop < 100 && hasMore && !isLoading && !isLoadingOlderRef.current) {
-            // Save scroll height before loading older messages
+            // Save scroll state for position preservation
             isLoadingOlderRef.current = true;
-            scrollHeightBeforeLoadRef.current = target.scrollHeight;
+            prevScrollHeightRef.current = target.scrollHeight;
+            prevScrollTopRef.current = target.scrollTop;
+            onLoadMore();
+        }
+    }, [hasMore, isLoading, onLoadMore]);
+
+    // Handler for the "Load earlier messages" button
+    const handleLoadMoreClick = React.useCallback(() => {
+        if (hasMore && !isLoading && !isLoadingOlderRef.current && containerRef.current) {
+            // Save scroll state for position preservation
+            isLoadingOlderRef.current = true;
+            prevScrollHeightRef.current = containerRef.current.scrollHeight;
+            prevScrollTopRef.current = containerRef.current.scrollTop;
+            
             onLoadMore();
         }
     }, [hasMore, isLoading, onLoadMore]);
@@ -659,7 +747,7 @@ export function MessageArea({
                             {isLoading ? (
                                 <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
                             ) : (
-                                <Button variant="ghost" size="sm" onClick={onLoadMore}>
+                                <Button variant="ghost" size="sm" onClick={handleLoadMoreClick}>
                                     Load earlier messages
                                 </Button>
                             )}
@@ -679,6 +767,7 @@ export function MessageArea({
                                             showAvatar={shouldShowAvatar(groupMessages, index)}
                                             currentUserId={currentUser.id}
                                             onReply={() => onReply(message)}
+                                            onEdit={() => onEdit(message)}
                                             onDelete={() => onDelete(message.id)}
                                             onImageClick={setPreviewImage}
                                         />

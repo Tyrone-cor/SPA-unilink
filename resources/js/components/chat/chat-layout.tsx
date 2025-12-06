@@ -20,6 +20,7 @@ interface ChatLayoutProps {
     replyTo: ChatMessage | null;
     onSelectConversation: (conversation: ChatConversation) => void;
     onSendMessage: (content: string, attachments?: File[], replyToId?: number) => Promise<void>;
+    onEditMessage: (message: ChatMessage) => void;
     onDeleteMessage: (messageId: number) => void;
     onReply: (message: ChatMessage) => void;
     onCancelReply: () => void;
@@ -36,7 +37,7 @@ interface ChatLayoutProps {
     onBlockUser?: (userId: number) => Promise<void>;
     onToggleMute?: (muted: boolean) => Promise<void>;
     onSearchMessages?: (query: string) => Promise<ChatMessage[]>;
-    onScrollToMessage?: (messageId: number) => void;
+    onScrollToMessage?: (messageId: number) => Promise<void> | void;
     onBack?: () => void;
 }
 
@@ -52,6 +53,7 @@ export function ChatLayout({
     replyTo,
     onSelectConversation,
     onSendMessage,
+    onEditMessage,
     onDeleteMessage,
     onReply,
     onCancelReply,
@@ -157,6 +159,7 @@ export function ChatLayout({
                             isLoading={isLoadingMessages}
                             onLoadMore={onLoadMoreMessages}
                             onReply={onReply}
+                            onEdit={onEditMessage}
                             onDelete={onDeleteMessage}
                             typingUsers={typingUsers}
                             conversationId={selectedConversation?.id}

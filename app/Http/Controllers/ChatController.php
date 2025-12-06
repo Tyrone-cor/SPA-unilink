@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Events\Chat\ConversationUpdated;
-use App\Events\Chat\MessageDeleted;
 use App\Events\Chat\MessageSent;
 use App\Events\Chat\MessageUpdated;
 use App\Events\Chat\ParticipantsUpdated;
@@ -128,7 +127,9 @@ class ChatController extends Controller
             abort(403, 'You are not a participant in this conversation');
         }
 
+        // Include soft-deleted messages so deleted placeholders are shown
         $messages = $conversation->messages()
+            ->withTrashed()
             ->with(['user', 'attachments', 'replyTo.user'])
             ->orderByDesc('created_at')
             ->cursorPaginate(30);
@@ -452,7 +453,7 @@ class ChatController extends Controller
     }
 
     /**
-     * Delete a message
+     * Delete a message (soft delete - keeps placeholder visible)
      */
     public function deleteMessage(Request $request, ChatMessage $message): JsonResponse
     {
@@ -463,38 +464,33 @@ class ChatController extends Controller
         }
 
         $conversationId = $message->conversation_id;
-        $messageId = $message->id;
         $conversation = $message->conversation;
 
-        // Delete attachments
+        // Delete attachments from storage
         foreach ($message->attachments as $attachment) {
             Storage::disk('public')->delete($attachment->file_path);
             if ($attachment->thumbnail_path) {
                 Storage::disk('public')->delete($attachment->thumbnail_path);
             }
+            $attachment->delete();
         }
 
+        // Soft delete the message (sets deleted_at)
         $message->delete();
 
-        // Create a system message indicating the message was deleted
-        $systemMessage = ChatMessage::create([
-            'conversation_id' => $conversationId,
-            'user_id' => $user->id,
-            'content' => $user->name.' deleted a message',
-            'type' => 'system',
-        ]);
+        // Reload the message with deleted_at for broadcast
+        $deletedMessage = ChatMessage::withTrashed()->with(['user'])->find($message->id);
 
-        // Broadcast the deletion and the new system message
-        broadcast(new MessageDeleted($conversationId, $messageId))->toOthers();
-        broadcast(new MessageSent($systemMessage->load(['user', 'attachments', 'replyTo.user'])))->toOthers();
+        // Broadcast the updated message with deleted_at so clients can show placeholder
+        broadcast(new MessageUpdated($deletedMessage))->toOthers();
 
-        // Update the conversation to reflect the new latest message
+        // Update the conversation to reflect the latest message
         $conversation->load(['activeParticipants.user', 'latestMessage']);
         broadcast(new ConversationUpdated($conversation, 'message_deleted'))->toOthers();
 
         return response()->json([
             'message' => 'Message deleted',
-            'system_message' => new ChatMessageResource($systemMessage),
+            'deleted_message' => new ChatMessageResource($deletedMessage),
         ]);
     }
 
@@ -935,6 +931,56 @@ class ChatController extends Controller
         return response()->json([
             'messages' => ChatMessageResource::collection($messages),
             'total' => $messages->count(),
+        ]);
+    }
+
+    /**
+     * Load messages until a specific message ID is included
+     * Used for navigating to search results that are in older messages
+     */
+    public function messagesUntil(Request $request, ChatConversation $conversation): JsonResponse
+    {
+        $user = $request->user();
+
+        if (! $conversation->hasUser($user->id)) {
+            abort(403, 'You are not a participant in this conversation');
+        }
+
+        $request->validate([
+            'message_id' => 'required|integer|exists:chat_messages,id',
+        ]);
+
+        $targetMessageId = $request->input('message_id');
+
+        // Get the target message to find its created_at timestamp
+        $targetMessage = $conversation->messages()
+            ->withTrashed()
+            ->where('id', $targetMessageId)
+            ->first();
+
+        if (! $targetMessage) {
+            return response()->json(['error' => 'Message not found in this conversation'], 404);
+        }
+
+        // Load all messages from newest to the target message (inclusive)
+        // We order by created_at DESC, so we get messages WHERE created_at >= target's created_at
+        $messages = $conversation->messages()
+            ->withTrashed()
+            ->with(['user', 'attachments', 'replyTo.user'])
+            ->where('created_at', '>=', $targetMessage->created_at)
+            ->orderByDesc('created_at')
+            ->get();
+
+        // Check if there are more messages older than the target
+        $hasMore = $conversation->messages()
+            ->withTrashed()
+            ->where('created_at', '<', $targetMessage->created_at)
+            ->exists();
+
+        return response()->json([
+            'messages' => ChatMessageResource::collection($messages),
+            'has_more' => $hasMore,
+            'target_message_id' => $targetMessageId,
         ]);
     }
 

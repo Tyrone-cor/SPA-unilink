@@ -22,6 +22,7 @@ import {
     startPrivateConversation,
     createGroup,
     sendMessage,
+    updateMessage,
     deleteMessage,
     typing,
     markAsRead,
@@ -29,6 +30,7 @@ import {
     leaveGroup as leaveGroupAction,
     toggleMute as toggleMuteAction,
     searchMessages as searchMessagesAction,
+    messagesUntil as messagesUntilAction,
     removeParticipant,
 } from '@/actions/App/Http/Controllers/ChatController';
 
@@ -518,7 +520,37 @@ export function useChat(
         }
     }, [conversationUuid, conversationId, options]);
 
-    // Delete a message
+    // Edit a message
+    const edit = useCallback(async (messageId: number, newContent: string) => {
+        try {
+            const response = await fetch(updateMessage(messageId).url, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...getRequestHeaders(),
+                },
+                body: JSON.stringify({ content: newContent }),
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.error || 'Failed to edit message');
+            }
+
+            // Update the message in state optimistically
+            setMessages(prev => prev.map(m =>
+                m.id === messageId ? data.message : m
+            ));
+
+            return data.message;
+        } catch (err) {
+            console.error('Error editing message:', err);
+            throw err;
+        }
+    }, []);
+
+    // Delete a message (soft delete - keeps placeholder visible)
     const remove = useCallback(async (messageId: number) => {
         try {
             const response = await fetch(deleteMessage(messageId).url, {
@@ -526,13 +558,16 @@ export function useChat(
                 headers: getRequestHeaders(),
             });
 
+            const data = await response.json();
+
             if (!response.ok) {
-                const data = await response.json();
                 throw new Error(data.error || 'Failed to delete message');
             }
 
-            // Optimistically remove the message
-            setMessages(prev => prev.filter(m => m.id !== messageId));
+            // Update the message with deleted_at timestamp instead of removing
+            setMessages(prev => prev.map(m =>
+                m.id === messageId ? { ...m, deleted_at: new Date().toISOString() } : m
+            ));
         } catch (err) {
             console.error('Error deleting message:', err);
             throw err;
@@ -647,6 +682,37 @@ export function useChat(
         } catch (err) {
             console.error('Error searching messages:', err);
             return [];
+        }
+    }, [conversationUuid]);
+
+    // Load messages until a specific message ID is included (for navigating to search results)
+    const loadMessagesUntil = useCallback(async (messageId: number): Promise<{ success: boolean; hasMore: boolean }> => {
+        if (!conversationUuid) return { success: false, hasMore: false };
+
+        try {
+            const url = new URL(messagesUntilAction(conversationUuid).url, window.location.origin);
+            url.searchParams.set('message_id', messageId.toString());
+
+            const response = await fetch(url.toString(), {
+                headers: getRequestHeaders(),
+            });
+
+            if (!response.ok) {
+                const data = await response.json();
+                throw new Error(data.error || 'Failed to load messages');
+            }
+
+            const data = await response.json();
+            
+            // Replace messages with the loaded ones (which include all messages from newest to target)
+            setMessages(data.messages);
+            setHasMore(data.has_more);
+            setNextCursor(null); // Reset cursor since we loaded a custom range
+            
+            return { success: true, hasMore: data.has_more };
+        } catch (err) {
+            console.error('Error loading messages until target:', err);
+            return { success: false, hasMore: false };
         }
     }, [conversationUuid]);
 
@@ -829,8 +895,10 @@ export function useChat(
         hasMore,
         typingUsers,
         send,
+        edit,
         remove,
         loadMore,
+        loadMessagesUntil,
         sendTyping,
         markRead,
         leaveGroup,
