@@ -2,6 +2,9 @@ import * as React from 'react';
 import { format, isToday, isYesterday, isSameDay } from 'date-fns';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import AudioPlayer from 'react-h5-audio-player';
+import 'react-h5-audio-player/lib/styles.css';
+import Microlink from '@microlink/react';
 import {
     MoreVertical,
     Reply,
@@ -32,6 +35,38 @@ import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { type ChatMessage, type ChatAttachment, type TypingUser } from '@/types/chat';
 import { type User } from '@/types';
 import { useClipboard } from '@/hooks/use-clipboard';
+
+// URL regex pattern to extract URLs from message content
+const URL_REGEX = /https?:\/\/[^\s<]+[^<.,:;"')\]\s]/g;
+
+// Extract URLs from message content
+function extractUrls(content: string): string[] {
+    const matches = content.match(URL_REGEX);
+    return matches ? [...new Set(matches)] : [];
+}
+
+// Link preview component using Microlink
+function LinkPreview({ url }: { url: string }) {
+    const [hasError, setHasError] = React.useState(false);
+
+    if (hasError) {
+        return null;
+    }
+
+    return (
+        <div className="chat-link-preview mt-2 max-w-sm">
+            <Microlink
+                url={url}
+                size="small"
+                style={{
+                    borderRadius: '0.5rem',
+                    overflow: 'hidden',
+                }}
+                onError={() => setHasError(true)}
+            />
+        </div>
+    );
+}
 
 interface MessageAreaProps {
     messages: ChatMessage[];
@@ -81,19 +116,6 @@ function DateSeparator({ date }: { date: Date }) {
 }
 
 function AttachmentPreview({ attachment, onClick }: { attachment: ChatAttachment; onClick?: () => void }) {
-    const [isPlaying, setIsPlaying] = React.useState(false);
-    const audioRef = React.useRef<HTMLAudioElement>(null);
-
-    const handleAudioToggle = () => {
-        if (!audioRef.current) return;
-        if (isPlaying) {
-            audioRef.current.pause();
-        } else {
-            audioRef.current.play();
-        }
-        setIsPlaying(!isPlaying);
-    };
-
     if (attachment.file_type === 'image') {
         return (
             <button
@@ -125,29 +147,22 @@ function AttachmentPreview({ attachment, onClick }: { attachment: ChatAttachment
 
     if (attachment.file_type === 'audio') {
         return (
-            <div className="flex items-center gap-3 cursor-pointer rounded-lg bg-muted/50 p-3">
-                <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={handleAudioToggle}
-                    className="h-10 w-10 rounded-full"
-                >
-                    {isPlaying ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5" />}
-                </Button>
-                <audio
-                    ref={audioRef}
+            <div className="w-full max-w-sm rounded-lg overflow-hidden chat-audio-player">
+                <AudioPlayer
                     src={attachment.url}
-                    onEnded={() => setIsPlaying(false)}
-                    className="hidden"
+                    showJumpControls={false}
+                    showDownloadProgress={true}
+                    showFilledProgress={true}
+                    layout="horizontal-reverse"
+                    customAdditionalControls={[]}
+                    customVolumeControls={[]}
+                    autoPlayAfterSrcChange={false}
+                    header={
+                        <div className="text-xs font-medium text-muted-foreground truncate mb-1 px-1">
+                            {attachment.original_filename}
+                        </div>
+                    }
                 />
-                <div className="flex-1">
-                    <p className="text-sm font-medium truncate">{attachment.original_filename}</p>
-                    {attachment.duration && (
-                        <p className="text-xs text-muted-foreground">
-                            {Math.floor(attachment.duration / 60)}:{String(attachment.duration % 60).padStart(2, '0')}
-                        </p>
-                    )}
-                </div>
             </div>
         );
     }
@@ -270,6 +285,14 @@ function MessageBubble({
                         </div>
                     )}
 
+                    {/* Link previews for URLs in the message */}
+                    {message.content && (() => {
+                        const urls = extractUrls(message.content);
+                        // Only show first link preview to avoid cluttering the chat
+                        const firstUrl = urls[0];
+                        return firstUrl ? <LinkPreview key={firstUrl} url={firstUrl} /> : null;
+                    })()}
+
                     {/* Attachments */}
                     {message.attachments && message.attachments.length > 0 && (
                         <div className="mt-2 space-y-2">
@@ -327,10 +350,18 @@ function MessageBubble({
                 )}
             </div>
 
-            {/* Actions dropdown - appears on left for own messages, right for received */}
-            <div className={cn(
-                'opacity-0 group-hover:opacity-100 transition-opacity shrink-0 self-center'
-            )}>
+            <div
+                className={cn(
+                    // Always visible on mobile
+                    'opacity-100',
+
+                    // On large screens: hidden by default, show on hover
+                    'xl:opacity-0 lg:group-hover:opacity-100',
+
+                    // Transitions + layout rules
+                    'transition-opacity shrink-0 self-center'
+                )}
+            >
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                         <Button variant="ghost" size="icon" className="h-6 w-6">

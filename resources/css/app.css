@@ -354,3 +354,76 @@
         transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
     }
 }
+
+/* Custom styles for react-h5-audio-player in chat */
+.chat-audio-player .rhap_container {
+    background-color: var(--muted);
+    border-radius: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    box-shadow: none;
+}
+
+.chat-audio-player .rhap_main-controls-button,
+.chat-audio-player .rhap_volume-button {
+    color: var(--foreground);
+}
+
+.chat-audio-player .rhap_progress-bar,
+.chat-audio-player .rhap_volume-bar {
+    background-color: var(--border);
+}
+
+.chat-audio-player .rhap_progress-filled,
+.chat-audio-player .rhap_volume-filled {
+    background-color: var(--primary-color);
+}
+
+.chat-audio-player .rhap_progress-indicator,
+.chat-audio-player .rhap_volume-indicator {
+    background-color: var(--primary-color);
+    width: 12px;
+    height: 12px;
+    margin-left: -6px;
+    top: -4px;
+}
+
+.chat-audio-player .rhap_time {
+    color: var(--muted-foreground);
+    font-size: 0.75rem;
+}
+
+.chat-audio-player .rhap_download-progress {
+    background-color: var(--border);
+}
+
+.dark .chat-audio-player .rhap_container {
+    background-color: hsl(var(--muted) / 0.5);
+}
+
+/* Microlink card styling for chat messages */
+.chat-link-preview .microlink_card {
+    border-radius: 0.5rem !important;
+    border-color: var(--border) !important;
+    overflow: hidden;
+    max-width: 100%;
+}
+
+.dark .chat-link-preview .microlink_card {
+    background-color: var(--muted) !important;
+    border-color: var(--border) !important;
+}
+
+.chat-link-preview .microlink_card__content_title {
+    color: var(--foreground) !important;
+    font-size: 0.875rem !important;
+}
+
+.chat-link-preview .microlink_card__content_description {
+    color: var(--muted-foreground) !important;
+    font-size: 0.75rem !important;
+}
+
+.chat-link-preview .microlink_card__content_url {
+    color: var(--primary-color) !important;
+    font-size: 0.75rem !important;
+}

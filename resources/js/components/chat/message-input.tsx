@@ -9,6 +9,7 @@ import {
     StopCircle,
     Loader2,
 } from 'lucide-react';
+import EmojiPicker, { Theme, EmojiClickData, EmojiStyle } from 'emoji-picker-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -23,6 +24,7 @@ import {
     TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { type ChatMessage } from '@/types/chat';
+import { useAppearance } from '@/hooks/use-appearance';
 
 interface MessageInputProps {
     onSendMessage: (content: string, attachments?: File[], replyToId?: number) => Promise<void>;
@@ -30,41 +32,6 @@ interface MessageInputProps {
     onCancelReply?: () => void;
     onTyping?: (isTyping: boolean) => void;
     disabled?: boolean;
-}
-
-// Common emoji categories for quick access
-const EMOJI_CATEGORIES = [
-    { name: 'Smileys', emojis: ['😀', '😂', '🥹', '😊', '😍', '🤔', '😢', '😡', '🥳', '😎', '🤗', '😴'] },
-    { name: 'Gestures', emojis: ['👍', '👎', '👏', '🙌', '🤝', '✌️', '🤞', '💪', '🙏', '👋', '✋', '🤙'] },
-    { name: 'Hearts', emojis: ['❤️', '🧡', '💛', '💚', '💙', '💜', '🖤', '🤍', '💕', '💖', '💗', '💓'] },
-    { name: 'Objects', emojis: ['🎉', '🎊', '🎁', '🔥', '⭐', '✨', '💡', '📌', '📎', '✅', '❌', '⚡'] },
-];
-
-function EmojiPicker({ onSelect }: { onSelect: (emoji: string) => void }) {
-    return (
-        <div className="w-72 p-2">
-            <div className="space-y-3">
-                {EMOJI_CATEGORIES.map(category => (
-                    <div key={category.name}>
-                        <p className="text-xs font-medium text-muted-foreground mb-1">
-                            {category.name}
-                        </p>
-                        <div className="grid grid-cols-6 gap-1">
-                            {category.emojis.map(emoji => (
-                                <button
-                                    key={emoji}
-                                    onClick={() => onSelect(emoji)}
-                                    className="p-1.5 text-xl hover:bg-accent rounded transition-colors"
-                                >
-                                    {emoji}
-                                </button>
-                            ))}
-                        </div>
-                    </div>
-                ))}
-            </div>
-        </div>
-    );
 }
 
 function AttachmentPreview({
@@ -145,6 +112,7 @@ export function MessageInput({
     onTyping,
     disabled,
 }: MessageInputProps) {
+    const { appearance } = useAppearance();
     const [attachments, setAttachments] = React.useState<File[]>([]);
     const [isRecording, setIsRecording] = React.useState(false);
     const [recordingTime, setRecordingTime] = React.useState(0);
@@ -160,6 +128,53 @@ export function MessageInput({
     const audioChunksRef = React.useRef<Blob[]>([]);
     const typingTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
     const resizeRafRef = React.useRef<number | null>(null);
+
+    // Get the appropriate emoji picker theme based on the current appearance
+    const getEmojiPickerTheme = (): Theme => {
+        if (appearance === 'system') {
+            return window.matchMedia('(prefers-color-scheme: dark)').matches ? Theme.DARK : Theme.LIGHT;
+        }
+        return appearance === 'dark' ? Theme.DARK : Theme.LIGHT;
+    };
+
+    // Emoji picker component with theme support
+    const EmojiPickerComponent = React.useMemo(() => {
+        const handleEmojiClick = (emojiData: EmojiClickData) => {
+            if (textareaRef.current) {
+                const textarea = textareaRef.current;
+                const start = textarea.selectionStart;
+                const end = textarea.selectionEnd;
+                const currentValue = textarea.value;
+                const emoji = emojiData.emoji;
+                const newValue = currentValue.substring(0, start) + emoji + currentValue.substring(end);
+                textarea.value = newValue;
+                
+                // Move cursor after emoji
+                const newCursorPos = start + emoji.length;
+                textarea.setSelectionRange(newCursorPos, newCursorPos);
+                
+                // Update hasContent state
+                setHasContent(newValue.trim().length > 0);
+            }
+            setEmojiOpen(false);
+            textareaRef.current?.focus();
+        };
+
+        return () => (
+            <EmojiPicker
+                onEmojiClick={handleEmojiClick}
+                theme={getEmojiPickerTheme()}
+                emojiStyle={EmojiStyle.APPLE}
+                height={400}
+                width={350}
+                searchPlaceHolder="Search emoji..."
+                previewConfig={{
+                    showPreview: false,
+                }}
+                lazyLoadEmojis={true}
+            />
+        );
+    }, [appearance]);
 
     // Handle typing indicator - debounced
     const handleTyping = React.useCallback(() => {
@@ -222,30 +237,6 @@ export function MessageInput({
     // Remove attachment
     const removeAttachment = (index: number) => {
         setAttachments(prev => prev.filter((_, i) => i !== index));
-    };
-
-    // Handle emoji selection
-    const handleEmojiSelect = (emoji: string) => {
-        if (textareaRef.current) {
-            const textarea = textareaRef.current;
-            const start = textarea.selectionStart;
-            const end = textarea.selectionEnd;
-            const currentValue = textarea.value;
-            const newValue = currentValue.substring(0, start) + emoji + currentValue.substring(end);
-            textarea.value = newValue;
-            
-            // Move cursor after emoji
-            const newCursorPos = start + emoji.length;
-            textarea.setSelectionRange(newCursorPos, newCursorPos);
-            
-            // Update hasContent state
-            setHasContent(newValue.trim().length > 0);
-            
-            // Resize textarea
-            resizeTextarea(textarea);
-        }
-        setEmojiOpen(false);
-        textareaRef.current?.focus();
     };
 
     // Start audio recording
@@ -469,8 +460,8 @@ export function MessageInput({
                                 <Smile className="h-5 w-5" />
                             </Button>
                         </PopoverTrigger>
-                        <PopoverContent side="top" align="end" className="p-0">
-                            <EmojiPicker onSelect={handleEmojiSelect} />
+                        <PopoverContent side="top" align="end" className="p-0 w-auto border-0">
+                            <EmojiPickerComponent />
                         </PopoverContent>
                     </Popover>
                 </div>
