@@ -13,6 +13,7 @@ use App\Http\Controllers\QrCodeController;
 use App\Http\Controllers\ReportedPostController;
 use App\Http\Controllers\SavedPostController;
 use App\Http\Controllers\ScholarshipController;
+use App\Http\Controllers\SidebarController;
 use App\Http\Controllers\UniversityController;
 use Illuminate\Support\Facades\Route;
 
@@ -74,6 +75,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('my/connected-with', [ConnectionManagementController::class, 'following'])->name('connection-management.connected-with');
     Route::get('my/connections/search', [ConnectionManagementController::class, 'searchFollowers'])->name('connection-management.connections.search');
     Route::get('my/connected-with/search', [ConnectionManagementController::class, 'searchFollowing'])->name('connection-management.connected-with.search');
+
+    // Sidebar API routes
+    Route::get('api/sidebar/recent-conversations', [SidebarController::class, 'recentConversations'])->name('sidebar.recent-conversations');
+    Route::get('api/sidebar/suggested-connections', [SidebarController::class, 'suggestedConnections'])->name('sidebar.suggested-connections');
 
     // Organization routes
     Route::get('organizations', [OrganizationController::class, 'index'])->name('organizations.index');

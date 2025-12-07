@@ -61,14 +61,52 @@ function ConversationItem({
     // Personalize system messages based on current user's perspective
     const getPersonalizedContent = () => {
         const message = conversation.latest_message;
-        if (!message?.content) return null;
+        if (!message) return null;
         
         // Use the centralized personalization utility for system messages
         if (message.type === 'system' && currentUserId) {
             return personalizeSystemMessage(message, currentUserId);
         }
         
-        return message.content;
+        // Get sender name for media messages
+        const getSenderName = () => {
+            if (!message.user) return 'Someone';
+            if (message.user_id === currentUserId) return 'You';
+            return message.user.name?.split(' ')[0] || 'Someone';
+        };
+        
+        // Handle media types with sender name
+        if (message.type === 'image') {
+            return `${getSenderName()} sent an image`;
+        }
+        if (message.type === 'file') {
+            return `${getSenderName()} sent a file`;
+        }
+        if (message.type === 'audio') {
+            return `${getSenderName()} sent an audio`;
+        }
+        if (message.type === 'video') {
+            return `${getSenderName()} sent a video`;
+        }
+        
+        // Check if message has attachments
+        if (message.attachments && message.attachments.length > 0) {
+            const attachment = message.attachments[0];
+            const fileType = attachment.file_type || 'file';
+            if (message.content && message.content.trim() !== '') {
+                // Has both text and attachment - show text
+                return message.content;
+            }
+            return `${getSenderName()} sent ${fileType === 'image' ? 'an image' : fileType === 'audio' ? 'an audio' : fileType === 'video' ? 'a video' : 'a file'}`;
+        }
+        
+        // Text message with content
+        if (message.content && message.content.trim() !== '') {
+            return message.content;
+        }
+        
+        // Fallback - treat as a message was sent
+        return `${getSenderName()} sent a message`;
     };
 
     const personalizedContent = getPersonalizedContent();
@@ -76,13 +114,7 @@ function ConversationItem({
         ? personalizedContent.length > 40
             ? `${personalizedContent.slice(0, 40)}...`
             : personalizedContent
-        : conversation.latest_message?.type === 'image'
-            ? '📷 Image'
-            : conversation.latest_message?.type === 'file'
-                ? '📎 File'
-                : conversation.latest_message?.type === 'audio'
-                    ? '🎵 Audio'
-                    : null;
+        : null;
 
     return (
         <button
@@ -134,9 +166,15 @@ function ConversationItem({
                             ? 'font-medium text-foreground'
                             : 'text-muted-foreground'
                     )}>
-                        {conversation.latest_message?.user?.name && conversation.type === 'group' && (
+                        {/* Only show sender prefix for text messages in groups, not for media (already included in preview) */}
+                        {conversation.latest_message?.user?.name && 
+                         conversation.type === 'group' && 
+                         conversation.latest_message.type === 'text' &&
+                         conversation.latest_message.content && (
                             <span className="font-medium">
-                                {conversation.latest_message.user.name.split(' ')[0]}:{' '}
+                                {conversation.latest_message.user_id === currentUserId 
+                                    ? 'You' 
+                                    : conversation.latest_message.user.name.split(' ')[0]}:{' '}
                             </span>
                         )}
                         {lastMessagePreview}

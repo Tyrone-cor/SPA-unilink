@@ -21,7 +21,7 @@ class ConversationUpdated implements ShouldBroadcast
         public ChatConversation $conversation,
         public string $action = 'updated'
     ) {
-        $this->conversation->load(['activeParticipants.user', 'latestMessage.user']);
+        $this->conversation->load(['activeParticipants.user', 'latestMessage.user', 'latestMessage.attachments']);
 
         // Pre-calculate per-user data for each participant
         foreach ($this->conversation->activeParticipants as $participant) {
@@ -56,6 +56,19 @@ class ConversationUpdated implements ShouldBroadcast
         $latestMessage = null;
         if ($conversation->latestMessage) {
             $msg = $conversation->latestMessage;
+
+            // Build attachments array for sidebar preview
+            $attachments = [];
+            if ($msg->attachments && $msg->attachments->count() > 0) {
+                foreach ($msg->attachments as $attachment) {
+                    $attachments[] = [
+                        'id' => $attachment->id,
+                        'file_type' => $attachment->file_type,
+                        'filename' => $attachment->filename,
+                    ];
+                }
+            }
+
             $latestMessage = [
                 'id' => $msg->id,
                 'conversation_id' => $msg->conversation_id,
@@ -67,6 +80,7 @@ class ConversationUpdated implements ShouldBroadcast
                 ] : null,
                 'content' => $msg->content,
                 'type' => $msg->type,
+                'attachments' => $attachments,
                 'metadata' => $msg->metadata,
                 'created_at' => $msg->created_at->toISOString(),
             ];

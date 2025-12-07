@@ -201,8 +201,29 @@ export function useConversations(userId?: number, activeConversationId?: number 
                     // Merge with existing data to preserve participants list
                     // (ConversationUpdated sends empty participants for lightweight sidebar updates)
                     const existing = prev[existingIndex];
+                    
+                    // Preserve existing latest_message if the incoming one is less complete
+                    // (e.g., missing type or attachments for media messages)
+                    let latestMessage = conversationData.latest_message;
+                    if (existing.latest_message && latestMessage) {
+                        // If same message ID, merge to preserve complete data
+                        if (existing.latest_message.id === latestMessage.id) {
+                            latestMessage = {
+                                ...existing.latest_message,
+                                ...latestMessage,
+                                // Preserve attachments if not present in update
+                                attachments: latestMessage.attachments?.length > 0 
+                                    ? latestMessage.attachments 
+                                    : existing.latest_message.attachments,
+                                // Preserve type if not present in update
+                                type: latestMessage.type || existing.latest_message.type,
+                            };
+                        }
+                    }
+                    
                     const mergedConversation = {
                         ...conversationData,
+                        latest_message: latestMessage,
                         // Preserve existing participants if update has empty array
                         participants: conversationData.participants?.length > 0 
                             ? conversationData.participants 

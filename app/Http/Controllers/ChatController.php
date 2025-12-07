@@ -36,7 +36,7 @@ class ChatController extends Controller
         $user = $request->user();
 
         $conversations = $user->activeChatConversations()
-            ->with(['activeParticipants.user', 'latestMessage.user'])
+            ->with(['activeParticipants.user', 'latestMessage.user', 'latestMessage.attachments'])
             ->orderByDesc('last_message_at')
             ->get();
 
@@ -58,7 +58,7 @@ class ChatController extends Controller
         }
 
         $conversations = $user->activeChatConversations()
-            ->with(['activeParticipants.user', 'latestMessage.user'])
+            ->with(['activeParticipants.user', 'latestMessage.user', 'latestMessage.attachments'])
             ->orderByDesc('last_message_at')
             ->get();
 
@@ -83,7 +83,7 @@ class ChatController extends Controller
         $user = $request->user();
 
         $conversations = $user->activeChatConversations()
-            ->with(['activeParticipants.user', 'latestMessage.user'])
+            ->with(['activeParticipants.user', 'latestMessage.user', 'latestMessage.attachments'])
             ->orderByDesc('last_message_at')
             ->get();
 
