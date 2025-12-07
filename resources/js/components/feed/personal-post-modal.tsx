@@ -211,7 +211,7 @@ export function PersonalPostModal({ open, onOpenChange, avatar, initials, name, 
                             onClick={closeModal}
                             className="rounded-full p-1 text-third-darkest transition hover:bg-secondary-hover hover:text-second-darkest cursor-pointer"
                         >
-                            <X className="h-5 w-5" />
+                            <X className="!h-5 !w-5" />
                         </button>
                     </div>
 
@@ -307,11 +307,11 @@ export function PersonalPostModal({ open, onOpenChange, avatar, initials, name, 
                                                                     : [...form.data.tags, tag.id],
                                                             )
                                                         }
-                                                        className="h-4 w-4 rounded border text-blue-600 focus:ring-blue-500 dark:text-blue-500"
+                                                        className="!h-4 !w-4 rounded border text-blue-600 focus:ring-blue-500 dark:text-blue-500"
                                                     />
                                                     <div className="ml-3 flex items-center">
                                                         <span
-                                                            className="inline-block h-3 w-3 rounded-full mr-2"
+                                                            className="inline-block !h-3 !w-3 rounded-full mr-2"
                                                             style={{ backgroundColor: tag.color || '#7BC74D' }}
                                                         />
                                                         <span className="text-sm text-second-darkest">{tag.name}</span>
@@ -396,7 +396,7 @@ export function PersonalPostModal({ open, onOpenChange, avatar, initials, name, 
                             >
                                 {submitting ? (
                                     <span className="inline-flex items-center gap-2">
-                                        <Loader2 className="h-4 w-4 animate-spin" /> Posting...
+                                        <Loader2 className="!h-4 !w-4 animate-spin" /> Posting...
                                     </span>
                                 ) : (
                                     'Post'
@@ -434,7 +434,7 @@ function SectionButton({
                     : 'text-second-darkest hover:bg-secondary'
             } ${disabled ? 'cursor-not-allowed opacity-40' : ''}`}
         >
-            <Icon className="h-4 w-4" />
+            <Icon className="!h-4 !w-4" />
             {label}
         </button>
     );

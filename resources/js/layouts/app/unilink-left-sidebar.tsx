@@ -90,7 +90,7 @@ export function UnilinkLeftSidebar({ variant, open = false, onClose }: UnilinkLe
             <img
                 src={auth.user.avatar ?? '/default-avatar.svg'}
                 alt={auth.user.name}
-                className="mr-3 h-9 w-9 rounded-full border-2 border-primary object-cover"
+                className="mr-3 !h-9 !w-9 rounded-full border-2 border-primary object-cover"
                 onError={(event) => {
                     (event.currentTarget as HTMLImageElement).src = '/default-avatar.svg';
                 }}
@@ -119,7 +119,7 @@ export function UnilinkLeftSidebar({ variant, open = false, onClose }: UnilinkLe
                 <span className="mr-3 text-lg text-primary">{icon}</span>
                 <span className="flex-1">{label}</span>
                 <ChevronRight
-                    className={cn('h-4 w-4 transition-transform', sections[section] && 'rotate-90')}
+                    className={cn('!h-4 !w-4 transition-transform', sections[section] && 'rotate-90')}
                 />
             </button>
             {sections[section] && (
@@ -151,7 +151,7 @@ export function UnilinkLeftSidebar({ variant, open = false, onClose }: UnilinkLe
 
                 {renderCollapsible(
                     'University',
-                    <School2 className="h-6 w-6" />,
+                    <School2 className="!h-6 !w-6" />,
                     'university',
                     universityLinks,
                 )}
@@ -166,7 +166,7 @@ export function UnilinkLeftSidebar({ variant, open = false, onClose }: UnilinkLe
                     )}
                     onClick={onClose}
                 >
-                    <Building2 className="mr-3 h-6 w-6" />
+                    <Building2 className="mr-3 !h-6 !w-6" />
                     Organizations
                 </Link>
 
@@ -180,13 +180,13 @@ export function UnilinkLeftSidebar({ variant, open = false, onClose }: UnilinkLe
                     )}
                     onClick={onClose}
                 >
-                    <Users className="mr-3 h-6 w-6" />
+                    <Users className="mr-3 !h-6 !w-6" />
                     Groups
                 </Link>
 
                 {renderCollapsible(
                     'My Network',
-                    <Network className="h-6 w-6" />,
+                    <Network className="!h-6 !w-6" />,
                     'connections',
                     networkLinks,
                 )}
@@ -201,7 +201,7 @@ export function UnilinkLeftSidebar({ variant, open = false, onClose }: UnilinkLe
                     )}
                     onClick={onClose}
                 >
-                    <GraduationCap className="mr-3 h-6 w-6" />
+                    <GraduationCap className="mr-3 !h-6 !w-6" />
                     Scholarships
                 </Link>
 
@@ -215,7 +215,7 @@ export function UnilinkLeftSidebar({ variant, open = false, onClose }: UnilinkLe
                     )}
                     onClick={onClose}
                 >
-                    <MessageCircle className="mr-3 h-6 w-6" />
+                    <MessageCircle className="mr-3 !h-6 !w-6" />
                     Messages
                 </Link>
             </div>

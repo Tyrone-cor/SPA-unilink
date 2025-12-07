@@ -475,9 +475,9 @@ export default function OrganizationPage({
                                                         </p>
                                                     </div>
                                                     {officer.pivot?.role === 'president' ? (
-                                                        <Crown className="h-5 w-5 text-purple-500 dark:text-purple-400 flex-shrink-0" />
+                                                        <Crown className="!h-5 !w-5 text-purple-500 dark:text-purple-400 flex-shrink-0" />
                                                     ) : (
-                                                        <User className="h-5 w-5 text-blue-500 dark:text-blue-400 flex-shrink-0" />
+                                                        <User className="!h-5 !w-5 text-blue-500 dark:text-blue-400 flex-shrink-0" />
                                                     )}
                                                 </div>
                                             ))}

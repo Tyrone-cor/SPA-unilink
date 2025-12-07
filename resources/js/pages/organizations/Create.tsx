@@ -118,7 +118,7 @@ export default function CreateOrganization({ schools, approvedRequest }: CreateO
 
                 {/* Approved Request Info */}
                 <Alert className="mb-6 border-primary/50 bg-primary/5">
-                    <CheckCircle className="h-4 w-4 text-primary" />
+                    <CheckCircle className="!h-4 !w-4 text-primary" />
                     <AlertTitle className="text-primary">Approved Request</AlertTitle>
                     <AlertDescription>
                         <p className="text-sm text-muted-foreground">
@@ -416,7 +416,7 @@ export default function CreateOrganization({ schools, approvedRequest }: CreateO
                                                     type="button"
                                                     variant="destructive"
                                                     size="icon"
-                                                    className="absolute -top-2 -right-2 h-6 w-6"
+                                                    className="absolute -top-2 -right-2 !h-6 !w-6"
                                                     onClick={clearLogo}
                                                 >
                                                     <X className="w-4 h-4" />

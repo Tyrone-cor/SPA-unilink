@@ -61,14 +61,14 @@ function AttachmentPreview({
                 />
             ) : (
                 <div className="h-16 w-16 flex items-center justify-center bg-muted rounded-lg">
-                    <Paperclip className="h-6 w-6 text-muted-foreground" />
+                    <Paperclip className="!h-6 !w-6 text-muted-foreground" />
                 </div>
             )}
             <button
                 onClick={onRemove}
-                className="absolute -top-1 -right-1 h-5 w-5 flex items-center justify-center bg-destructive text-destructive-foreground rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                className="absolute -top-1 -right-1 !h-5 !w-5 flex items-center justify-center bg-destructive text-destructive-foreground rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
             >
-                <X className="h-3 w-3" />
+                <X className="!h-3 !w-3" />
             </button>
             <p className="absolute bottom-0 left-0 right-0 text-[8px] text-center bg-black/50 text-white truncate rounded-b-lg px-1">
                 {file.name.length > 12 ? `${file.name.slice(0, 12)}...` : file.name}
@@ -96,10 +96,10 @@ function ReplyPreview({
             <Button
                 variant="ghost"
                 size="icon"
-                className="h-6 w-6"
+                className="!h-6 !w-6"
                 onClick={onCancel}
             >
-                <X className="h-4 w-4" />
+                <X className="!h-4 !w-4" />
             </Button>
         </div>
     );
@@ -373,7 +373,7 @@ export function MessageInput({
             {/* Recording indicator */}
             {isRecording && (
                 <div className="flex items-center gap-3 px-4 py-2 bg-destructive/10">
-                    <div className="h-3 w-3 rounded-full bg-destructive animate-pulse" />
+                    <div className="!h-3 !w-3 rounded-full bg-destructive animate-pulse" />
                     <span className="text-sm font-medium text-destructive">
                         Recording {formatTime(recordingTime)}
                     </span>
@@ -383,7 +383,7 @@ export function MessageInput({
                         onClick={stopRecording}
                         className="ml-auto"
                     >
-                        <StopCircle className="h-4 w-4 mr-1" />
+                        <StopCircle className="!h-4 !w-4 mr-1" />
                         Stop
                     </Button>
                 </div>
@@ -417,7 +417,7 @@ export function MessageInput({
                                 onClick={() => fileInputRef.current?.click()}
                                 disabled={disabled || isRecording}
                             >
-                                <Paperclip className="h-5 w-5" />
+                                <Paperclip className="!h-5 !w-5" />
                             </Button>
                         </TooltipTrigger>
                         <TooltipContent>Attach file</TooltipContent>
@@ -431,7 +431,7 @@ export function MessageInput({
                                 onClick={() => imageInputRef.current?.click()}
                                 disabled={disabled || isRecording}
                             >
-                                <ImageIcon className="h-5 w-5" />
+                                <ImageIcon className="!h-5 !w-5" />
                             </Button>
                         </TooltipTrigger>
                         <TooltipContent>Share image</TooltipContent>
@@ -454,10 +454,10 @@ export function MessageInput({
                             <Button
                                 variant="ghost"
                                 size="icon"
-                                className="absolute right-1 bottom-1 h-8 w-8"
+                                className="absolute right-1 bottom-1 !h-8 !w-8"
                                 disabled={disabled || isRecording}
                             >
-                                <Smile className="h-5 w-5" />
+                                <Smile className="!h-5 !w-5" />
                             </Button>
                         </PopoverTrigger>
                         <PopoverContent side="top" align="end" className="p-0 w-auto border-0">
@@ -475,9 +475,9 @@ export function MessageInput({
                             size="icon"
                         >
                             {isSending ? (
-                                <Loader2 className="h-5 w-5 animate-spin" />
+                                <Loader2 className="!h-5 !w-5 animate-spin" />
                             ) : (
-                                <Send className="h-5 w-5" />
+                                <Send className="!h-5 !w-5" />
                             )}
                         </Button>
                     ) : (
@@ -490,9 +490,9 @@ export function MessageInput({
                                     disabled={disabled}
                                 >
                                     {isRecording ? (
-                                        <StopCircle className="h-5 w-5" />
+                                        <StopCircle className="!h-5 !w-5" />
                                     ) : (
-                                        <Mic className="h-5 w-5" />
+                                        <Mic className="!h-5 !w-5" />
                                     )}
                                 </Button>
                             </TooltipTrigger>

@@ -122,7 +122,7 @@ function NewConversationDialog({
 
                 <div className="space-y-4">
                     <div className="relative">
-                        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                        <Search className="absolute left-3 top-1/2 !h-4 !w-4 -translate-y-1/2 text-muted-foreground" />
                         <Input
                             placeholder="Search by name, username, or email..."
                             value={searchQuery}
@@ -134,7 +134,7 @@ function NewConversationDialog({
                     <div className="max-h-64 overflow-y-auto space-y-1">
                         {isSearching ? (
                             <div className="flex justify-center py-4">
-                                <Loader2 className="h-6 w-6 animate-spin" />
+                                <Loader2 className="!h-6 !w-6 animate-spin" />
                             </div>
                         ) : searchResults.length > 0 ? (
                             searchResults.map(user => (
@@ -178,7 +178,7 @@ function NewConversationDialog({
                     <Button onClick={handleStart} disabled={!selectedUserId || isStarting}>
                         {isStarting ? (
                             <>
-                                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                                <Loader2 className="!h-4 !w-4 mr-2 animate-spin" />
                                 Starting...
                             </>
                         ) : (
@@ -298,7 +298,7 @@ function CreateGroupDialog({
                     <div>
                         <Label>Add Members</Label>
                         <div className="relative mt-1">
-                            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                            <Search className="absolute left-3 top-1/2 !h-4 !w-4 -translate-y-1/2 text-muted-foreground" />
                             <Input
                                 placeholder="Search users..."
                                 value={searchQuery}
@@ -310,7 +310,7 @@ function CreateGroupDialog({
                         <div className="mt-2 max-h-40 overflow-y-auto space-y-1">
                             {isSearching ? (
                                 <div className="flex justify-center py-4">
-                                    <Loader2 className="h-6 w-6 animate-spin" />
+                                    <Loader2 className="!h-6 !w-6 animate-spin" />
                                 </div>
                             ) : searchResults.length > 0 ? (
                                 searchResults.map(user => (
@@ -322,7 +322,7 @@ function CreateGroupDialog({
                                             checked={selectedMembers.includes(user.id)}
                                             onCheckedChange={() => toggleMember(user.id)}
                                         />
-                                        <Avatar className="h-8 w-8">
+                                        <Avatar className="!h-8 !w-8">
                                             {(user.avatar_url || user.avatar) && (
                                                 <AvatarImage src={user.avatar_url || `/storage/${user.avatar}`} alt={user.name} />
                                             )}
@@ -354,7 +354,7 @@ function CreateGroupDialog({
                     >
                         {isCreating ? (
                             <>
-                                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                                <Loader2 className="!h-4 !w-4 mr-2 animate-spin" />
                                 Creating...
                             </>
                         ) : (
@@ -863,7 +863,7 @@ export default function MessagesPage({ conversations: initialConversations, sele
                         >
                             {isEditing ? (
                                 <>
-                                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                    <Loader2 className="mr-2 !h-4 !w-4 animate-spin" />
                                     Saving...
                                 </>
                             ) : (

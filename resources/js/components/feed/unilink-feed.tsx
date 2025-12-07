@@ -508,7 +508,7 @@ function ComposerAction({
             className="flex items-center cursor-pointer gap-2 rounded-full px-3 py-1.5 text-sm font-semibold text-second-darkest transition hover:bg-secondary-hover"
         >
             <span className={cn('rounded-full p-1.5 text-second-darkest bg-secondary', tone)}>
-                <Icon className="h-4 w-4" />
+                <Icon className="!h-4 !w-4" />
             </span>
             {label}
         </button>
@@ -547,7 +547,7 @@ function FeedFilters({
             <div className="space-y-3 p-3 sm:space-y-0 sm:p-4 sm:px-5">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
                     <div className="relative flex-1">
-                        <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-third-darkest" />
+                        <Search className="pointer-events-none absolute left-4 top-1/2 !h-4 !w-4 -translate-y-1/2 text-third-darkest" />
                         <input
                             type="search"
                             value={search}
@@ -562,7 +562,7 @@ function FeedFilters({
                                 className="absolute inset-y-0 right-3 flex items-center text-third-darkest transition hover:text-darkest cursor-pointer"
                                 aria-label="Clear search"
                             >
-                                <X className="h-4 w-4" />
+                                <X className="!h-4 !w-4" />
                             </button>
                         )}
                     </div>
@@ -571,7 +571,7 @@ function FeedFilters({
                         onClick={onToggleAdvanced}
                         className="inline-flex items-center justify-center gap-2 rounded-lg border bg-secondary px-4 py-2 text-sm font-semibold text-second-darkest shadow-sm transition hover:bg-secondary-hover cursor-pointer"
                     >
-                        <SlidersHorizontal className="h-4 w-4 text-third-darkest" />
+                        <SlidersHorizontal className="!h-4 !w-4 text-third-darkest" />
                         {showAdvanced ? 'Hide filters' : 'Show filters'}
                     </button>
                 </div>
@@ -668,7 +668,7 @@ function VisibilitySelect({
                     </option>
                 ))}
             </select>
-            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-third-darkest" />
+            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 !h-4 !w-4 -translate-y-1/2 text-third-darkest" />
         </div>
     );
 }
@@ -863,7 +863,7 @@ function PostHeader({
                         className="rounded-full p-2 text-third-darkest transition hover:bg-secondary-hover hover:text-second-darkest cursor-pointer"
                         aria-label="Post actions"
                     >
-                        <MoreHorizontal className="h-5 w-5" />
+                        <MoreHorizontal className="!h-5 !w-5" />
                     </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-48">
@@ -930,10 +930,10 @@ function PostSummaryBar({ post }: { post: NormalizedFeedItem }) {
                                 {topReactions.map((type) => (
                                     <div
                                         key={type}
-                                        className="flex h-5 w-5 items-center justify-center rounded-full ring-2 ring-white dark:ring-gray-800"
+                                        className="flex !h-5 !w-5 items-center justify-center rounded-full ring-2 ring-white dark:ring-gray-800"
                                         style={{ background: REACTION_META[type].gradient }}
                                     >
-                                        <ReactionIcon type={type} className="h-4 w-4" />
+                                        <ReactionIcon type={type} className="!h-4 !w-4" />
                                     </div>
                                 ))}
                             </div>
@@ -986,7 +986,7 @@ function FileAttachmentList({ attachments }: { attachments: NormalizedAttachment
                         className="flex items-center space-x-3 p-1 sm:p-2 border rounded-lg hover:bg-secondary-hover transition-colors theme-transition"
                     >
                         <div className="flex-shrink-0">
-                            <Paperclip className="h-4 w-4 text-second-darkest" />
+                            <Paperclip className="!h-4 !w-4 text-second-darkest" />
                         </div>
                         <div className="flex-1 min-w-0">
                             <p className="text-xs text-darkest truncate">
@@ -1027,7 +1027,7 @@ function VisibilityBadge({
 
     return (
         <span className={cn('inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold gap-1', toneClass)}>
-            <Icon className="h-3 w-3" />
+            <Icon className="!h-3 !w-3" />
             {label}
         </span>
     );
@@ -1078,7 +1078,7 @@ function SharePreview({ share }: { share: NormalizedSharePreview }) {
                             key={`share-${attachment.id}`}
                             className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-second-darkest hover:bg-secondary-hover"
                         >
-                            <ImageIcon className="h-4 w-4" />
+                            <ImageIcon className="!h-4 !w-4" />
                             <span className="truncate">{attachment.name ?? attachment.url}</span>
                         </div>
                     ))}
@@ -1103,7 +1103,7 @@ function FeedActionButton({
             onClick={onClick}
             className="flex items-center space-x-1 sm:space-x-2 text-second-darkest cursor-pointer transition-colors py-1.5 sm:py-2 px-2 sm:px-4 rounded-lg hover:bg-secondary-hover theme-transition"
         >
-            <Icon className="h-5 w-5" />
+            <Icon className="!h-5 !w-5" />
             <span className="text-xs sm:text-sm font-medium">{label}</span>
         </button>
     );
@@ -1113,7 +1113,7 @@ function EmptyFeedState() {
     return (
         <div className="p-8 text-center theme-transition">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-primary-lightest text-primary dark:bg-emerald-500/15 dark:text-emerald-200">
-                <Users2 className="h-6 w-6" />
+                <Users2 className="!h-6 !w-6" />
             </div>
             <h3 className="mt-4 text-lg font-semibold text-darkest">
                 No posts yet

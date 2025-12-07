@@ -53,9 +53,9 @@ export function MemberList({ members, showRole = true, maxDisplay, isOfficerList
                             </p>
                         </div>
                         {member.role === 'president' ? (
-                            <Crown className="h-5 w-5 text-purple-500 dark:text-purple-400 flex-shrink-0" />
+                            <Crown className="!h-5 !w-5 text-purple-500 dark:text-purple-400 flex-shrink-0" />
                         ) : (
-                            <User className="h-5 w-5 text-blue-500 dark:text-blue-400 flex-shrink-0" />
+                            <User className="!h-5 !w-5 text-blue-500 dark:text-blue-400 flex-shrink-0" />
                         )}
                     </div>
                 ))}
@@ -68,7 +68,7 @@ export function MemberList({ members, showRole = true, maxDisplay, isOfficerList
         <div className="space-y-3">
             {displayMembers.map((member) => (
                 <div key={member.id} className="flex items-center space-x-3">
-                    <Avatar className="h-8 w-8">
+                    <Avatar className="!h-8 !w-8">
                         <AvatarImage src={member.avatar || undefined} alt={member.name} />
                         <AvatarFallback className="text-xs">
                             {member.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)}

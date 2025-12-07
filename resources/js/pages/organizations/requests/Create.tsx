@@ -76,7 +76,7 @@ export default function CreateOrganizationRequest() {
 
                 {/* Info Alert */}
                 <Alert className="mb-6">
-                    <Info className="h-4 w-4" />
+                    <Info className="!h-4 !w-4" />
                     <AlertTitle>How it works</AlertTitle>
                     <AlertDescription>
                         <ul className="list-disc list-inside text-sm mt-2 space-y-1">

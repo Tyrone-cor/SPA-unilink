@@ -39,7 +39,7 @@ export function UnilinkRightSidebar() {
                                         href={conversation.href}
                                         className="flex items-start rounded-lg border px-3 py-2 text-darkest transition hover:bg-secondary"
                                     >
-                                        <MessageCircle className="mr-3 mt-0.5 h-4 w-4 text-primary" />
+                                        <MessageCircle className="mr-3 mt-0.5 !h-4 !w-4 text-primary" />
                                         <div>
                                             <p className="font-semibold">{conversation.title}</p>
                                             <p className="text-xs text-second-darkest">
@@ -66,7 +66,7 @@ export function UnilinkRightSidebar() {
                                 <h3 className="text-lg font-bold text-darkest">
                                     Suggested Connections
                                 </h3>
-                                <Users className="h-5 w-5 text-primary" />
+                                <Users className="!h-5 !w-5 text-primary" />
                             </div>
                             <div className="space-y-3 overflow-y-auto pr-2">
                                 {sampleSuggestions.map((suggestion) => (

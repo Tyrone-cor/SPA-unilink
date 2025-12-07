@@ -180,7 +180,7 @@ export default function OrganizationOfficers({
                                                     {members.map((member) => (
                                                         <SelectItem key={member.id} value={member.id.toString()}>
                                                             <div className="flex items-center gap-2">
-                                                                <Avatar className="h-6 w-6">
+                                                                <Avatar className="!h-6 !w-6">
                                                                     <AvatarImage src={member.avatar || undefined} />
                                                                     <AvatarFallback className="text-xs">
                                                                         {member.name.substring(0, 2).toUpperCase()}
@@ -335,7 +335,7 @@ export default function OrganizationOfficers({
                                         key={member.id} 
                                         className="flex items-center gap-3 p-3 rounded-lg border"
                                     >
-                                        <Avatar className="h-8 w-8">
+                                        <Avatar className="!h-8 !w-8">
                                             <AvatarImage src={member.avatar || undefined} />
                                             <AvatarFallback className="text-xs">
                                                 {member.name.substring(0, 2).toUpperCase()}

@@ -440,7 +440,7 @@ export default function CreateGroup({ schools, organizations }: CreateGroupProps
                                                     type="button"
                                                     variant="destructive"
                                                     size="icon"
-                                                    className="absolute -top-2 -right-2 h-6 w-6"
+                                                    className="absolute -top-2 -right-2 !h-6 !w-6"
                                                     onClick={clearLogo}
                                                 >
                                                     <X className="w-4 h-4" />

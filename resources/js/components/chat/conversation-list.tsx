@@ -100,14 +100,14 @@ function ConversationItem({
                     ) : null}
                     <AvatarFallback className="text-sm">
                         {conversation.type === 'group' ? (
-                            <Users className="h-5 w-5" />
+                            <Users className="!h-5 !w-5" />
                         ) : (
                             initials
                         )}
                     </AvatarFallback>
                 </Avatar>
                 {conversation.unread_count > 0 && (
-                    <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-[10px] font-medium text-primary-foreground">
+                    <span className="absolute -right-1 -top-1 flex !h-5 !w-5 items-center justify-center rounded-full bg-primary text-[10px] font-medium text-primary-foreground">
                         {conversation.unread_count > 99 ? '99+' : conversation.unread_count}
                     </span>
                 )}
@@ -210,7 +210,7 @@ export function ConversationList({
                     </div>
                 </div>
                 <div className="relative">
-                    <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                    <Search className="absolute left-3 top-1/2 !h-4 !w-4 -translate-y-1/2 text-muted-foreground" />
                     <Input
                         placeholder="Search conversations..."
                         className="pl-9"

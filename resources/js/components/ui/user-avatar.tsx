@@ -11,7 +11,7 @@ export function UserAvatar({
     name: string;
     size?: 'sm' | 'md' | 'lg';
 }) {
-    const dimension = size === 'lg' ? 'h-12 w-12' : size === 'sm' ? 'h-8 w-8' : 'h-10 w-10';
+    const dimension = size === 'lg' ? 'h-12 w-12' : size === 'sm' ? '!h-8 !w-8' : 'h-10 w-10';
     const fontSize = size === 'lg' ? 'text-lg' : 'text-base';
     const fallback = initials ?? name.charAt(0).toUpperCase();
 

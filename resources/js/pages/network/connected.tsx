@@ -256,7 +256,7 @@ export default function Connected({
                                 className="text-primary hover:text-primary/80 font-medium transition-colors flex items-center gap-1"
                             >
                                 View Connections
-                                <ArrowRight className="h-4 w-4" />
+                                <ArrowRight className="!h-4 !w-4" />
                             </Link>
                             <Button variant="outline" asChild>
                                 <Link href="/profile">Back to Profile</Link>
@@ -284,7 +284,7 @@ export default function Connected({
                                                 : 'text-muted-foreground hover:text-foreground hover:bg-muted'
                                         }`}
                                     >
-                                        <Icon className="h-5 w-5" />
+                                        <Icon className="!h-5 !w-5" />
                                         <span>{tab.label}</span>
                                         {tab.count !== undefined && (
                                             <Badge
@@ -304,7 +304,7 @@ export default function Connected({
                     <div className="p-4 sm:p-6">
                         <div className="flex flex-col sm:flex-row sm:items-center gap-3" ref={searchContainerRef}>
                             <div className="flex-1 relative">
-                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 !h-5 !w-5 text-muted-foreground" />
                                 <Input
                                     type="text"
                                     placeholder={getSearchPlaceholder()}
@@ -440,7 +440,7 @@ export default function Connected({
                                                                 className="text-primary hover:text-primary/80 text-sm mt-2 inline-flex items-center gap-1"
                                                             >
                                                                 {org.website}
-                                                                <ExternalLink className="h-3 w-3" />
+                                                                <ExternalLink className="!h-3 !w-3" />
                                                             </a>
                                                         )}
                                                     </div>
@@ -524,12 +524,12 @@ export default function Connected({
                                                         <div className="flex flex-wrap gap-2 mt-2">
                                                             {group.visibility === 'private' ? (
                                                                 <Badge variant="outline" className="gap-1">
-                                                                    <Lock className="h-3 w-3" />
+                                                                    <Lock className="!h-3 !w-3" />
                                                                     Private
                                                                 </Badge>
                                                             ) : (
                                                                 <Badge variant="secondary" className="gap-1 bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400">
-                                                                    <Globe className="h-3 w-3" />
+                                                                    <Globe className="!h-3 !w-3" />
                                                                     Public
                                                                 </Badge>
                                                             )}

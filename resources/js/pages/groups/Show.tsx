@@ -241,7 +241,7 @@ export default function GroupShow({
 
                     {/* Private Group Message */}
                     <Alert className="border-yellow-200 bg-yellow-50 dark:border-yellow-700 dark:bg-yellow-900/20">
-                        <Lock className="h-4 w-4 text-yellow-600 dark:text-yellow-500" />
+                        <Lock className="!h-4 !w-4 text-yellow-600 dark:text-yellow-500" />
                         <AlertTitle className="text-yellow-800 dark:text-yellow-200">
                             This is a Private Group
                         </AlertTitle>
@@ -331,7 +331,7 @@ export default function GroupShow({
                             data="feed"
                             loading={
                                 <div className="flex justify-center p-4">
-                                    <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                                    <Loader2 className="!h-6 !w-6 animate-spin text-primary" />
                                 </div>
                             }
                         >

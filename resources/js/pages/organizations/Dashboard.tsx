@@ -278,7 +278,7 @@ export default function OrganizationDashboard({
                                 <div className="space-y-3">
                                     {recentMembers.map((member) => (
                                         <div key={member.id} className="flex items-center gap-3">
-                                            <Avatar className="h-8 w-8">
+                                            <Avatar className="!h-8 !w-8">
                                                 <AvatarImage src={member.avatar || undefined} />
                                                 <AvatarFallback className="text-xs">
                                                     {member.name.substring(0, 2).toUpperCase()}

@@ -118,13 +118,13 @@ function ParticipantItem({
                         <span className="font-medium">{participant.user?.name}</span>
                         {participant.role === 'owner' && (
                             <Badge variant="secondary" className="gap-1">
-                                <Crown className="h-3 w-3" />
+                                <Crown className="!h-3 !w-3" />
                                 Owner
                             </Badge>
                         )}
                         {participant.role === 'admin' && (
                             <Badge variant="outline" className="gap-1">
-                                <Shield className="h-3 w-3" />
+                                <Shield className="!h-3 !w-3" />
                                 Admin
                             </Badge>
                         )}
@@ -141,25 +141,25 @@ function ParticipantItem({
             {canManage && (
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="h-8 w-8">
-                            <MoreVertical className="h-4 w-4" />
+                        <Button variant="ghost" size="icon" className="!h-8 !w-8">
+                            <MoreVertical className="!h-4 !w-4" />
                         </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                         {participant.role === 'member' ? (
                             <DropdownMenuItem onClick={() => onUpdateRole?.('admin')}>
-                                <Shield className="mr-2 h-4 w-4" />
+                                <Shield className="mr-2 !h-4 !w-4" />
                                 Make Admin
                             </DropdownMenuItem>
                         ) : participant.role === 'admin' ? (
                             <DropdownMenuItem onClick={() => onUpdateRole?.('member')}>
-                                <Shield className="mr-2 h-4 w-4" />
+                                <Shield className="mr-2 !h-4 !w-4" />
                                 Remove Admin
                             </DropdownMenuItem>
                         ) : null}
                         <DropdownMenuSeparator />
                         <DropdownMenuItem onClick={onRemove} className="text-destructive">
-                            <Trash2 className="mr-2 h-4 w-4" />
+                            <Trash2 className="mr-2 !h-4 !w-4" />
                             Remove from Group
                         </DropdownMenuItem>
                     </DropdownMenuContent>
@@ -260,7 +260,7 @@ function AddMembersDialog({
                 <div className="space-y-4">
                     {/* Search input */}
                     <div className="relative">
-                        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                        <Search className="absolute left-3 top-1/2 !h-4 !w-4 -translate-y-1/2 text-muted-foreground" />
                         <Input
                             placeholder="Search users..."
                             value={searchQuery}
@@ -280,7 +280,7 @@ function AddMembersDialog({
                     <div className="h-[250px] overflow-y-auto">
                         {isSearching ? (
                             <div className="flex items-center justify-center py-8">
-                                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                                <Loader2 className="!h-6 !w-6 animate-spin text-muted-foreground" />
                             </div>
                         ) : searchResults.length > 0 ? (
                             <div className="space-y-1">
@@ -294,7 +294,7 @@ function AddMembersDialog({
                                             checked={selectedUsers.includes(user.id)}
                                             onCheckedChange={() => toggleUser(user.id)}
                                         />
-                                        <Avatar className="h-8 w-8">
+                                        <Avatar className="!h-8 !w-8">
                                             {(user.avatar_url || user.avatar) && (
                                                 <AvatarImage
                                                     src={String(user.avatar_url || `/storage/${user.avatar}`)}
@@ -317,7 +317,7 @@ function AddMembersDialog({
                                             </p>
                                         </div>
                                         {selectedUsers.includes(user.id) && (
-                                            <Check className="h-4 w-4 text-primary" />
+                                            <Check className="!h-4 !w-4 text-primary" />
                                         )}
                                     </div>
                                 ))}
@@ -344,12 +344,12 @@ function AddMembersDialog({
                     >
                         {isAdding ? (
                             <>
-                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                <Loader2 className="mr-2 !h-4 !w-4 animate-spin" />
                                 Adding...
                             </>
                         ) : (
                             <>
-                                <UserPlus className="mr-2 h-4 w-4" />
+                                <UserPlus className="mr-2 !h-4 !w-4" />
                                 Add {selectedUsers.length > 0 ? `(${selectedUsers.length})` : ''}
                             </>
                         )}
@@ -463,7 +463,7 @@ function GroupSettingsSheet({
                                     <AvatarImage src={conversation.avatar_url} alt={conversation.name || ''} />
                                 ) : null}
                                 <AvatarFallback className="text-2xl">
-                                    <Users className="h-8 w-8" />
+                                    <Users className="!h-8 !w-8" />
                                 </AvatarFallback>
                             </Avatar>
                             {isAdmin && (
@@ -494,12 +494,12 @@ function GroupSettingsSheet({
                                 >
                                     {isUploadingAvatar ? (
                                         <>
-                                            <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+                                            <Loader2 className="mr-1 !h-3 !w-3 animate-spin" />
                                             Uploading...
                                         </>
                                     ) : (
                                         <>
-                                            <Check className="mr-1 h-3 w-3" />
+                                            <Check className="mr-1 !h-3 !w-3" />
                                             Save
                                         </>
                                     )}
@@ -510,7 +510,7 @@ function GroupSettingsSheet({
                                     onClick={handleCancelAvatarUpload}
                                     disabled={isUploadingAvatar}
                                 >
-                                    <X className="mr-1 h-3 w-3" />
+                                    <X className="mr-1 !h-3 !w-3" />
                                     Cancel
                                 </Button>
                             </div>
@@ -565,7 +565,7 @@ function GroupSettingsSheet({
                                         className="mt-2"
                                         onClick={() => setIsEditing(true)}
                                     >
-                                        <Edit2 className="h-4 w-4 mr-1" />
+                                        <Edit2 className="!h-4 !w-4 mr-1" />
                                         Edit
                                     </Button>
                                 )}
@@ -587,7 +587,7 @@ function GroupSettingsSheet({
                                     size="sm"
                                     onClick={() => setShowAddMembers(true)}
                                 >
-                                    <UserPlus className="h-4 w-4 mr-1" />
+                                    <UserPlus className="!h-4 !w-4 mr-1" />
                                     Add
                                 </Button>
                             )}
@@ -624,7 +624,7 @@ function GroupSettingsSheet({
                             className="w-full justify-start text-destructive"
                             onClick={() => setShowLeaveConfirm(true)}
                         >
-                            <LogOut className="h-4 w-4 mr-2" />
+                            <LogOut className="!h-4 !w-4 mr-2" />
                             Leave Group
                         </Button>
                         {isOwner && onDelete && (
@@ -633,7 +633,7 @@ function GroupSettingsSheet({
                                 className="w-full justify-start"
                                 onClick={() => setShowDeleteConfirm(true)}
                             >
-                                <Trash2 className="h-4 w-4 mr-2" />
+                                <Trash2 className="!h-4 !w-4 mr-2" />
                                 Delete Group
                             </Button>
                         )}
@@ -791,10 +791,10 @@ export function ChatHeader({
                         }}
                         className="shrink-0"
                     >
-                        <X className="h-5 w-5" />
+                        <X className="!h-5 !w-5" />
                     </Button>
                     <div className="relative flex-1">
-                        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                        <Search className="absolute left-3 top-1/2 !h-4 !w-4 -translate-y-1/2 text-muted-foreground" />
                         <Input
                             type="text"
                             placeholder="Search messages..."
@@ -810,14 +810,14 @@ export function ChatHeader({
                     <div className="relative max-h-[300px] overflow-y-auto border-t">
                         {isSearchLoading ? (
                             <div className="flex items-center justify-center py-4">
-                                <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+                                <div className="!h-5 !w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
                             </div>
                         ) : searchResults.length > 0 ? (
                             <div className="divide-y">
                                 {isNavigatingToMessage && (
                                     <div className="absolute inset-0 z-10 flex items-center justify-center bg-background/80 backdrop-blur-sm">
                                         <div className="flex flex-col items-center gap-2">
-                                            <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+                                            <div className="!h-8 !w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
                                             <span className="text-sm text-muted-foreground">Loading messages...</span>
                                         </div>
                                     </div>
@@ -868,7 +868,7 @@ export function ChatHeader({
             {/* Back button (mobile) */}
             {showBackButton && onBack && (
                 <Button variant="ghost" size="icon" onClick={onBack} className="shrink-0">
-                    <ChevronLeft className="h-5 w-5" />
+                    <ChevronLeft className="!h-5 !w-5" />
                 </Button>
             )}
 
@@ -887,7 +887,7 @@ export function ChatHeader({
                     />
                 ) : null}
                 <AvatarFallback>
-                    {isGroup ? <Users className="h-5 w-5" /> : initials}
+                    {isGroup ? <Users className="!h-5 !w-5" /> : initials}
                 </AvatarFallback>
             </Avatar>
 
@@ -955,23 +955,23 @@ export function ChatHeader({
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                             <Button variant="ghost" size="icon">
-                                <MoreVertical className="h-5 w-5" />
+                                <MoreVertical className="!h-5 !w-5" />
                             </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                             <DropdownMenuItem onClick={() => setIsSearching(true)}>
-                                <Search className="mr-2 h-4 w-4" />
+                                <Search className="mr-2 !h-4 !w-4" />
                                 Search in conversation
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => onToggleMute?.(!conversation.is_muted)}>
                                 {conversation.is_muted ? (
                                     <>
-                                        <Bell className="mr-2 h-4 w-4" />
+                                        <Bell className="mr-2 !h-4 !w-4" />
                                         Unmute
                                     </>
                                 ) : (
                                     <>
-                                        <BellOff className="mr-2 h-4 w-4" />
+                                        <BellOff className="mr-2 !h-4 !w-4" />
                                         Mute
                                     </>
                                 )}
@@ -982,7 +982,7 @@ export function ChatHeader({
                                     onClick={() => onBlock(otherParticipant.user_id)}
                                     className="text-destructive"
                                 >
-                                    <Trash2 className="mr-2 h-4 w-4" />
+                                    <Trash2 className="mr-2 !h-4 !w-4" />
                                     Block User
                                 </DropdownMenuItem>
                             )}

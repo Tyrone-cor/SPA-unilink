@@ -111,7 +111,7 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
                             className="inline-flex h-10 w-10 items-center justify-center rounded-md text-second-darkest transition hover:bg-secondary-hover focus:outline-none focus:ring-2 focus:ring-inset focus:ring-primary cursor-pointer xl:hidden"
                             aria-label="Open navigation"
                         >
-                            <Grid3X3 className="h-6 w-6" />
+                            <Grid3X3 className="!h-6 !w-6" />
                         </button>
 
                         <Link
@@ -121,7 +121,7 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
                             <svg
                                 xmlns="http://www.w3.org/2000/svg"
                                 viewBox="0 0 300 351"
-                                className="h-6 w-6"
+                                className="!h-6 !w-6"
                                 aria-hidden
                             >
                                 <g transform="translate(0,351) scale(0.1,-0.1)" fill="#7bc74d" stroke="none">
@@ -156,7 +156,7 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
                                     className="flex items-center rounded-md px-3 py-2 text-sm font-medium text-darkest transition hover:text-primary cursor-pointer"
                                 >
                                     Quick Links
-                                    <ChevronDown className="ml-1 h-4 w-4" />
+                                    <ChevronDown className="ml-1 !h-4 !w-4" />
                                 </button>
 
                                 {quickLinksOpen && (
@@ -190,7 +190,7 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
                                 type="button"
                                 className="absolute inset-y-0 right-0 flex items-center pr-3 text-second-darkest transition hover:text-primary cursor-pointer"
                             >
-                                <Search className="h-5 w-5" />
+                                <Search className="!h-5 !w-5" />
                             </button>
                         </div>
                     </div>
@@ -201,7 +201,7 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
                             className="inline-flex items-center rounded-full p-2 text-second-darkest transition hover:bg-secondary-hover hover:text-darkest cursor-pointer"
                             aria-label="Search"
                         >
-                            <Search className="h-6 w-6" />
+                            <Search className="!h-6 !w-6" />
                         </Link>
                     </div>
 
@@ -211,7 +211,7 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
                             className="relative rounded-full p-2 text-second-darkest transition hover:bg-secondary-hover hover:text-darkest focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer"
                             aria-label="Messages"
                         >
-                            <MessageCircle className="h-5 w-5" />
+                            <MessageCircle className="!h-5 !w-5" />
                         </button>
 
                         <button
@@ -219,7 +219,7 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
                             className="relative rounded-full p-2 text-second-darkest transition hover:bg-secondary-hover hover:text-darkest focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer"
                             aria-label="Notifications"
                         >
-                            <Bell className="h-5 w-5" />
+                            <Bell className="!h-5 !w-5" />
                         </button>
 
                         <button
@@ -233,7 +233,7 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
                         >
                             <span
                                 className={cn(
-                                    'inline-block h-4 w-4 transform rounded-full bg-white shadow transition',
+                                    'inline-block !h-4 !w-4 transform rounded-full bg-white shadow transition',
                                     isDark ? 'translate-x-6' : 'translate-x-1',
                                 )}
                             />
@@ -253,7 +253,7 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
                                         View profile
                                     </span>
                                 </span>
-                                <ChevronDown className="h-4 w-4 text-second-darkest" />
+                                <ChevronDown className="!h-4 !w-4 text-second-darkest" />
                             </button>
 
                             {userMenuOpen && (

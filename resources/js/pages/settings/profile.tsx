@@ -255,9 +255,9 @@ export default function Profile({
 
                                 <div className="rounded-xl border p-6 shadow-sm">
                                     <div className="mb-4 flex items-center">
-                                        <div className="mr-3 flex h-8 w-8 items-center justify-center rounded-lg bg-blue-100 dark:bg-blue-900">
+                                        <div className="mr-3 flex !h-8 !w-8 items-center justify-center rounded-lg bg-blue-100 dark:bg-blue-900">
                                             <svg
-                                                className="h-4 w-4 text-blue-600 dark:text-blue-400"
+                                                className="!h-4 !w-4 text-blue-600 dark:text-blue-400"
                                                 fill="none"
                                                 stroke="currentColor"
                                                 viewBox="0 0 24 24"
@@ -359,9 +359,9 @@ export default function Profile({
 
                                 <div className="rounded-xl border p-6 shadow-sm">
                                     <div className="mb-4 flex items-center">
-                                        <div className="mr-3 flex h-8 w-8 items-center justify-center rounded-lg bg-green-100 dark:bg-green-900">
+                                        <div className="mr-3 flex !h-8 !w-8 items-center justify-center rounded-lg bg-green-100 dark:bg-green-900">
                                             <svg
-                                                className="h-4 w-4 text-green-600 dark:text-green-400"
+                                                className="!h-4 !w-4 text-green-600 dark:text-green-400"
                                                 fill="none"
                                                 stroke="currentColor"
                                                 viewBox="0 0 24 24"
@@ -443,9 +443,9 @@ export default function Profile({
                                 <div className="rounded-xl border p-6 shadow-sm">
                                     <div className="mb-4 flex items-center justify-between">
                                         <div className="flex items-center">
-                                            <div className="mr-3 flex h-8 w-8 items-center justify-center rounded-lg bg-blue-100 dark:bg-blue-900">
+                                            <div className="mr-3 flex !h-8 !w-8 items-center justify-center rounded-lg bg-blue-100 dark:bg-blue-900">
                                                 <svg
-                                                    className="h-4 w-4 text-blue-600 dark:text-blue-400"
+                                                    className="!h-4 !w-4 text-blue-600 dark:text-blue-400"
                                                     fill="none"
                                                     stroke="currentColor"
                                                     viewBox="0 0 24 24"
@@ -776,9 +776,9 @@ export default function Profile({
                                 <div className="rounded-xl border p-6 shadow-sm">
                                     <div className="mb-4 flex items-center justify-between">
                                         <div className="flex items-center">
-                                            <div className="mr-3 flex h-8 w-8 items-center justify-center rounded-lg bg-purple-100 dark:bg-purple-900">
+                                            <div className="mr-3 flex !h-8 !w-8 items-center justify-center rounded-lg bg-purple-100 dark:bg-purple-900">
                                                 <svg
-                                                    className="h-4 w-4 text-purple-600 dark:text-purple-400"
+                                                    className="!h-4 !w-4 text-purple-600 dark:text-purple-400"
                                                     fill="none"
                                                     stroke="currentColor"
                                                     viewBox="0 0 24 24"
@@ -911,9 +911,9 @@ export default function Profile({
                                 <div className="rounded-xl border p-6 shadow-sm">
                                     <div className="mb-4 flex items-center justify-between">
                                         <div className="flex items-center">
-                                            <div className="mr-3 flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-100 dark:bg-indigo-900">
+                                            <div className="mr-3 flex !h-8 !w-8 items-center justify-center rounded-lg bg-indigo-100 dark:bg-indigo-900">
                                                 <svg
-                                                    className="h-4 w-4 text-indigo-600 dark:text-indigo-400"
+                                                    className="!h-4 !w-4 text-indigo-600 dark:text-indigo-400"
                                                     fill="none"
                                                     stroke="currentColor"
                                                     viewBox="0 0 24 24"
@@ -971,7 +971,7 @@ export default function Profile({
                                                             className="ml-2 text-primary hover:text-red-500"
                                                         >
                                                             <svg
-                                                                className="h-3 w-3"
+                                                                className="!h-3 !w-3"
                                                                 fill="none"
                                                                 stroke="currentColor"
                                                                 viewBox="0 0 24 24"
@@ -1028,9 +1028,9 @@ export default function Profile({
 
                                 <div className="rounded-xl border p-6 shadow-sm">
                                     <div className="mb-4 flex items-center">
-                                        <div className="mr-3 flex h-8 w-8 items-center justify-center rounded-lg bg-cyan-100 dark:bg-cyan-900">
+                                        <div className="mr-3 flex !h-8 !w-8 items-center justify-center rounded-lg bg-cyan-100 dark:bg-cyan-900">
                                             <svg
-                                                className="h-4 w-4 text-cyan-600 dark:text-cyan-400"
+                                                className="!h-4 !w-4 text-cyan-600 dark:text-cyan-400"
                                                 fill="none"
                                                 stroke="currentColor"
                                                 viewBox="0 0 24 24"
@@ -1137,7 +1137,7 @@ export default function Profile({
                                                         className="text-red-600 hover:text-red-800"
                                                     >
                                                         <svg
-                                                            className="h-4 w-4"
+                                                            className="!h-4 !w-4"
                                                             fill="none"
                                                             stroke="currentColor"
                                                             viewBox="0 0 24 24"
@@ -1158,7 +1158,7 @@ export default function Profile({
                                                 className="w-full rounded-md border-2 border-dashed py-2 text-muted-foreground transition-colors hover:border-primary hover:text-primary"
                                             >
                                                 <svg
-                                                    className="mr-2 inline h-4 w-4"
+                                                    className="mr-2 inline !h-4 !w-4"
                                                     fill="none"
                                                     stroke="currentColor"
                                                     viewBox="0 0 24 24"
@@ -1223,7 +1223,7 @@ export default function Profile({
                                                                 className="ml-2 text-yellow-600 hover:text-red-500 dark:text-yellow-500"
                                                             >
                                                                 <svg
-                                                                    className="h-3 w-3"
+                                                                    className="!h-3 !w-3"
                                                                     fill="none"
                                                                     stroke="currentColor"
                                                                     viewBox="0 0 24 24"
@@ -1311,7 +1311,7 @@ export default function Profile({
                                                 size="lg"
                                             >
                                                 <svg
-                                                    className="mr-2 h-4 w-4"
+                                                    className="mr-2 !h-4 !w-4"
                                                     fill="none"
                                                     stroke="currentColor"
                                                     viewBox="0 0 24 24"

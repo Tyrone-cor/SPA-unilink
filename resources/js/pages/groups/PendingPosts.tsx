@@ -348,7 +348,7 @@ export default function PendingPosts({ group, pendingPosts, stats }: PendingPost
 
                 {/* Moderation Guidelines */}
                 <Alert className="border-blue-200 bg-blue-50 dark:border-blue-800/50 dark:bg-blue-900/20">
-                    <AlertCircle className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                    <AlertCircle className="!h-4 !w-4 text-blue-600 dark:text-blue-400" />
                     <AlertTitle className="text-blue-900 dark:text-blue-100">📋 Moderation Guidelines</AlertTitle>
                     <AlertDescription>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4 text-sm text-blue-800 dark:text-blue-200">

@@ -148,10 +148,10 @@ export function CommentModal({ open, onOpenChange, post, onReact }: CommentModal
                                                 {topReactions.map((type) => (
                                                     <div
                                                         key={type}
-                                                        className="flex h-5 w-5 items-center justify-center rounded-full ring-2 ring-white dark:ring-gray-800"
+                                                        className="flex !h-5 !w-5 items-center justify-center rounded-full ring-2 ring-white dark:ring-gray-800"
                                                         style={{ background: REACTION_META[type].gradient }}
                                                     >
-                                                        <ReactionIcon type={type} className="h-4 w-4" />
+                                                        <ReactionIcon type={type} className="!h-4 !w-4" />
                                                     </div>
                                                 ))}
                                             </div>
@@ -191,7 +191,7 @@ export function CommentModal({ open, onOpenChange, post, onReact }: CommentModal
                                 type="button"
                                 className="flex items-center gap-2 text-second-darkest transition-colors py-2 px-4 rounded-lg hover:bg-secondary-hover"
                             >
-                                <MessageCircle className="h-5 w-5" />
+                                <MessageCircle className="!h-5 !w-5" />
                                 <span className="text-sm">Comment</span>
                             </button>
 
@@ -199,7 +199,7 @@ export function CommentModal({ open, onOpenChange, post, onReact }: CommentModal
                                 type="button"
                                 className="flex items-center gap-2 text-second-darkest transition-colors py-2 px-4 rounded-lg hover:bg-secondary-hover"
                             >
-                                <Share2 className="h-5 w-5" />
+                                <Share2 className="!h-5 !w-5" />
                                 <span className="text-sm">Share</span>
                             </button>
                         </div>

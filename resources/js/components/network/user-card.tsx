@@ -64,12 +64,12 @@ export function UserCard({ user, showConnectedAt = false, showMutualConnections 
                         {user.is_connected_by_current_user !== undefined && (
                             user.is_connected_by_current_user ? (
                                 <Badge variant="secondary" className="gap-1">
-                                    <Check className="h-3 w-3" />
+                                    <Check className="!h-3 !w-3" />
                                     Connected
                                 </Badge>
                             ) : (
                                 <Badge variant="outline" className="gap-1 text-muted-foreground">
-                                    <Plus className="h-3 w-3" />
+                                    <Plus className="!h-3 !w-3" />
                                     Not Connected
                                 </Badge>
                             )
@@ -87,20 +87,20 @@ export function UserCard({ user, showConnectedAt = false, showMutualConnections 
 
                             <div className="flex flex-wrap gap-x-3 gap-y-1 mt-2 text-xs text-muted-foreground">
                                 <span className="flex items-center gap-1">
-                                    <Users className="h-3 w-3" />
+                                    <Users className="!h-3 !w-3" />
                                     {user.connections_count} connections
                                 </span>
                                 <span className="flex items-center gap-1">
-                                    <Users className="h-3 w-3" />
+                                    <Users className="!h-3 !w-3" />
                                     {user.connected_count} connected
                                 </span>
                                 <span className="flex items-center gap-1">
-                                    <FileText className="h-3 w-3" />
+                                    <FileText className="!h-3 !w-3" />
                                     {user.posts_count} posts
                                 </span>
                                 {showConnectedAt && user.connected_at && (
                                     <span className="flex items-center gap-1">
-                                        <Clock className="h-3 w-3" />
+                                        <Clock className="!h-3 !w-3" />
                                         Connected {formatTimeAgo(user.connected_at)}
                                     </span>
                                 )}
@@ -114,7 +114,7 @@ export function UserCard({ user, showConnectedAt = false, showMutualConnections 
                             {/* Mutual Connections */}
                             {showMutualConnections && user.mutual_connections && user.mutual_connections.length > 0 && (
                                 <div className="flex items-center gap-1 mt-2 text-xs text-muted-foreground">
-                                    <Users className="h-3 w-3" />
+                                    <Users className="!h-3 !w-3" />
                                     <span>
                                         Connected by {user.mutual_connections.map(c => c.name).join(', ')}
                                         {user.mutual_connections_count && user.mutual_connections_count > user.mutual_connections.length && (

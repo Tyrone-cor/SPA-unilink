@@ -55,15 +55,15 @@ export function ConnectButton({
                 className={className}
             >
                 {isLoading ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <Loader2 className="!h-4 !w-4 animate-spin" />
                 ) : isConnected ? (
                     <>
-                        <UserMinus className="h-4 w-4" />
+                        <UserMinus className="!h-4 !w-4" />
                         <span className="sr-only md:not-sr-only md:ml-1">Disconnect</span>
                     </>
                 ) : (
                     <>
-                        <UserPlus className="h-4 w-4" />
+                        <UserPlus className="!h-4 !w-4" />
                         <span className="sr-only md:not-sr-only md:ml-1">Connect</span>
                     </>
                 )}
@@ -80,17 +80,17 @@ export function ConnectButton({
         >
             {isLoading ? (
                 <>
-                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                    <Loader2 className="!h-4 !w-4 animate-spin mr-2" />
                     Processing...
                 </>
             ) : isConnected ? (
                 <>
-                    <UserMinus className="h-4 w-4 mr-2" />
+                    <UserMinus className="!h-4 !w-4 mr-2" />
                     Disconnect
                 </>
             ) : (
                 <>
-                    <UserPlus className="h-4 w-4 mr-2" />
+                    <UserPlus className="!h-4 !w-4 mr-2" />
                     Connect
                 </>
             )}

@@ -57,7 +57,7 @@ export default function OrganizationRequestShow({ organizationRequest }: Organiz
             case 'pending':
                 return (
                     <Alert className="border-amber-200 bg-amber-50 dark:border-amber-900/50 dark:bg-amber-900/10">
-                        <Clock className="h-4 w-4 text-amber-600" />
+                        <Clock className="!h-4 !w-4 text-amber-600" />
                         <AlertTitle className="text-amber-800 dark:text-amber-200">Request Pending</AlertTitle>
                         <AlertDescription className="text-amber-700 dark:text-amber-300">
                             Your request is currently under review. You will be notified once a decision is made.
@@ -68,7 +68,7 @@ export default function OrganizationRequestShow({ organizationRequest }: Organiz
                 if (organizationRequest.organization_created) {
                     return (
                         <Alert className="border-green-200 bg-green-50 dark:border-green-900/50 dark:bg-green-900/10">
-                            <CheckCircle className="h-4 w-4 text-green-600" />
+                            <CheckCircle className="!h-4 !w-4 text-green-600" />
                             <AlertTitle className="text-green-800 dark:text-green-200">Organization Created</AlertTitle>
                             <AlertDescription className="text-green-700 dark:text-green-300">
                                 <p>Your organization has been successfully created!</p>
@@ -86,7 +86,7 @@ export default function OrganizationRequestShow({ organizationRequest }: Organiz
                 }
                 return (
                     <Alert className="border-green-200 bg-green-50 dark:border-green-900/50 dark:bg-green-900/10">
-                        <CheckCircle className="h-4 w-4 text-green-600" />
+                        <CheckCircle className="!h-4 !w-4 text-green-600" />
                         <AlertTitle className="text-green-800 dark:text-green-200">Request Approved!</AlertTitle>
                         <AlertDescription className="text-green-700 dark:text-green-300">
                             <p>Congratulations! Your request has been approved. You can now create your organization.</p>
@@ -102,7 +102,7 @@ export default function OrganizationRequestShow({ organizationRequest }: Organiz
             case 'rejected':
                 return (
                     <Alert className="border-red-200 bg-red-50 dark:border-red-900/50 dark:bg-red-900/10">
-                        <XCircle className="h-4 w-4 text-red-600" />
+                        <XCircle className="!h-4 !w-4 text-red-600" />
                         <AlertTitle className="text-red-800 dark:text-red-200">Request Rejected</AlertTitle>
                         <AlertDescription className="text-red-700 dark:text-red-300">
                             <p>Unfortunately, your request has been rejected.</p>

@@ -26,11 +26,11 @@ export function GroupMemberList({ members, showRole = true, maxDisplay, isModera
     const getRoleIcon = (role?: string) => {
         switch (role) {
             case 'admin':
-                return <Crown className="h-5 w-5 text-purple-500 dark:text-purple-400" />;
+                return <Crown className="!h-5 !w-5 text-purple-500 dark:text-purple-400" />;
             case 'moderator':
-                return <Shield className="h-5 w-5 text-blue-500 dark:text-blue-400" />;
+                return <Shield className="!h-5 !w-5 text-blue-500 dark:text-blue-400" />;
             default:
-                return <User className="h-5 w-5 text-gray-400 dark:text-gray-500" />;
+                return <User className="!h-5 !w-5 text-gray-400 dark:text-gray-500" />;
         }
     };
 
@@ -72,7 +72,7 @@ export function GroupMemberList({ members, showRole = true, maxDisplay, isModera
         <div className="space-y-3">
             {displayMembers.map((member) => (
                 <div key={member.id} className="flex items-center space-x-3">
-                    <Avatar className="h-8 w-8">
+                    <Avatar className="!h-8 !w-8">
                         <AvatarImage src={member.avatar || undefined} alt={member.name} />
                         <AvatarFallback className="text-xs">
                             {member.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)}

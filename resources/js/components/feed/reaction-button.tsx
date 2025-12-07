@@ -90,7 +90,7 @@ export function ReactionButton({ currentReaction, onReact, className }: Reaction
                                 background: REACTION_META[type].gradient,
                             }}
                         >
-                            <ReactionIcon type={type} className="h-9 w-9" />
+                            <ReactionIcon type={type} className="!h-9 !w-9" />
                         </div>
                         <span className="absolute -top-8 left-1/2 -translate-x-1/2 rounded bg-black/75 px-2 py-1 text-xs font-bold text-white opacity-0 transition-opacity group-hover:opacity-100">
                             {REACTION_META[type].label}
@@ -114,13 +114,13 @@ export function ReactionButton({ currentReaction, onReact, className }: Reaction
             >
                 {currentReaction ? (
                     <div
-                        className="flex h-6 w-6 items-center justify-center rounded-full"
+                        className="flex !h-6 !w-6 items-center justify-center rounded-full"
                         style={{ background: currentMeta?.gradient }}
                     >
-                        <ReactionIcon type={currentReaction} className="h-5 w-5" />
+                        <ReactionIcon type={currentReaction} className="!h-5 !w-5" />
                     </div>
                 ) : (
-                    <ThumbsUp className="h-5 w-5" />
+                    <ThumbsUp className="!h-5 !w-5" />
                 )}
                 <span className="text-xs sm:text-sm font-medium">
                     {currentReaction ? currentMeta?.label : 'Like'}

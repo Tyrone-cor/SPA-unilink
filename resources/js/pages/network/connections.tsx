@@ -104,7 +104,7 @@ export default function Connections({ followers, search }: ConnectionsProps) {
                                 className="text-primary hover:text-primary/80 font-medium transition-colors flex items-center gap-1"
                             >
                                 View Connected
-                                <ArrowRight className="h-4 w-4" />
+                                <ArrowRight className="!h-4 !w-4" />
                             </Link>
                             <Button variant="outline" asChild>
                                 <Link href="/profile">Back to Profile</Link>
@@ -117,7 +117,7 @@ export default function Connections({ followers, search }: ConnectionsProps) {
                 <div className="bg-card shadow-sm rounded-xl p-4 sm:p-6">
                     <div className="flex items-center gap-4" ref={searchContainerRef}>
                         <div className="flex-1 relative">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 !h-5 !w-5 text-muted-foreground" />
                             <Input
                                 type="text"
                                 placeholder="Search connections by name or email..."

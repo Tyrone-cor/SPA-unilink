@@ -205,7 +205,7 @@ export function GroupPostModal({
                             onClick={closeModal}
                             className="rounded-full p-1 text-third-darkest transition hover:bg-secondary-hover hover:text-second-darkest cursor-pointer"
                         >
-                            <X className="h-5 w-5" />
+                            <X className="!h-5 !w-5" />
                         </button>
                     </div>
 
@@ -217,7 +217,7 @@ export function GroupPostModal({
                                 <div className="flex-1">
                                     <p className="text-sm font-medium text-darkest">{name}</p>
                                     <div className="flex items-center gap-1 text-xs text-second-darkest">
-                                        <Users className="h-3 w-3" />
+                                        <Users className="!h-3 !w-3" />
                                         <span>Posting to {options?.group_name ?? 'Group'}</span>
                                     </div>
                                 </div>
@@ -226,7 +226,7 @@ export function GroupPostModal({
                             {/* Post Approval Notice */}
                             {options?.requires_approval && (
                                 <div className="flex items-center gap-2 rounded-lg border border-yellow-200 bg-yellow-50 dark:bg-yellow-900/20 dark:border-yellow-800 p-3 text-sm text-yellow-700 dark:text-yellow-400">
-                                    <AlertCircle className="h-4 w-4 shrink-0" />
+                                    <AlertCircle className="!h-4 !w-4 shrink-0" />
                                     <span>Posts in this group require moderator approval before they appear.</span>
                                 </div>
                             )}
@@ -305,11 +305,11 @@ export function GroupPostModal({
                                                                     : [...form.data.tags, tag.id],
                                                             )
                                                         }
-                                                        className="h-4 w-4 rounded border text-primary focus:ring-primary"
+                                                        className="!h-4 !w-4 rounded border text-primary focus:ring-primary"
                                                     />
                                                     <div className="ml-3 flex items-center">
                                                         <span
-                                                            className="inline-block h-3 w-3 rounded-full mr-2"
+                                                            className="inline-block !h-3 !w-3 rounded-full mr-2"
                                                             style={{ backgroundColor: tag.color || '#7BC74D' }}
                                                         />
                                                         <span className="text-sm text-second-darkest">{tag.name}</span>
@@ -395,7 +395,7 @@ export function GroupPostModal({
                             >
                                 {submitting ? (
                                     <span className="inline-flex items-center gap-2">
-                                        <Loader2 className="h-4 w-4 animate-spin" /> Posting...
+                                        <Loader2 className="!h-4 !w-4 animate-spin" /> Posting...
                                     </span>
                                 ) : options?.requires_approval ? (
                                     'Submit for Approval'
@@ -435,7 +435,7 @@ function SectionButton({
                     : 'text-second-darkest hover:bg-secondary'
             } ${disabled ? 'cursor-not-allowed opacity-40' : ''}`}
         >
-            <Icon className="h-4 w-4" />
+            <Icon className="!h-4 !w-4" />
             {label}
         </button>
     );

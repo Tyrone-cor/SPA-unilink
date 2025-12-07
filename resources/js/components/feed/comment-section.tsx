@@ -241,10 +241,10 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
                             <img
                                 src={avatarUrl}
                                 alt={auth.user.name}
-                                className="h-8 w-8 rounded-full ring-1 ring-gray-300 dark:ring-gray-600"
+                                className="!h-8 !w-8 rounded-full ring-1 ring-gray-300 dark:ring-gray-600"
                             />
                         ) : (
-                            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-lightest text-xs font-semibold text-primary">
+                            <div className="flex !h-8 !w-8 items-center justify-center rounded-full bg-primary-lightest text-xs font-semibold text-primary">
                                 {initials}
                             </div>
                         )}
@@ -298,7 +298,7 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
             <div className="overflow-y-auto">
                 {isLoading ? (
                     <div className="flex items-center justify-center py-8">
-                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+                        <div className="animate-spin rounded-full !h-8 !w-8 border-b-2 border-primary"></div>
                     </div>
                 ) : comments.length === 0 ? (
                     <div className="text-center py-12 px-4">
@@ -342,10 +342,10 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
                                                 <img
                                                     src={avatarUrl}
                                                     alt={auth.user.name}
-                                                    className="h-8 w-8 rounded-full ring-1 ring-gray-300 dark:ring-gray-600"
+                                                    className="!h-8 !w-8 rounded-full ring-1 ring-gray-300 dark:ring-gray-600"
                                                 />
                                             ) : (
-                                                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-lightest text-xs font-semibold text-primary">
+                                                <div className="flex !h-8 !w-8 items-center justify-center rounded-full bg-primary-lightest text-xs font-semibold text-primary">
                                                     {initials}
                                                 </div>
                                             )}
@@ -422,10 +422,10 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
                             <img
                                 src={avatarUrl}
                                 alt={auth.user.name}
-                                className="h-8 w-8 rounded-full ring-1 ring-gray-300 dark:ring-gray-600"
+                                className="!h-8 !w-8 rounded-full ring-1 ring-gray-300 dark:ring-gray-600"
                             />
                         ) : (
-                            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-lightest text-xs font-semibold text-primary">
+                            <div className="flex !h-8 !w-8 items-center justify-center rounded-full bg-primary-lightest text-xs font-semibold text-primary">
                                 {initials}
                             </div>
                         )}

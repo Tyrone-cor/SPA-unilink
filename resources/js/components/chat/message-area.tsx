@@ -227,7 +227,7 @@ function AttachmentPreview({ attachment, onClick, noBubble = false, isOwn = fals
             )}
         >
             <div className={cn('flex h-10 w-10 items-center justify-center rounded-lg', !noBubble && 'bg-primary/10')}>
-                <FileText className="h-5 w-5 text-primary" />
+                <FileText className="!h-5 !w-5 text-primary" />
             </div>
             <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium truncate">{attachment.original_filename}</p>
@@ -235,7 +235,7 @@ function AttachmentPreview({ attachment, onClick, noBubble = false, isOwn = fals
                     {(attachment.file_size / 1024 / 1024).toFixed(2)} MB
                 </p>
             </div>
-            <Download className="h-4 w-4 text-muted-foreground" />
+            <Download className="!h-4 !w-4 text-muted-foreground" />
         </a>
     );
 }
@@ -325,7 +325,7 @@ function MessageBubble({
             {!isOwn && (
                 <div className="w-8 shrink-0">
                     {showAvatar && (
-                        <Avatar className="h-8 w-8">
+                        <Avatar className="!h-8 !w-8">
                             {(message.user?.avatar_url || message.user?.avatar) && (
                                 <AvatarImage src={String(message.user.avatar_url || `/storage/${message.user.avatar}`)} alt={message.user.name} />
                             )}
@@ -459,19 +459,19 @@ function MessageBubble({
                     )}>
                         {message._status === 'sending' && (
                             <>
-                                <Loader2 className="h-3 w-3 animate-spin" />
+                                <Loader2 className="!h-3 !w-3 animate-spin" />
                                 <span>Sending…</span>
                             </>
                         )}
                         {message._status === 'sent' && (
                             <>
-                                <Check className="h-3 w-3" />
+                                <Check className="!h-3 !w-3" />
                                 <span>Sent</span>
                             </>
                         )}
                         {message._status === 'failed' && (
                             <>
-                                <AlertCircle className="h-3 w-3" />
+                                <AlertCircle className="!h-3 !w-3" />
                                 <span>Failed to send</span>
                             </>
                         )}
@@ -493,30 +493,30 @@ function MessageBubble({
             >
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="h-6 w-6">
-                            <MoreVertical className="h-4 w-4" />
+                        <Button variant="ghost" size="icon" className="!h-6 !w-6">
+                            <MoreVertical className="!h-4 !w-4" />
                         </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align={isOwn ? 'start' : 'end'}>
                         <DropdownMenuItem onClick={onReply}>
-                            <Reply className="mr-2 h-4 w-4" />
+                            <Reply className="mr-2 !h-4 !w-4" />
                             Reply
                         </DropdownMenuItem>
                         {message.content && (
                             <DropdownMenuItem onClick={() => copy(message.content || '')}>
-                                <Copy className="mr-2 h-4 w-4" />
+                                <Copy className="mr-2 !h-4 !w-4" />
                                 Copy
                             </DropdownMenuItem>
                         )}
                         {isOwn && message.content && (
                             <DropdownMenuItem onClick={onEdit}>
-                                <Pencil className="mr-2 h-4 w-4" />
+                                <Pencil className="mr-2 !h-4 !w-4" />
                                 Edit
                             </DropdownMenuItem>
                         )}
                         {isOwn && (
                             <DropdownMenuItem onClick={onDelete} className="text-destructive">
-                                <Trash2 className="mr-2 h-4 w-4" />
+                                <Trash2 className="mr-2 !h-4 !w-4" />
                                 Delete
                             </DropdownMenuItem>
                         )}
@@ -833,7 +833,7 @@ export function MessageArea({
     if (isLoading && messages.length === 0) {
         return (
             <div className="flex-1 flex items-center justify-center">
-                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+                <Loader2 className="!h-8 !w-8 animate-spin text-muted-foreground" />
             </div>
         );
     }
@@ -850,7 +850,7 @@ export function MessageArea({
                     {hasMore && (
                         <div className="flex justify-center py-2">
                             {isLoading ? (
-                                <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+                                <Loader2 className="!h-5 !w-5 animate-spin text-muted-foreground" />
                             ) : (
                                 <Button variant="ghost" size="sm" onClick={handleLoadMoreClick}>
                                     Load earlier messages

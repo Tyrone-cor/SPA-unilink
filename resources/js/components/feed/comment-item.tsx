@@ -75,10 +75,10 @@ export function CommentItem({
                         <img
                             src={avatarUrl}
                             alt={comment.user.name}
-                            className="h-8 w-8 rounded-full ring-1 ring-gray-300 dark:ring-gray-600"
+                            className="!h-8 !w-8 rounded-full ring-1 ring-gray-300 dark:ring-gray-600"
                         />
                     ) : (
-                        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-lightest text-xs font-semibold text-primary ring-1 ring-gray-300 dark:ring-gray-600">
+                        <div className="flex !h-8 !w-8 items-center justify-center rounded-full bg-primary-lightest text-xs font-semibold text-primary ring-1 ring-gray-300 dark:ring-gray-600">
                             {initials}
                         </div>
                     )}
@@ -112,7 +112,7 @@ export function CommentItem({
                                         onClick={() => setShowMenu(!showMenu)}
                                         className="p-1 rounded-full hover:bg-secondary-hover text-second-darkest cursor-pointer"
                                     >
-                                        <MoreVertical className="h-4 w-4" />
+                                        <MoreVertical className="!h-4 !w-4" />
                                     </button>
 
                                     {showMenu && (
@@ -129,7 +129,7 @@ export function CommentItem({
                                                     }}
                                                     className="w-full text-left px-4 py-2 text-sm text-second-darkest hover:bg-secondary-hover flex items-center gap-2 cursor-pointer"
                                                 >
-                                                    <Pencil className="h-4 w-4" />
+                                                    <Pencil className="!h-4 !w-4" />
                                                     Edit
                                                 </button>
                                                 <button
@@ -139,7 +139,7 @@ export function CommentItem({
                                                     }}
                                                     className="w-full text-left px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 flex items-center gap-2 cursor-pointer"
                                                 >
-                                                    <Trash2 className="h-4 w-4" />
+                                                    <Trash2 className="!h-4 !w-4" />
                                                     Delete
                                                 </button>
                                             </div>
@@ -163,7 +163,7 @@ export function CommentItem({
                                 onClick={() => onReply(comment.id)}
                                 className="flex items-center gap-1 text-second-darkest hover:text-blue-600 font-medium cursor-pointer"
                             >
-                                <Reply className="h-3 w-3" />
+                                <Reply className="!h-3 !w-3" />
                                 Reply
                             </button>
                         )}
