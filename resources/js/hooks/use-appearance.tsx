@@ -50,8 +50,16 @@ export function initializeTheme() {
     mediaQuery()?.addEventListener('change', handleSystemThemeChange);
 }
 
+// Initialize appearance from localStorage synchronously to avoid flash
+const getInitialAppearance = (): Appearance => {
+    if (typeof window === 'undefined') {
+        return 'system';
+    }
+    return (localStorage.getItem('appearance') as Appearance) || 'system';
+};
+
 export function useAppearance() {
-    const [appearance, setAppearance] = useState<Appearance>('system');
+    const [appearance, setAppearance] = useState<Appearance>(getInitialAppearance);
 
     const updateAppearance = useCallback((mode: Appearance) => {
         setAppearance(mode);
@@ -66,19 +74,16 @@ export function useAppearance() {
     }, []);
 
     useEffect(() => {
-        const savedAppearance = localStorage.getItem(
-            'appearance',
-        ) as Appearance | null;
-
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        updateAppearance(savedAppearance || 'system');
+        // Only add the system theme change listener, don't re-apply theme on mount
+        // since the initial state already reflects the saved appearance
+        mediaQuery()?.addEventListener('change', handleSystemThemeChange);
 
         return () =>
             mediaQuery()?.removeEventListener(
                 'change',
                 handleSystemThemeChange,
             );
-    }, [updateAppearance]);
+    }, []);
 
     return { appearance, updateAppearance } as const;
 }

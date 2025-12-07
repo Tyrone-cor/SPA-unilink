@@ -2,8 +2,7 @@ import * as React from 'react';
 import { format, isToday, isYesterday, isSameDay } from 'date-fns';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import AudioPlayer from 'react-h5-audio-player';
-import 'react-h5-audio-player/lib/styles.css';
+import { AudioPlayer } from 'react-audio-play';
 import Microlink from '@microlink/react';
 import {
     MoreVertical,
@@ -40,14 +39,61 @@ import { useClipboard } from '@/hooks/use-clipboard';
 // URL regex pattern to extract URLs from message content
 const URL_REGEX = /https?:\/\/[^\s<]+[^<.,:;"')\]\s]/g;
 
+// Emoji-only regex pattern - matches strings that contain only emojis (and whitespace)
+const EMOJI_ONLY_REGEX = /^[\s]*(?:[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]|[\u{1F000}-\u{1F02F}]|[\u{1F0A0}-\u{1F0FF}]|[\u{1F100}-\u{1F64F}]|[\u{1F680}-\u{1F6FF}]|[\u{FE00}-\u{FE0F}]|[\u{1F900}-\u{1F9FF}]|[\u{1FA00}-\u{1FA6F}]|[\u{1FA70}-\u{1FAFF}]|[\u{200D}]|[\u{20E3}]|[\u{FE0F}])+[\s]*$/u;
+
 // Extract URLs from message content
 function extractUrls(content: string): string[] {
     const matches = content.match(URL_REGEX);
     return matches ? [...new Set(matches)] : [];
 }
 
+// Check if a message is only a URL (for link-only messages)
+function isLinkOnlyMessage(content: string | null | undefined): boolean {
+    if (!content) return false;
+    const trimmed = content.trim();
+    const urls = extractUrls(trimmed);
+    // If the entire content is just one or more URLs with no other text
+    if (urls.length === 0) return false;
+    const contentWithoutUrls = urls.reduce((acc, url) => acc.replace(url, '').trim(), trimmed);
+    return contentWithoutUrls.length === 0;
+}
+
+// Check if a message contains only emojis
+function isEmojiOnlyMessage(content: string | null | undefined): boolean {
+    if (!content) return false;
+    return EMOJI_ONLY_REGEX.test(content);
+}
+
+// Determine message type for styling purposes
+type MessageDisplayType = 'text' | 'link-only' | 'emoji-only' | 'attachment-only' | 'mixed';
+
+function getMessageDisplayType(message: ChatMessage): MessageDisplayType {
+    const hasContent = !!message.content?.trim();
+    const hasAttachments = message.attachments && message.attachments.length > 0;
+    
+    if (!hasContent && hasAttachments) {
+        return 'attachment-only';
+    }
+    
+    if (hasContent && !hasAttachments) {
+        if (isLinkOnlyMessage(message.content)) {
+            return 'link-only';
+        }
+        if (isEmojiOnlyMessage(message.content)) {
+            return 'emoji-only';
+        }
+    }
+    
+    if (hasContent && hasAttachments) {
+        return 'mixed';
+    }
+    
+    return 'text';
+}
+
 // Link preview component using Microlink
-function LinkPreview({ url }: { url: string }) {
+function LinkPreview({ url, compact = false }: { url: string; compact?: boolean }) {
     const [hasError, setHasError] = React.useState(false);
 
     if (hasError) {
@@ -55,7 +101,7 @@ function LinkPreview({ url }: { url: string }) {
     }
 
     return (
-        <div className="chat-link-preview mt-2 max-w-sm">
+        <div className={cn('chat-link-preview max-w-sm', !compact && 'mt-2')}>
             <Microlink
                 url={url}
                 size="small"
@@ -118,17 +164,23 @@ function DateSeparator({ date }: { date: Date }) {
     );
 }
 
-function AttachmentPreview({ attachment, onClick }: { attachment: ChatAttachment; onClick?: () => void }) {
+function AttachmentPreview({ attachment, onClick, noBubble = false }: { attachment: ChatAttachment; onClick?: () => void; noBubble?: boolean }) {
     if (attachment.file_type === 'image') {
         return (
             <button
                 onClick={onClick}
-                className="relative max-w-xs cursor-pointer overflow-hidden rounded-lg hover:opacity-90 transition-opacity"
+                className={cn(
+                    'relative max-w-xs cursor-pointer overflow-hidden hover:opacity-90 transition-opacity',
+                    !noBubble && 'rounded-lg',
+                )}
             >
                 <img
                     src={attachment.url}
                     alt={attachment.original_filename}
-                    className="max-h-64 object-cover rounded-lg"
+                    className={cn(
+                        'max-h-64 rounded-md object-cover',
+                        !noBubble && 'rounded-lg'
+                    )}
                     loading="lazy"
                 />
             </button>
@@ -137,11 +189,11 @@ function AttachmentPreview({ attachment, onClick }: { attachment: ChatAttachment
 
     if (attachment.file_type === 'video') {
         return (
-            <div className="relative max-w-xs cursor-pointer overflow-hidden rounded-lg">
+            <div className={cn('relative max-w-xs cursor-pointer overflow-hidden', !noBubble && 'rounded-lg')}>
                 <video
                     src={attachment.url}
                     controls
-                    className="max-h-64 rounded-lg"
+                    className={cn('max-h-64', !noBubble && 'rounded-lg')}
                     preload="metadata"
                 />
             </div>
@@ -150,21 +202,11 @@ function AttachmentPreview({ attachment, onClick }: { attachment: ChatAttachment
 
     if (attachment.file_type === 'audio') {
         return (
-            <div className="w-full max-w-sm rounded-lg overflow-hidden chat-audio-player">
+            <div className={cn('w-full overflow-visible', !noBubble && 'rounded-lg')}>
                 <AudioPlayer
                     src={attachment.url}
-                    showJumpControls={false}
-                    showDownloadProgress={true}
-                    showFilledProgress={true}
-                    layout="horizontal-reverse"
-                    customAdditionalControls={[]}
-                    customVolumeControls={[]}
-                    autoPlayAfterSrcChange={false}
-                    header={
-                        <div className="text-xs font-medium text-muted-foreground truncate mb-1 px-1">
-                            {attachment.original_filename}
-                        </div>
-                    }
+                    className="custom-style rap-container chat-audio-player"
+                    hasKeyBindings={false}
                 />
             </div>
         );
@@ -175,9 +217,12 @@ function AttachmentPreview({ attachment, onClick }: { attachment: ChatAttachment
         <a
             href={attachment.url}
             download={attachment.original_filename}
-            className="flex items-center gap-3 rounded-lg bg-muted/50 p-3 hover:bg-muted transition-colors"
+            className={cn(
+                'flex items-center gap-3 hover:bg-muted transition-colors',
+                !noBubble && 'rounded-lg bg-tertiary/50 p-3'
+            )}
         >
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
+            <div className={cn('flex h-10 w-10 items-center justify-center rounded-lg', !noBubble && 'bg-primary/10')}>
                 <FileText className="h-5 w-5 text-primary" />
             </div>
             <div className="flex-1 min-w-0">
@@ -260,6 +305,16 @@ function MessageBubble({
         .toUpperCase()
         .slice(0, 2) || '??';
 
+    // Determine display type for conditional styling
+    const displayType = getMessageDisplayType(message);
+    const shouldShowBackground = displayType === 'text' || displayType === 'mixed';
+    const isLinkOnly = displayType === 'link-only';
+    const isEmojiOnly = displayType === 'emoji-only';
+    const isAttachmentOnly = displayType === 'attachment-only';
+
+    // Prepare image-only attachments for multi-image layout
+    const imageAttachments = (message.attachments || []).filter(a => a.file_type === 'image');
+
     return (
         <div className={cn('group flex gap-2', isOwn ? 'flex-row-reverse' : 'flex-row')}>
             {/* Avatar - only show for received messages */}
@@ -293,24 +348,30 @@ function MessageBubble({
                 {/* Message content */}
                 <div
                     className={cn(
-                        'rounded-2xl px-4 py-2 min-w-0 max-w-full break-words',
-                        isOwn
+                        'min-w-0 max-w-full break-words',
+                        // Only apply background and padding for text or mixed messages
+                        shouldShowBackground && 'rounded-2xl px-4 py-2',
+                        shouldShowBackground && (isOwn
                             ? 'bg-primary text-primary-foreground rounded-br-sm'
-                            : 'bg-tertiary/50 rounded-bl-sm'
+                            : 'bg-tertiary/50 rounded-bl-sm'),
+                        // Emoji-only messages should have no top padding when compact
+                        isEmojiOnly && 'mt-[-6px]',
                     )}
                 >
                     {/* Sender name for group chats */}
-                    {!isOwn && showAvatar && (
+                    {!isOwn && showAvatar && shouldShowBackground && (
                         <p className="text-xs font-medium mb-1 opacity-70">
                             {message.user?.name}
                         </p>
                     )}
 
-                    {/* Text content with markdown */}
-                    {message.content && (
+                    {/* Text content with markdown - hide for link-only messages */}
+                    {message.content && !isLinkOnly && (
                         <div className={cn(
                             'prose prose-sm max-w-full break-words overflow-hidden [&>*]:break-words [&_pre]:overflow-x-auto [&_pre]:max-w-full',
-                            isOwn ? 'prose-invert' : 'dark:prose-invert'
+                            isOwn && shouldShowBackground ? 'prose-invert' : 'dark:prose-invert',
+                            // Larger emoji size for emoji-only messages, remove margins/padding
+                            isEmojiOnly && 'text-4xl leading-tight [&>p]:m-0 [&>p]:p-0'
                         )}>
                             <ReactMarkdown remarkPlugins={[remarkGfm]}>
                                 {message.content}
@@ -323,30 +384,60 @@ function MessageBubble({
                         const urls = extractUrls(message.content);
                         // Only show first link preview to avoid cluttering the chat
                         const firstUrl = urls[0];
-                        return firstUrl ? <LinkPreview key={firstUrl} url={firstUrl} /> : null;
+                        return firstUrl ? <LinkPreview key={firstUrl} url={firstUrl} compact={!shouldShowBackground} /> : null;
                     })()}
 
                     {/* Attachments */}
                     {message.attachments && message.attachments.length > 0 && (
-                        <div className="mt-2 space-y-2">
-                            {message.attachments.map(attachment => (
-                                <AttachmentPreview
-                                    key={attachment.id}
-                                    attachment={attachment}
-                                    onClick={
-                                        attachment.file_type === 'image'
-                                            ? () => onImageClick(attachment.url)
-                                            : undefined
-                                    }
-                                />
-                            ))}
-                        </div>
+                        (() => {
+                            const allImages = imageAttachments.length > 0 && imageAttachments.length === (message.attachments || []).length;
+
+                            if (allImages && imageAttachments.length > 1) {
+                                const cols = imageAttachments.length === 2 ? 'grid-cols-2' : imageAttachments.length === 3 ? 'grid-cols-3' : 'grid-cols-2 md:grid-cols-3';
+
+                                return (
+                                    <div className={cn(shouldShowBackground && 'mt-2', 'grid gap-2', cols)}>
+                                        {imageAttachments.map((attachment) => (
+                                            <button
+                                                key={attachment.id}
+                                                onClick={() => onImageClick(attachment.url)}
+                                                className={cn('relative w-full overflow-hidden', !shouldShowBackground ? '' : 'rounded-lg')}
+                                            >
+                                                <img
+                                                    src={attachment.url}
+                                                    alt={attachment.original_filename}
+                                                    className="w-full rounded-md h-36 object-cover"
+                                                    loading="lazy"
+                                                />
+                                            </button>
+                                        ))}
+                                    </div>
+                                );
+                            }
+
+                            return (
+                                <div className={cn(shouldShowBackground && 'mt-2', shouldShowBackground ? 'space-y-2' : 'space-y-0')}>
+                                    {message.attachments.map(attachment => (
+                                        <AttachmentPreview
+                                            key={attachment.id}
+                                            attachment={attachment}
+                                            onClick={
+                                                attachment.file_type === 'image'
+                                                    ? () => onImageClick(attachment.url)
+                                                    : undefined
+                                            }
+                                            noBubble={!shouldShowBackground && attachment.file_type !== 'document'}
+                                        />
+                                    ))}
+                                </div>
+                            );
+                        })()
                     )}
 
                     {/* Timestamp and edited indicator */}
                     <div className={cn(
-                        'mt-1 flex items-center gap-1 text-[10px]',
-                        isOwn ? 'text-primary-foreground/70' : 'text-muted-foreground'
+                        (shouldShowBackground ? 'mt-1' : 'mt-0') + ' flex items-center gap-1 text-[10px]',
+                        isOwn && shouldShowBackground ? 'text-primary-foreground/70' : 'text-muted-foreground'
                     )}>
                         <span>{format(new Date(message.created_at), 'h:mm a')}</span>
                         {message.is_edited && <span>(edited)</span>}
