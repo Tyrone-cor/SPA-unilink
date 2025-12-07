@@ -2,8 +2,8 @@ import * as React from 'react';
 import { format, isToday, isYesterday, isSameDay } from 'date-fns';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { AudioPlayer } from 'react-audio-play';
 import Microlink from '@microlink/react';
+import { VoiceMessageBubble } from './voice-message-bubble';
 import {
     MoreVertical,
     Reply,
@@ -164,7 +164,13 @@ function DateSeparator({ date }: { date: Date }) {
     );
 }
 
-function AttachmentPreview({ attachment, onClick, noBubble = false }: { attachment: ChatAttachment; onClick?: () => void; noBubble?: boolean }) {
+function AttachmentPreview({ attachment, onClick, noBubble = false, isOwn = false }: { attachment: ChatAttachment; onClick?: () => void; noBubble?: boolean; isOwn?: boolean }) {
+    // Determine if this is actually an audio file (including video/webm voice recordings)
+    // Check by: 1) file_type is 'audio', OR 2) it's a webm file with audio_ prefix in filename
+    const filename = attachment.original_filename || attachment.filename || '';
+    const isVoiceRecording = filename.startsWith('audio_') && filename.endsWith('.webm');
+    const isAudioFile = attachment.file_type === 'audio' || isVoiceRecording;
+
     if (attachment.file_type === 'image') {
         return (
             <button
@@ -187,6 +193,16 @@ function AttachmentPreview({ attachment, onClick, noBubble = false }: { attachme
         );
     }
 
+    // Handle audio files (including misclassified video/webm voice recordings)
+    if (isAudioFile) {
+        return (
+            <VoiceMessageBubble
+                src={attachment.url}
+                isSent={isOwn}
+            />
+        );
+    }
+
     if (attachment.file_type === 'video') {
         return (
             <div className={cn('relative max-w-xs cursor-pointer overflow-hidden', !noBubble && 'rounded-lg')}>
@@ -195,18 +211,6 @@ function AttachmentPreview({ attachment, onClick, noBubble = false }: { attachme
                     controls
                     className={cn('max-h-64', !noBubble && 'rounded-lg')}
                     preload="metadata"
-                />
-            </div>
-        );
-    }
-
-    if (attachment.file_type === 'audio') {
-        return (
-            <div className={cn('w-full overflow-visible', !noBubble && 'rounded-lg')}>
-                <AudioPlayer
-                    src={attachment.url}
-                    className="custom-style rap-container chat-audio-player"
-                    hasKeyBindings={false}
                 />
             </div>
         );
@@ -427,6 +431,7 @@ function MessageBubble({
                                                     : undefined
                                             }
                                             noBubble={!shouldShowBackground && attachment.file_type !== 'document'}
+                                            isOwn={isOwn}
                                         />
                                     ))}
                                 </div>

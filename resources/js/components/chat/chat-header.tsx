@@ -911,7 +911,7 @@ export function ChatHeader({
                         onClick={() => setIsSearching(true)}
                         title="Search in conversation"
                     >
-                        <Search className="h-5 w-5" />
+                        <Search className="!h-5 !w-5" />
                     </Button>
                 )}
 
@@ -926,9 +926,9 @@ export function ChatHeader({
                                 title={conversation.is_muted ? 'Unmute' : 'Mute'}
                             >
                                 {conversation.is_muted ? (
-                                    <BellOff className="h-5 w-5" />
+                                    <BellOff className="!h-5 !w-5" />
                                 ) : (
-                                    <Bell className="h-5 w-5" />
+                                    <Bell className="!h-5 !w-5" />
                                 )}
                             </Button>
                         )}
@@ -936,7 +936,7 @@ export function ChatHeader({
                         <Sheet>
                             <SheetTrigger asChild>
                                 <Button variant="ghost" size="icon">
-                                    <Settings className="h-5 w-5" />
+                                    <Settings className="!h-5 !w-5" />
                                 </Button>
                             </SheetTrigger>
                             <GroupSettingsSheet

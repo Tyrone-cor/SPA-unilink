@@ -379,10 +379,24 @@ export function useChat(
             
             // Create optimistic attachments for preview
             const optimisticAttachments = attachments?.map((file, index) => {
-                const fileType = file.type.startsWith('image/') ? 'image' 
-                    : file.type.startsWith('video/') ? 'video'
-                    : file.type.startsWith('audio/') ? 'audio'
-                    : 'document';
+                // Detect file type from MIME type, with special handling for audio recordings
+                // MediaRecorder may create files with video/webm MIME type even for audio-only
+                // Also check filename as a fallback since the MIME type might not be preserved
+                let fileType: 'image' | 'video' | 'audio' | 'document';
+                
+                // Check if it's a voice recording by filename (most reliable)
+                const isVoiceRecording = file.name.startsWith('audio_') && file.name.endsWith('.webm');
+                
+                if (file.type.startsWith('image/')) {
+                    fileType = 'image';
+                } else if (file.type.startsWith('audio/') || isVoiceRecording) {
+                    // Audio MIME type OR filename indicates voice recording
+                    fileType = 'audio';
+                } else if (file.type.startsWith('video/')) {
+                    fileType = 'video';
+                } else {
+                    fileType = 'document';
+                }
                 const blobUrl = URL.createObjectURL(file);
                 return {
                     id: -(index + 1), // Negative ID for optimistic attachments
@@ -406,10 +420,19 @@ export function useChat(
             let messageType: 'text' | 'image' | 'file' | 'audio' | 'video' | 'system' = 'text';
             if (attachments && attachments.length > 0) {
                 const firstFile = attachments[0];
-                if (firstFile.type.startsWith('image/')) messageType = 'image';
-                else if (firstFile.type.startsWith('video/')) messageType = 'video';
-                else if (firstFile.type.startsWith('audio/')) messageType = 'audio';
-                else messageType = 'file';
+                // Check if it's a voice recording by filename (most reliable)
+                const isVoiceRecording = firstFile.name.startsWith('audio_') && firstFile.name.endsWith('.webm');
+                
+                if (firstFile.type.startsWith('image/')) {
+                    messageType = 'image';
+                } else if (firstFile.type.startsWith('audio/') || isVoiceRecording) {
+                    // Audio MIME type OR filename indicates voice recording
+                    messageType = 'audio';
+                } else if (firstFile.type.startsWith('video/')) {
+                    messageType = 'video';
+                } else {
+                    messageType = 'file';
+                }
             }
             
             optimisticMessage = {

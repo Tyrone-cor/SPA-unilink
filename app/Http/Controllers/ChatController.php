@@ -505,7 +505,8 @@ class ChatController extends Controller
 
         $file = $request->file('file');
         $mimeType = $file->getMimeType();
-        $fileType = $this->getFileType($mimeType);
+        $originalFilename = $file->getClientOriginalName();
+        $fileType = $this->getFileType($mimeType, $originalFilename);
 
         $filename = Str::uuid().'.'.$file->getClientOriginalExtension();
         $path = $file->storeAs('chat/attachments/'.date('Y/m'), $filename, 'public');
@@ -1092,7 +1093,8 @@ class ChatController extends Controller
     private function storeAttachment(ChatMessage $message, $file): ChatMessageAttachment
     {
         $mimeType = $file->getMimeType();
-        $fileType = $this->getFileType($mimeType);
+        $originalFilename = $file->getClientOriginalName();
+        $fileType = $this->getFileType($mimeType, $originalFilename);
 
         $filename = Str::uuid().'.'.$file->getClientOriginalExtension();
         $path = $file->storeAs('chat/attachments/'.date('Y/m'), $filename, 'public');
@@ -1120,16 +1122,28 @@ class ChatController extends Controller
     /**
      * Determine file type from MIME type
      */
-    private function getFileType(string $mimeType): string
+    private function getFileType(string $mimeType, ?string $originalFilename = null): string
     {
         if (str_starts_with($mimeType, 'image/')) {
             return 'image';
         }
-        if (str_starts_with($mimeType, 'video/')) {
-            return 'video';
-        }
+
+        // Handle audio MIME types
         if (str_starts_with($mimeType, 'audio/')) {
             return 'audio';
+        }
+
+        // Handle video/webm - check if it's actually an audio recording
+        // MediaRecorder in browsers often records audio-only as video/webm
+        if ($mimeType === 'video/webm' && $originalFilename !== null) {
+            // If the filename starts with 'audio_' it was recorded as a voice message
+            if (str_starts_with($originalFilename, 'audio_')) {
+                return 'audio';
+            }
+        }
+
+        if (str_starts_with($mimeType, 'video/')) {
+            return 'video';
         }
 
         return 'document';

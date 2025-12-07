@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { formatDistanceToNow } from 'date-fns';
-import { Search, Plus, Users, MessageSquare } from 'lucide-react';
+import { Search, Plus, Users, MessageSquare, MessageSquarePlus, UserPlus, MessageCirclePlus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { personalizeSystemMessage } from '@/lib/system-message-utils';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
@@ -89,7 +89,7 @@ function ConversationItem({
             onClick={onClick}
             className={cn(
                 'flex w-full items-center gap-3 rounded-lg p-3 text-left transition-colors',
-                'hover:bg-accent focus:bg-accent focus:outline-none',
+                'hover:bg-accent cursor-pointer focus:bg-accent focus:outline-none',
                 isSelected && 'bg-accent',
             )}
         >
@@ -197,7 +197,7 @@ export function ConversationList({
                             onClick={onStartConversation}
                             title="New message"
                         >
-                            <MessageSquare className="h-5 w-5" />
+                            <UserPlus className="!h-5 !w-5" />
                         </Button>
                         <Button
                             variant="ghost"
@@ -205,7 +205,7 @@ export function ConversationList({
                             onClick={onCreateGroup}
                             title="Create group"
                         >
-                            <Plus className="h-5 w-5" />
+                            <MessageCirclePlus className="!h-5 !w-5" />
                         </Button>
                     </div>
                 </div>
