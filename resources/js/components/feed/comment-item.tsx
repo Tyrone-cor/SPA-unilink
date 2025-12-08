@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { ReactionButton } from '@/components/feed/reaction-button';
 import { REACTION_META, ReactionIcon, ReactionType } from '@/components/feed/reactions';
-import { useInitials } from '@/hooks/use-initials';
 import { cn } from '@/lib/utils';
 import { MoreVertical, Pencil, Reply, Trash2 } from 'lucide-react';
+
+const DEFAULT_AVATAR = '/default-avatar.svg';
 
 export interface CommentUser {
     id: number;
@@ -48,13 +49,11 @@ export function CommentItem({
     currentUserId,
     isReply = false,
 }: CommentItemProps) {
-    const getInitials = useInitials();
     const [showMenu, setShowMenu] = useState(false);
     const [showReplies, setShowReplies] = useState(false);
 
     const isOwnComment = currentUserId === comment.user.id;
     const avatarUrl = comment.user.avatar_url || comment.user.avatar;
-    const initials = getInitials(comment.user.name);
     const timeAgo = formatTimeAgo(comment.created_at);
     const isEdited = comment.created_at !== comment.updated_at;
 
@@ -71,17 +70,11 @@ export function CommentItem({
             <div className="flex gap-3">
                 {/* Avatar */}
                 <div className="flex-shrink-0">
-                    {avatarUrl ? (
-                        <img
-                            src={avatarUrl}
-                            alt={comment.user.name}
-                            className="!h-8 !w-8 rounded-full ring-1 ring-gray-300 dark:ring-gray-600"
-                        />
-                    ) : (
-                        <div className="flex !h-8 !w-8 items-center justify-center rounded-full bg-primary-lightest text-xs font-semibold text-primary ring-1 ring-gray-300 dark:ring-gray-600">
-                            {initials}
-                        </div>
-                    )}
+                    <img
+                        src={avatarUrl || DEFAULT_AVATAR}
+                        alt={comment.user.name}
+                        className="!h-8 !w-8 rounded-full ring-1 ring-gray-300 dark:ring-gray-600 object-cover"
+                    />
                 </div>
 
                 <div className="flex-1 min-w-0">

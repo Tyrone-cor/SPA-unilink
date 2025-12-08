@@ -1,4 +1,3 @@
-import { useInitials } from '@/hooks/use-initials';
 import { cn, resolveUrl } from '@/lib/utils';
 import { type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
@@ -36,8 +35,6 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
         props: { auth },
         url,
     } = usePage<SharedData>();
-    const getInitials = useInitials();
-    const userInitials = getInitials(auth.user.name);
     const [isDark, setIsDark] = useState<boolean>(() => {
         if (typeof window === 'undefined') {
             return false;
@@ -246,7 +243,7 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
                                 className="flex items-center gap-2 rounded-full bg-card px-2 py-1 text-left shadow-sm transition hover:border-primary focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer"
                                 onClick={() => setUserMenuOpen((prev) => !prev)}
                             >
-                                <UserAvatar avatar={auth.user.avatar} initials={userInitials} name={auth.user.name} size="md" />
+                                <UserAvatar avatar={auth.user.avatar} name={auth.user.name} size="md" />
                                 <span className="hidden text-sm font-medium text-darkest sm:flex sm:flex-col">
                                     {auth.user.name}
                                     <span className="text-xs font-normal text-second-darkest">

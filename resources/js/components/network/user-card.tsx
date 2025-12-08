@@ -7,6 +7,8 @@ import { Link } from '@inertiajs/react';
 import { show } from '@/actions/App/Http/Controllers/ProfileController';
 import { Users, FileText, Clock, Check, Plus } from 'lucide-react';
 
+const DEFAULT_AVATAR = '/default-avatar.svg';
+
 interface UserCardProps {
     user: ConnectionUser;
     showConnectedAt?: boolean;
@@ -29,23 +31,16 @@ export function UserCard({ user, showConnectedAt = false, showMutualConnections 
         return date.toLocaleDateString();
     };
 
-    const getInitials = (name: string) => {
-        return name
-            .split(' ')
-            .map(n => n[0])
-            .join('')
-            .toUpperCase()
-            .slice(0, 2);
-    };
-
     return (
         <div className="p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between hover:bg-muted/50 transition-colors border-b last:border-b-0">
             {/* Profile Info */}
             <div className="flex items-start sm:items-center gap-4">
                 <Link href={show.url(user.id)}>
                     <Avatar className="h-14 w-14 sm:h-16 sm:w-16 shrink-0">
-                        <AvatarImage src={user.avatar_url} alt={user.name} />
-                        <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
+                        <AvatarImage src={user.avatar_url || DEFAULT_AVATAR} alt={user.name} />
+                        <AvatarFallback>
+                            <img src={DEFAULT_AVATAR} alt={user.name} className="h-full w-full object-cover" />
+                        </AvatarFallback>
                     </Avatar>
                 </Link>
 

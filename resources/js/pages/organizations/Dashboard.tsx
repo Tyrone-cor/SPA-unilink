@@ -7,6 +7,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 
+const DEFAULT_AVATAR = '/default-avatar.svg';
+
 interface Stats {
     total_members: number;
     total_posts: number;
@@ -105,12 +107,12 @@ export default function OrganizationDashboard({
                         <div className="flex items-center gap-3">
                             <Avatar className="h-12 w-12 rounded-lg">
                                 <AvatarImage
-                                    src={organization.logo_url || undefined}
+                                    src={organization.logo_url || DEFAULT_AVATAR}
                                     alt={organization.name}
                                     className="object-cover"
                                 />
                                 <AvatarFallback className="rounded-lg bg-primary/10 text-primary text-lg font-semibold">
-                                    {organization.name.substring(0, 2).toUpperCase()}
+                                    <img src={DEFAULT_AVATAR} alt={organization.name} className="h-full w-full object-cover rounded-lg" />
                                 </AvatarFallback>
                             </Avatar>
                             <div>
@@ -279,9 +281,9 @@ export default function OrganizationDashboard({
                                     {recentMembers.map((member) => (
                                         <div key={member.id} className="flex items-center gap-3">
                                             <Avatar className="!h-8 !w-8">
-                                                <AvatarImage src={member.avatar || undefined} />
+                                                <AvatarImage src={member.avatar || DEFAULT_AVATAR} />
                                                 <AvatarFallback className="text-xs">
-                                                    {member.name.substring(0, 2).toUpperCase()}
+                                                    <img src={DEFAULT_AVATAR} alt={member.name} className="h-full w-full object-cover" />
                                                 </AvatarFallback>
                                             </Avatar>
                                             <div className="flex-1 min-w-0">

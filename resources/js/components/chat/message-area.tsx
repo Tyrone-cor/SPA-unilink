@@ -36,6 +36,8 @@ import { type ChatMessage, type ChatAttachment, type TypingUser } from '@/types/
 import { type User } from '@/types';
 import { useClipboard } from '@/hooks/use-clipboard';
 
+const DEFAULT_AVATAR = '/default-avatar.svg';
+
 // URL regex pattern to extract URLs from message content
 const URL_REGEX = /https?:\/\/[^\s<]+[^<.,:;"')\]\s]/g;
 
@@ -326,10 +328,10 @@ function MessageBubble({
                 <div className="w-8 shrink-0">
                     {showAvatar && (
                         <Avatar className="!h-8 !w-8">
-                            {(message.user?.avatar_url || message.user?.avatar) && (
-                                <AvatarImage src={String(message.user.avatar_url || `/storage/${message.user.avatar}`)} alt={message.user.name} />
-                            )}
-                            <AvatarFallback className="text-xs">{initials}</AvatarFallback>
+                            <AvatarImage src={String(message.user?.avatar_url || (message.user?.avatar ? `/storage/${message.user.avatar}` : DEFAULT_AVATAR))} alt={message.user?.name || ''} />
+                            <AvatarFallback className="text-xs">
+                                <img src={DEFAULT_AVATAR} alt={message.user?.name || ''} className="h-full w-full object-cover" />
+                            </AvatarFallback>
                         </Avatar>
                     )}
                 </div>

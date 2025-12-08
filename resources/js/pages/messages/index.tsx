@@ -36,6 +36,8 @@ import {
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { type ChatConversation, type ChatMessage } from '@/types/chat';
 
+const DEFAULT_AVATAR = '/default-avatar.svg';
+
 const breadcrumbs: BreadcrumbItem[] = [
     {
         title: 'Messages',
@@ -148,11 +150,9 @@ function NewConversationDialog({
                                     }`}
                                 >
                                     <Avatar className="h-10 w-10">
-                                        {(user.avatar_url || user.avatar) && (
-                                            <AvatarImage src={user.avatar_url || `/storage/${user.avatar}`} alt={user.name} />
-                                        )}
+                                        <AvatarImage src={user.avatar_url || user.avatar ? (user.avatar_url || `/storage/${user.avatar}`) : DEFAULT_AVATAR} alt={user.name} />
                                         <AvatarFallback>
-                                            {user.name.split(' ').map(n => n[0]).join('').slice(0, 2)}
+                                            <img src={DEFAULT_AVATAR} alt={user.name} className="h-full w-full object-cover" />
                                         </AvatarFallback>
                                     </Avatar>
                                     <div className="text-left">
@@ -323,11 +323,9 @@ function CreateGroupDialog({
                                             onCheckedChange={() => toggleMember(user.id)}
                                         />
                                         <Avatar className="!h-8 !w-8">
-                                            {(user.avatar_url || user.avatar) && (
-                                                <AvatarImage src={user.avatar_url || `/storage/${user.avatar}`} alt={user.name} />
-                                            )}
+                                            <AvatarImage src={user.avatar_url || user.avatar ? (user.avatar_url || `/storage/${user.avatar}`) : DEFAULT_AVATAR} alt={user.name} />
                                             <AvatarFallback>
-                                                {user.name.split(' ').map(n => n[0]).join('').slice(0, 2)}
+                                                <img src={DEFAULT_AVATAR} alt={user.name} className="h-full w-full object-cover" />
                                             </AvatarFallback>
                                         </Avatar>
                                         <span className="text-sm">{user.name}</span>

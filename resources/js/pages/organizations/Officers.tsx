@@ -12,6 +12,8 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 
+const DEFAULT_AVATAR = '/default-avatar.svg';
+
 interface Member {
     id: number;
     name: string;
@@ -181,9 +183,9 @@ export default function OrganizationOfficers({
                                                         <SelectItem key={member.id} value={member.id.toString()}>
                                                             <div className="flex items-center gap-2">
                                                                 <Avatar className="!h-6 !w-6">
-                                                                    <AvatarImage src={member.avatar || undefined} />
+                                                                    <AvatarImage src={member.avatar || DEFAULT_AVATAR} />
                                                                     <AvatarFallback className="text-xs">
-                                                                        {member.name.substring(0, 2).toUpperCase()}
+                                                                        <img src={DEFAULT_AVATAR} alt={member.name} className="h-full w-full object-cover" />
                                                                     </AvatarFallback>
                                                                 </Avatar>
                                                                 {member.name}
@@ -276,9 +278,9 @@ export default function OrganizationOfficers({
                                     >
                                         <div className="flex items-center gap-3">
                                             <Avatar className="h-10 w-10">
-                                                <AvatarImage src={officer.avatar || undefined} />
+                                                <AvatarImage src={officer.avatar || DEFAULT_AVATAR} />
                                                 <AvatarFallback>
-                                                    {officer.name.substring(0, 2).toUpperCase()}
+                                                    <img src={DEFAULT_AVATAR} alt={officer.name} className="h-full w-full object-cover" />
                                                 </AvatarFallback>
                                             </Avatar>
                                             <div>
@@ -336,9 +338,9 @@ export default function OrganizationOfficers({
                                         className="flex items-center gap-3 p-3 rounded-lg border"
                                     >
                                         <Avatar className="!h-8 !w-8">
-                                            <AvatarImage src={member.avatar || undefined} />
+                                            <AvatarImage src={member.avatar || DEFAULT_AVATAR} />
                                             <AvatarFallback className="text-xs">
-                                                {member.name.substring(0, 2).toUpperCase()}
+                                                <img src={DEFAULT_AVATAR} alt={member.name} className="h-full w-full object-cover" />
                                             </AvatarFallback>
                                         </Avatar>
                                         <span className="text-sm font-medium">{member.name}</span>

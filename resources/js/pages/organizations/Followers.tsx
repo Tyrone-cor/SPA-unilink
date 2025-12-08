@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
+const DEFAULT_AVATAR = '/default-avatar.svg';
+
 interface Follower {
     id: number;
     name: string;
@@ -85,9 +87,9 @@ export default function OrganizationFollowers({
                                             className="flex items-center gap-3 p-3 rounded-lg border hover:bg-muted/50 transition-colors"
                                         >
                                             <Avatar className="h-10 w-10">
-                                                <AvatarImage src={follower.avatar || undefined} />
+                                                <AvatarImage src={follower.avatar || DEFAULT_AVATAR} />
                                                 <AvatarFallback>
-                                                    {follower.name.substring(0, 2).toUpperCase()}
+                                                    <img src={DEFAULT_AVATAR} alt={follower.name} className="h-full w-full object-cover" />
                                                 </AvatarFallback>
                                             </Avatar>
                                             <div className="min-w-0">

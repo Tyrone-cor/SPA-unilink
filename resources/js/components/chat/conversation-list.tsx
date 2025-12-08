@@ -9,6 +9,8 @@ import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { type ChatConversation } from '@/types/chat';
 
+const DEFAULT_AVATAR = '/default-avatar.svg';
+
 interface ConversationListProps {
     conversations: ChatConversation[];
     selectedId?: number | null;
@@ -127,14 +129,18 @@ function ConversationItem({
         >
             <div className="relative">
                 <Avatar className="h-12 w-12">
-                    {conversation.avatar_url ? (
-                        <AvatarImage src={conversation.avatar_url} alt={displayName} />
-                    ) : null}
+                    {conversation.type === 'group' ? (
+                        conversation.avatar_url ? (
+                            <AvatarImage src={conversation.avatar_url} alt={displayName} />
+                        ) : null
+                    ) : (
+                        <AvatarImage src={conversation.avatar_url || DEFAULT_AVATAR} alt={displayName} />
+                    )}
                     <AvatarFallback className="text-sm">
                         {conversation.type === 'group' ? (
                             <Users className="!h-5 !w-5" />
                         ) : (
-                            initials
+                            <img src={DEFAULT_AVATAR} alt={displayName} className="h-full w-full object-cover" />
                         )}
                     </AvatarFallback>
                 </Avatar>

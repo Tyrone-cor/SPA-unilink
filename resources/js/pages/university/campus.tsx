@@ -444,20 +444,14 @@ function UserCard({ user }: UserCardProps) {
         <div className="bg-card rounded-lg shadow-sm p-3 sm:p-4 text-center hover:shadow-md transition-shadow">
             {/* Profile Picture */}
             <div className="relative mb-3">
-                {user.avatar ? (
-                    <img
-                        src={user.avatar}
-                        alt={user.name}
-                        className="w-16 h-16 sm:w-20 sm:h-20 rounded-full mx-auto object-cover border-2 sm:border-4 border-card shadow-md"
-                    />
-                ) : (
-                    <div className="w-16 h-16 sm:w-20 sm:h-20 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full mx-auto flex items-center justify-center border-2 sm:border-4 border-card shadow-md">
-                        <span className="text-white font-bold text-lg sm:text-2xl">{user.name.charAt(0)}</span>
-                    </div>
-                )}
+                <img
+                    src={user.avatar || '/default-avatar.svg'}
+                    alt={user.name}
+                    className="w-16 h-16 sm:w-20 sm:h-20 rounded-full mx-auto object-cover border-2 sm:border-4 border-card shadow-md"
+                />
             </div>
 
-            {/* Student Info */}
+            {/* Student Info */}}
             <div className="space-y-1 mb-3">
                 <h4 className="text-sm sm:text-base font-semibold text-foreground truncate">{user.name}</h4>
                 {user.course_program && (
@@ -513,17 +507,11 @@ function OfficerCard({ officer }: OfficerCardProps) {
         <div className="bg-card rounded-lg shadow-sm p-3 sm:p-4 hover:shadow-md transition-shadow">
             {/* Profile Picture */}
             <div className="relative mb-3">
-                {officer.avatar ? (
-                    <img
-                        src={officer.avatar}
-                        alt={officer.name}
-                        className="w-16 h-16 sm:w-20 sm:h-20 rounded-full mx-auto object-cover border-2 sm:border-4 border-card shadow-md"
-                    />
-                ) : (
-                    <div className="w-16 h-16 sm:w-20 sm:h-20 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-full mx-auto flex items-center justify-center border-2 sm:border-4 border-card shadow-md">
-                        <span className="text-white font-bold text-lg sm:text-2xl">{officer.name.charAt(0)}</span>
-                    </div>
-                )}
+                <img
+                    src={officer.avatar || '/default-avatar.svg'}
+                    alt={officer.name}
+                    className="w-16 h-16 sm:w-20 sm:h-20 rounded-full mx-auto object-cover border-2 sm:border-4 border-card shadow-md"
+                />
             </div>
 
             {/* Officer Info */}

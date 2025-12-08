@@ -19,7 +19,6 @@ interface PersonalPostModalProps {
     open: boolean;
     onOpenChange: (isOpen: boolean) => void;
     avatar?: string;
-    initials: string;
     name: string;
     options?: PostComposerOptions;
     onPostCreated?: (payload: PostResponsePayload) => void;
@@ -43,7 +42,7 @@ const INITIAL_SECTIONS: SectionState = {
     facebook: false,
 };
 
-export function PersonalPostModal({ open, onOpenChange, avatar, initials, name, options, onPostCreated }: PersonalPostModalProps) {
+export function PersonalPostModal({ open, onOpenChange, avatar, name, options, onPostCreated }: PersonalPostModalProps) {
     const [sections, setSections] = useState<SectionState>(INITIAL_SECTIONS);
     const [submitting, setSubmitting] = useState(false);
     const form = useForm({
@@ -218,7 +217,7 @@ export function PersonalPostModal({ open, onOpenChange, avatar, initials, name, 
                     <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
                         <div className="flex-1 space-y-4 overflow-y-auto p-4">
                             <div className="flex items-center gap-3">
-                                <AvatarDisplay avatar={avatar} initials={initials} name={name} />
+                                <AvatarDisplay avatar={avatar} name={name} />
                                 <div className="flex-1">
                                     <p className="text-sm font-medium text-darkest">{name}</p>
                                     <select
@@ -440,14 +439,7 @@ function SectionButton({
     );
 }
 
-function AvatarDisplay({ avatar, initials, name }: { avatar?: string; initials: string; name: string }) {
-    if (avatar) {
-        return <img src={avatar} alt={name} className="h-10 w-10 rounded-full object-cover" />;
-    }
-
-    return (
-        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-lightest text-sm font-semibold text-primary">
-            {initials}
-        </span>
-    );
+function AvatarDisplay({ avatar, name }: { avatar?: string; name: string }) {
+    const DEFAULT_AVATAR = '/default-avatar.svg';
+    return <img src={avatar || DEFAULT_AVATAR} alt={name} className="h-10 w-10 rounded-full object-cover" />;
 }

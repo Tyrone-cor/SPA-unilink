@@ -16,6 +16,8 @@ import { show as showGroup, members as groupMembers, leave as leaveGroup } from 
 import { usePage } from '@inertiajs/react';
 import { type SharedData } from '@/types';
 
+const DEFAULT_AVATAR = '/default-avatar.svg';
+
 interface ConnectedProps {
     currentTab: ConnectionTab;
     search: string | null;
@@ -145,15 +147,6 @@ export default function Connected({
         if (diffInSeconds < 604800) return `${Math.floor(diffInSeconds / 86400)}d ago`;
         if (diffInSeconds < 2592000) return `${Math.floor(diffInSeconds / 604800)}w ago`;
         return date.toLocaleDateString();
-    };
-
-    const getInitials = (name: string) => {
-        return name
-            .split(' ')
-            .map(n => n[0])
-            .join('')
-            .toUpperCase()
-            .slice(0, 2);
     };
 
     const renderSearchResult = (result: SearchResult) => {
@@ -409,8 +402,10 @@ export default function Connected({
                                                 <div className="flex items-start sm:items-center gap-4">
                                                     <Link href={showOrg.url(org.slug)}>
                                                         <Avatar className="h-14 w-14 sm:h-16 sm:w-16 rounded-lg shrink-0">
-                                                            <AvatarImage src={org.logo_url} alt={org.name} className="rounded-lg" />
-                                                            <AvatarFallback className="rounded-lg">{getInitials(org.name)}</AvatarFallback>
+                                                            <AvatarImage src={org.logo_url || DEFAULT_AVATAR} alt={org.name} className="rounded-lg" />
+                                                            <AvatarFallback className="rounded-lg">
+                                                                <img src={DEFAULT_AVATAR} alt={org.name} className="h-full w-full object-cover rounded-lg" />
+                                                            </AvatarFallback>
                                                         </Avatar>
                                                     </Link>
                                                     <div className="flex-1 min-w-0">
@@ -494,8 +489,10 @@ export default function Connected({
                                                 <div className="flex items-start sm:items-center gap-4">
                                                     <Link href={showGroup.url(group.slug)}>
                                                         <Avatar className="h-14 w-14 sm:h-16 sm:w-16 rounded-lg shrink-0">
-                                                            <AvatarImage src={group.logo_url} alt={group.name} className="rounded-lg" />
-                                                            <AvatarFallback className="rounded-lg">{getInitials(group.name)}</AvatarFallback>
+                                                            <AvatarImage src={group.logo_url || DEFAULT_AVATAR} alt={group.name} className="rounded-lg" />
+                                                            <AvatarFallback className="rounded-lg">
+                                                                <img src={DEFAULT_AVATAR} alt={group.name} className="h-full w-full object-cover rounded-lg" />
+                                                            </AvatarFallback>
                                                         </Avatar>
                                                     </Link>
                                                     <div className="flex-1 min-w-0">

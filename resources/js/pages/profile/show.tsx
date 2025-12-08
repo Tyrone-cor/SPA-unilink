@@ -302,7 +302,7 @@ export default function ProfileShow({ user, stats, recentActivity, qrCode }: Pro
                             <div className="relative -mt-12 sm:-mt-16 mb-4 sm:mb-0 flex-shrink-0">
                                 <img
                                     className="w-24 h-24 sm:w-32 sm:h-32 rounded-full object-cover border-4 shadow-lg"
-                                    src={user.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.name)}&color=7BC74D&background=EEEEEE`}
+                                    src={user.avatar || '/default-avatar.svg'}
                                     alt={user.name}
                                 />
                                 {user.is_own_profile && (

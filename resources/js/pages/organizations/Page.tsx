@@ -9,7 +9,6 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { UserAvatar } from '@/components/ui/user-avatar';
-import { useInitials } from '@/hooks/use-initials';
 import { getFetchHeaders } from '@/lib/utils';
 import { PostCard } from '@/components/feed/unilink-feed';
 import { CommentModal } from '@/components/feed/comment-modal';
@@ -80,7 +79,6 @@ export default function OrganizationPage({
     canManage,
 }: OrganizationPageProps) {
     const { props: { auth } } = usePage<SharedData>();
-    const getInitials = useInitials();
     const officers = organization.officers || [];
 
     const [feedItems, setFeedItems] = useState(initialFeed);
@@ -337,7 +335,6 @@ export default function OrganizationPage({
                                         <div className="flex items-center gap-3">
                                             <UserAvatar 
                                                 avatar={auth.user.avatar} 
-                                                initials={getInitials(auth.user.name)} 
                                                 name={auth.user.name} 
                                                 size="lg"
                                             />
@@ -463,9 +460,9 @@ export default function OrganizationPage({
                                             {officers.map((officer) => (
                                                 <div key={officer.id} className="flex items-center space-x-3">
                                                     <Avatar className="h-10 w-10">
-                                                        <AvatarImage src={officer.avatar || undefined} />
+                                                        <AvatarImage src={officer.avatar || '/default-avatar.svg'} />
                                                         <AvatarFallback>
-                                                            {officer.name.substring(0, 2).toUpperCase()}
+                                                            <img src="/default-avatar.svg" alt={officer.name} className="h-full w-full object-cover" />
                                                         </AvatarFallback>
                                                     </Avatar>
                                                     <div className="flex-1 min-w-0">
@@ -511,15 +508,6 @@ export default function OrganizationPage({
             )}
         </AppLayout>
     );
-}
-
-function getInitials(name: string): string {
-    return name
-        .split(' ')
-        .map((n) => n[0])
-        .join('')
-        .toUpperCase()
-        .slice(0, 2);
 }
 
 function normalizeFeedItem(item: FeedItem): NormalizedFeedItem {

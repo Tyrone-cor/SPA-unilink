@@ -7,8 +7,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { useInitials } from '@/hooks/use-initials';
 import { useCallback, useState } from 'react';
+
+const DEFAULT_AVATAR = '/default-avatar.svg';
 
 interface Post {
     id: number;
@@ -63,7 +64,6 @@ interface PendingPostsProps {
 }
 
 export default function PendingPosts({ group, pendingPosts, stats }: PendingPostsProps) {
-    const getInitials = useInitials();
     const [processingPost, setProcessingPost] = useState<number | null>(null);
 
     const handleApprovePost = useCallback((postId: number) => {
@@ -182,8 +182,10 @@ export default function PendingPosts({ group, pendingPosts, stats }: PendingPost
                                     <div className="flex items-center justify-between">
                                         <div className="flex items-center gap-3">
                                             <Avatar>
-                                                <AvatarImage src={post.user.avatar || undefined} alt={post.user.name} />
-                                                <AvatarFallback>{getInitials(post.user.name)}</AvatarFallback>
+                                                <AvatarImage src={post.user.avatar || DEFAULT_AVATAR} alt={post.user.name} />
+                                                <AvatarFallback>
+                                                    <img src={DEFAULT_AVATAR} alt={post.user.name} className="h-full w-full object-cover" />
+                                                </AvatarFallback>
                                             </Avatar>
                                             <div>
                                                 <h3 className="text-sm font-medium">{post.user.name}</h3>

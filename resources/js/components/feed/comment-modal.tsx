@@ -4,10 +4,11 @@ import { CommentData } from '@/components/feed/comment-item';
 import { REACTION_META, ReactionIcon, ReactionType } from '@/components/feed/reactions';
 import { ReactionButton } from '@/components/feed/reaction-button';
 import { NormalizedFeedItem } from '@/components/feed/types';
-import { useInitials } from '@/hooks/use-initials';
 import { cn } from '@/lib/utils';
 import { MessageCircle, Share2, X } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+
+const DEFAULT_AVATAR = '/default-avatar.svg';
 
 interface CommentModalProps {
     open: boolean;
@@ -17,7 +18,6 @@ interface CommentModalProps {
 }
 
 export function CommentModal({ open, onOpenChange, post, onReact }: CommentModalProps) {
-    const getInitials = useInitials();
     const [commentUpdateKey, setCommentUpdateKey] = useState(0);
 
     // Callback to trigger a refresh of the comments list when a new comment is added
@@ -67,17 +67,11 @@ export function CommentModal({ open, onOpenChange, post, onReact }: CommentModal
                     <div className="p-4 pb-0">
                         {/* Post Header */}
                         <div className="flex items-center gap-3 mb-4">
-                            {post.primaryActor.avatar ? (
-                                <img
-                                    src={post.primaryActor.avatar}
-                                    alt={post.primaryActor.name}
-                                    className="h-10 w-10 rounded-full"
-                                />
-                            ) : (
-                                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-lightest text-sm font-semibold text-primary">
-                                    {getInitials(post.primaryActor.name)}
-                                </div>
-                            )}
+                            <img
+                                src={post.primaryActor.avatar || DEFAULT_AVATAR}
+                                alt={post.primaryActor.name}
+                                className="h-10 w-10 rounded-full object-cover"
+                            />
                             <div>
                                 <p className="font-semibold text-darkest">
                                     {post.primaryActor.name}

@@ -6,7 +6,6 @@ import { GroupHeader, GroupMemberList, GroupPostModal } from '@/components/group
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { UserAvatar } from '@/components/ui/user-avatar';
-import { useInitials } from '@/hooks/use-initials';
 import { getFetchHeaders } from '@/lib/utils';
 import { PostCard } from '@/components/feed/unilink-feed';
 import { CommentModal } from '@/components/feed/comment-modal';
@@ -52,7 +51,6 @@ export default function GroupShow({
     isPrivateGroupNonMember,
 }: GroupShowProps) {
     const { props: { auth } } = usePage<SharedData>();
-    const getInitials = useInitials();
     const members = group.activeMembers || [];
     const moderators = members.filter(m => m.role === 'admin' || m.role === 'moderator');
     const regularMembers = members.filter(m => !m.role || m.role === 'member');
@@ -283,7 +281,6 @@ export default function GroupShow({
                                 <CardContent className="flex items-center gap-4">
                                     <UserAvatar
                                         avatar={auth.user.avatar}
-                                        initials={getInitials(auth.user.name)}
                                         name={auth.user.name}
                                         size="lg"
                                     />

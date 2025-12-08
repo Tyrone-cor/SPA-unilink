@@ -3,7 +3,6 @@ import { store as storePost } from '@/routes/posts';
 import { PostResponsePayload } from '@/components/feed/types';
 import { useForm } from '@inertiajs/react';
 import { UserAvatar } from '@/components/ui/user-avatar';
-import { useInitials } from '@/hooks/use-initials';
 import {
     AlertCircle,
     Camera,
@@ -57,7 +56,6 @@ export function GroupPostModal({
 }: GroupPostModalProps) {
     const [sections, setSections] = useState<SectionState>(INITIAL_SECTIONS);
     const [submitting, setSubmitting] = useState(false);
-    const getInitials = useInitials();
     
     const form = useForm({
         title: '',
@@ -213,7 +211,7 @@ export function GroupPostModal({
                         <div className="flex-1 space-y-4 overflow-y-auto p-4">
                             {/* Author Info */}
                             <div className="flex items-center gap-3">
-                                <UserAvatar avatar={avatar} initials={getInitials(name)} name={name} size="lg" />
+                                <UserAvatar avatar={avatar} name={name} size="lg" />
                                 <div className="flex-1">
                                     <p className="text-sm font-medium text-darkest">{name}</p>
                                     <div className="flex items-center gap-1 text-xs text-second-darkest">

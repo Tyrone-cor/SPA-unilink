@@ -290,7 +290,7 @@ export default function Profile({
                                                         avatarPreview ||
                                                         (user.avatar
                                                             ? `/storage/${user.avatar}`
-                                                            : `https://ui-avatars.com/api/?name=${encodeURIComponent(user.name)}&color=7BC74D&background=EEEEEE&size=64`)
+                                                            : '/default-avatar.svg')
                                                     }
                                                     alt={user.name}
                                                 />

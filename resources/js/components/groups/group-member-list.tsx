@@ -2,6 +2,8 @@ import { GroupMember } from '@/types/group';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Crown, Shield, User } from 'lucide-react';
 
+const DEFAULT_AVATAR = '/default-avatar.svg';
+
 interface GroupMemberListProps {
     members: GroupMember[];
     showRole?: boolean;
@@ -49,9 +51,9 @@ export function GroupMemberList({ members, showRole = true, maxDisplay, isModera
                 {displayMembers.map((member) => (
                     <div key={member.id} className="flex items-center space-x-3">
                         <Avatar className="h-10 w-10">
-                            <AvatarImage src={member.avatar || undefined} alt={member.name} />
+                            <AvatarImage src={member.avatar || DEFAULT_AVATAR} alt={member.name} />
                             <AvatarFallback className="text-sm">
-                                {member.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)}
+                                <img src={DEFAULT_AVATAR} alt={member.name} className="h-full w-full object-cover" />
                             </AvatarFallback>
                         </Avatar>
                         <div className="flex-1 min-w-0">
@@ -73,9 +75,9 @@ export function GroupMemberList({ members, showRole = true, maxDisplay, isModera
             {displayMembers.map((member) => (
                 <div key={member.id} className="flex items-center space-x-3">
                     <Avatar className="!h-8 !w-8">
-                        <AvatarImage src={member.avatar || undefined} alt={member.name} />
+                        <AvatarImage src={member.avatar || DEFAULT_AVATAR} alt={member.name} />
                         <AvatarFallback className="text-xs">
-                            {member.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)}
+                            <img src={DEFAULT_AVATAR} alt={member.name} className="h-full w-full object-cover" />
                         </AvatarFallback>
                     </Avatar>
                     <div className="flex-1 min-w-0">

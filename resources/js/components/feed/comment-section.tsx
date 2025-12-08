@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { CommentData, CommentItem } from '@/components/feed/comment-item';
 import { ReactionType } from '@/components/feed/reactions';
-import { useInitials } from '@/hooks/use-initials';
 import { cn, getFetchHeaders } from '@/lib/utils';
 import { type SharedData } from '@/types';
 import { usePage } from '@inertiajs/react';
 import { Send } from 'lucide-react';
+
+const DEFAULT_AVATAR = '/default-avatar.svg';
 
 interface CommentSectionProps {
     postId: string | number;
@@ -20,7 +21,6 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
     const {
         props: { auth },
     } = usePage<SharedData>();
-    const getInitials = useInitials();
 
     const [comments, setComments] = useState<CommentData[]>(initialComments);
     const [newComment, setNewComment] = useState('');
@@ -33,7 +33,6 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
     const [totalComments, setTotalComments] = useState(commentsCount);
 
     const avatarUrl = auth.user.avatar;
-    const initials = getInitials(auth.user.name);
 
     useEffect(() => {
         loadComments();
@@ -338,17 +337,11 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
                                 <div className="ml-12 mr-4 mb-3">
                                     <div className="flex gap-3">
                                         <div className="flex-shrink-0">
-                                            {avatarUrl ? (
-                                                <img
-                                                    src={avatarUrl}
-                                                    alt={auth.user.name}
-                                                    className="!h-8 !w-8 rounded-full ring-1 ring-gray-300 dark:ring-gray-600"
-                                                />
-                                            ) : (
-                                                <div className="flex !h-8 !w-8 items-center justify-center rounded-full bg-primary-lightest text-xs font-semibold text-primary">
-                                                    {initials}
-                                                </div>
-                                            )}
+                                            <img
+                                                src={avatarUrl || DEFAULT_AVATAR}
+                                                alt={auth.user.name}
+                                                className="!h-8 !w-8 rounded-full ring-1 ring-gray-300 dark:ring-gray-600 object-cover"
+                                            />
                                         </div>
                                         <div className="flex-1">
                                             <textarea
@@ -418,17 +411,11 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
             <div className="p-4 border-t bg-card theme-transition">
                 <form onSubmit={handleAddComment} className="flex gap-3">
                     <div className="flex-shrink-0">
-                        {avatarUrl ? (
-                            <img
-                                src={avatarUrl}
-                                alt={auth.user.name}
-                                className="!h-8 !w-8 rounded-full ring-1 ring-gray-300 dark:ring-gray-600"
-                            />
-                        ) : (
-                            <div className="flex !h-8 !w-8 items-center justify-center rounded-full bg-primary-lightest text-xs font-semibold text-primary">
-                                {initials}
-                            </div>
-                        )}
+                        <img
+                            src={avatarUrl || DEFAULT_AVATAR}
+                            alt={auth.user.name}
+                            className="!h-8 !w-8 rounded-full ring-1 ring-gray-300 dark:ring-gray-600 object-cover"
+                        />
                     </div>
                     <div className="flex-1 relative">
                         <textarea

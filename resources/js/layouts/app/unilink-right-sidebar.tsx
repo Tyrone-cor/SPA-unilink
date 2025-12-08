@@ -15,6 +15,8 @@ import { following } from '@/actions/App/Http/Controllers/ConnectionManagementCo
 import { type ChatConversation, type ConversationUpdatedEvent, type MessageSentEvent, type ConversationDeletedEvent } from '@/types/chat';
 import { type SharedData } from '@/types';
 
+const DEFAULT_AVATAR = '/default-avatar.svg';
+
 interface SuggestedUser {
     id: number;
     name: string;
@@ -62,15 +64,6 @@ function SuggestionSkeleton() {
             ))}
         </div>
     );
-}
-
-function getInitials(name: string): string {
-    return name
-        .split(' ')
-        .map((n) => n[0])
-        .join('')
-        .toUpperCase()
-        .slice(0, 2);
 }
 
 export function UnilinkRightSidebar() {
@@ -346,17 +339,11 @@ export function UnilinkRightSidebar() {
                                                                 <Users className="!h-4 !w-4 text-primary" />
                                                             </div>
                                                         )
-                                                    ) : conversation.avatar_url ? (
-                                                        <Avatar className="!h-8 !w-8">
-                                                            <AvatarImage src={conversation.avatar_url} alt={name} />
-                                                            <AvatarFallback className="text-xs">
-                                                                {getInitials(name)}
-                                                            </AvatarFallback>
-                                                        </Avatar>
                                                     ) : (
                                                         <Avatar className="!h-8 !w-8">
+                                                            <AvatarImage src={conversation.avatar_url || DEFAULT_AVATAR} alt={name} />
                                                             <AvatarFallback className="text-xs">
-                                                                {getInitials(name)}
+                                                                <img src={DEFAULT_AVATAR} alt={name} className="h-full w-full object-cover" />
                                                             </AvatarFallback>
                                                         </Avatar>
                                                     )}
@@ -423,11 +410,9 @@ export function UnilinkRightSidebar() {
                                                 className="flex items-center gap-2 min-w-0 flex-1"
                                             >
                                                 <Avatar className="!h-8 !w-8 shrink-0">
-                                                    {suggestion.avatar_url && (
-                                                        <AvatarImage src={suggestion.avatar_url} alt={suggestion.name} />
-                                                    )}
+                                                    <AvatarImage src={suggestion.avatar_url || DEFAULT_AVATAR} alt={suggestion.name} />
                                                     <AvatarFallback className="text-xs">
-                                                        {getInitials(suggestion.name)}
+                                                        <img src={DEFAULT_AVATAR} alt={suggestion.name} className="h-full w-full object-cover" />
                                                     </AvatarFallback>
                                                 </Avatar>
                                                 <div className="min-w-0">

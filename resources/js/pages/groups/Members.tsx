@@ -7,8 +7,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { useInitials } from '@/hooks/use-initials';
 import { useCallback, useState } from 'react';
+
+const DEFAULT_AVATAR = '/default-avatar.svg';
 
 interface GroupMembersProps {
     group: Group & {
@@ -25,7 +26,6 @@ interface GroupMembersProps {
 }
 
 export default function GroupMembers({ group, stats }: GroupMembersProps) {
-    const getInitials = useInitials();
     const [processingMember, setProcessingMember] = useState<number | null>(null);
 
     const handleApproveMember = useCallback((memberId: number) => {
@@ -167,8 +167,10 @@ export default function GroupMembers({ group, stats }: GroupMembersProps) {
                                 <div key={member.id} className="p-4 flex items-center justify-between">
                                     <div className="flex items-center gap-4">
                                         <Avatar>
-                                            <AvatarImage src={member.avatar || undefined} alt={member.name} />
-                                            <AvatarFallback>{getInitials(member.name)}</AvatarFallback>
+                                            <AvatarImage src={member.avatar || DEFAULT_AVATAR} alt={member.name} />
+                                            <AvatarFallback>
+                                                <img src={DEFAULT_AVATAR} alt={member.name} className="h-full w-full object-cover" />
+                                            </AvatarFallback>
                                         </Avatar>
                                         <div>
                                             <h3 className="text-sm font-medium">{member.name}</h3>
@@ -219,8 +221,10 @@ export default function GroupMembers({ group, stats }: GroupMembersProps) {
                             <div key={member.id} className="p-4 flex items-center justify-between">
                                 <div className="flex items-center gap-4">
                                     <Avatar>
-                                        <AvatarImage src={member.avatar || undefined} alt={member.name} />
-                                        <AvatarFallback>{getInitials(member.name)}</AvatarFallback>
+                                        <AvatarImage src={member.avatar || DEFAULT_AVATAR} alt={member.name} />
+                                        <AvatarFallback>
+                                            <img src={DEFAULT_AVATAR} alt={member.name} className="h-full w-full object-cover" />
+                                        </AvatarFallback>
                                     </Avatar>
                                     <div>
                                         <div className="flex items-center gap-2">

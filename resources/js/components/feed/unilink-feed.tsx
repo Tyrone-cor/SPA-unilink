@@ -16,7 +16,6 @@ import {
     NormalizedTag,
     NormalizedSharePreview
 } from '@/components/feed/types';
-import { useInitials } from '@/hooks/use-initials';
 import { cn, getFetchHeaders } from '@/lib/utils';
 import { UserAvatar } from '@/components/ui/user-avatar';
 import {
@@ -116,7 +115,6 @@ export function UnilinkFeed({ items, composer, showComposer = true, showFilters 
     const {
         props: { auth },
     } = usePage<SharedData>();
-    const getInitials = useInitials();
     const [feedItems, setFeedItems] = useState(items);
     const [search, setSearch] = useState('');
     const [origin, setOrigin] = useState<typeof ORIGIN_FILTERS[number]['key']>('all');
@@ -339,7 +337,6 @@ export function UnilinkFeed({ items, composer, showComposer = true, showFilters 
                 <CreatePostComposer
                     avatar={auth.user.avatar}
                     name={auth.user.name}
-                    initials={getInitials(auth.user.name)}
                     options={composer}
                     onPostCreated={handlePostCreated}
                 />
@@ -439,13 +436,11 @@ export function UnilinkFeed({ items, composer, showComposer = true, showFilters 
 function CreatePostComposer({
     avatar,
     name,
-    initials,
     options,
     onPostCreated,
 }: {
     avatar?: string;
     name: string;
-    initials: string;
     options?: PostComposerOptions;
     onPostCreated?: (payload: PostResponsePayload) => void;
 }) {
@@ -458,7 +453,7 @@ function CreatePostComposer({
         <>
             <article className="p-3 shadow-sm theme-transition bg-card sm:rounded-lg sm:p-4">
                 <div className="flex items-center gap-3">
-                    <UserAvatar avatar={avatar} initials={initials} name={name} size="lg" />
+                    <UserAvatar avatar={avatar} name={name} size="lg" />
                     <button
                         type="button"
                         onClick={handleOpen}
@@ -481,7 +476,6 @@ function CreatePostComposer({
                 open={open}
                 onOpenChange={setOpen}
                 avatar={avatar}
-                initials={initials}
                 name={name}
                 options={options}
                 onPostCreated={onPostCreated}
@@ -834,7 +828,6 @@ function PostHeader({
         <header className="flex items-start gap-2 sm:gap-3">
             <UserAvatar
                 avatar={post.primaryActor.avatar}
-                initials={post.primaryActor.name.charAt(0)}
                 name={post.primaryActor.name}
             />
             <div className="flex-1 min-w-0">
