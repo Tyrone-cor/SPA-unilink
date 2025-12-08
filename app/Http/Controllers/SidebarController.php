@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Storage;
 class SidebarController extends Controller
 {
     /**
-     * Get recent conversations for the sidebar (limited to 5)
+     * Get recent conversations for the sidebar (limited to 10)
      */
     public function recentConversations(Request $request): JsonResponse
     {
@@ -20,7 +20,7 @@ class SidebarController extends Controller
         $conversations = $user->activeChatConversations()
             ->with(['activeParticipants.user', 'latestMessage.user', 'latestMessage.attachments'])
             ->orderByDesc('last_message_at')
-            ->limit(5)
+            ->limit(10)
             ->get();
 
         return response()->json([

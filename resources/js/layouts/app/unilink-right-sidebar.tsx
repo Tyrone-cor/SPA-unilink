@@ -172,10 +172,10 @@ export function UnilinkRightSidebar() {
                     };
                     const updated = [...prev];
                     updated.splice(existingIndex, 1);
-                    return [merged, ...updated].slice(0, 5);
+                    return [merged, ...updated].slice(0, 10);
                 } else {
                     // New conversation - add to top
-                    return [conversationData, ...prev].slice(0, 5);
+                    return [conversationData, ...prev].slice(0, 10);
                 }
             });
         },
@@ -208,7 +208,7 @@ export function UnilinkRightSidebar() {
                     
                     const newList = [...prev];
                     newList.splice(existingIndex, 1);
-                    return [updated, ...newList].slice(0, 5);
+                    return [updated, ...newList].slice(0, 10);
                 }
                 
                 // New conversation - refetch
@@ -306,16 +306,16 @@ export function UnilinkRightSidebar() {
         <aside className="hidden md:flex">
             <div className="sidebar-stable sidebar-constrained fixed right-0 top-16 bottom-0 z-40 hidden w-80 flex-col md:flex">
                 <div className="flex h-full flex-col theme-transition">
-                    {/* Recent Conversations Section */}
-                    <div className="flex max-h-[50%] flex-col px-4 pt-4 pb-2">
-                        <div className="flex flex-col rounded-lg">
-                            <div className="flex items-center justify-between mr-3 px-0 py-4">
+                    {/* Recent Conversations Section - Dynamic height, max 50% */}
+                    <div className="flex max-h-[50%] shrink-0 flex-col px-4 pt-4 pb-2">
+                        <div className="flex h-full max-h-full flex-col overflow-hidden rounded-lg">
+                            <div className="flex shrink-0 items-center justify-between mr-3 px-0 pt-2 py-4">
                                 <h3 className="text-lg font-bold text-darkest">
                                     Recent Conversations
                                 </h3>
                                 <MessageCircle className="!h-5 !w-5 text-primary" />
                             </div>
-                            <div className="space-y-3 overflow-y-auto pr-2 text-sm">
+                            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-2 text-sm scrollbar-hide">
                                 {isLoadingConversations ? (
                                     <ConversationSkeleton />
                                 ) : conversations.length === 0 ? (
@@ -324,7 +324,7 @@ export function UnilinkRightSidebar() {
                                         <p className="text-xs">No conversations yet</p>
                                     </div>
                                 ) : (
-                                    conversations.map((conversation) => {
+                                    conversations.slice(0, 10).map((conversation) => {
                                         const { name, preview, isGroup } = getConversationDisplay(conversation);
                                         return (
                                             <Link
@@ -384,7 +384,7 @@ export function UnilinkRightSidebar() {
                                     })
                                 )}
                             </div>
-                            <div className="flex justify-center py-3">
+                            <div className="flex shrink-0 border-t justify-center mt-2">
                                 <Link
                                     href="/messages"
                                     className="inline-flex items-center text-xs font-medium text-primary hover:text-darkest"
@@ -395,16 +395,16 @@ export function UnilinkRightSidebar() {
                         </div>
                     </div>
 
-                    {/* Suggested Connections Section */}
-                    <div className="flex min-h-[50%] flex-col px-4 pb-4">
-                        <div className="flex flex-col rounded-lg theme-transition">
-                            <div className="flex items-center justify-between mr-3 px-0 py-4">
+                    {/* Suggested Connections Section - Takes remaining space, min 50% */}
+                    <div className="flex min-h-[50%] flex-1 flex-col px-4 pb-4">
+                        <div className="flex h-full max-h-full flex-col overflow-hidden rounded-lg theme-transition">
+                            <div className="flex shrink-0 items-center justify-between mr-3 pt-2 px-0 py-4">
                                 <h3 className="text-lg font-bold text-darkest">
                                     Suggested Connections
                                 </h3>
                                 <Users className="!h-5 !w-5 text-primary" />
                             </div>
-                            <div className="space-y-3 overflow-y-auto pr-2">
+                            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-2 scrollbar-hide">
                                 {isLoadingSuggestions ? (
                                     <SuggestionSkeleton />
                                 ) : suggestions.length === 0 ? (
@@ -413,7 +413,7 @@ export function UnilinkRightSidebar() {
                                         <p className="text-xs">No suggestions available</p>
                                     </div>
                                 ) : (
-                                            suggestions.map((suggestion) => (
+                                    suggestions.slice(0, 10).map((suggestion) => (
                                         <div
                                             key={suggestion.id}
                                             className="flex items-center justify-between rounded-lg border px-3 py-2 text-sm text-darkest transition hover:bg-secondary"
@@ -457,7 +457,7 @@ export function UnilinkRightSidebar() {
                                     ))
                                 )}
                             </div>
-                            <div className="flex justify-center py-3">
+                            <div className="flex shrink-0 border-t justify-center mt-2">
                                 <Link
                                     href={`${following.url()}?tab=discover`}
                                     className="inline-flex items-center text-xs font-medium text-primary hover:text-darkest"
