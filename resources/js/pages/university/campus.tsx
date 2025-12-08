@@ -451,7 +451,7 @@ function UserCard({ user }: UserCardProps) {
                 />
             </div>
 
-            {/* Student Info */}}
+            {/* Student Info */}
             <div className="space-y-1 mb-3">
                 <h4 className="text-sm sm:text-base font-semibold text-foreground truncate">{user.name}</h4>
                 {user.course_program && (

@@ -33,6 +33,14 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
     const [totalComments, setTotalComments] = useState(commentsCount);
 
     const avatarUrl = auth.user.avatar;
+    const initials = auth.user.name
+        ? auth.user.name
+              .split(' ')
+              .map((n) => n.charAt(0))
+              .slice(0, 2)
+              .join('')
+              .toUpperCase()
+        : '';
 
     useEffect(() => {
         loadComments();

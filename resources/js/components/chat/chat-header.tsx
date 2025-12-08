@@ -873,6 +873,7 @@ export function ChatHeader({
             )}
 
             {/* Avatar */}
+            
             <Avatar className="h-10 w-10">
                 {/* Group avatar - use avatar_url or construct from avatar path */}
                 {isGroup && (conversation.avatar_url || conversation.avatar) ? (
@@ -887,7 +888,15 @@ export function ChatHeader({
                     />
                 ) : null}
                 <AvatarFallback>
-                    {isGroup ? <Users className="!h-5 !w-5" /> : initials}
+                    {isGroup ? (
+                        <Users className="!h-10 !w-10" />
+                    ) : (
+                        <img
+                            src="/default-avatar.svg"
+                            alt={displayName}
+                            className="h-10 w-10 rounded-full object-cover"
+                        />
+                    )}
                 </AvatarFallback>
             </Avatar>
 
