@@ -106,7 +106,7 @@ function LinkPreview({ url, compact = false }: { url: string; compact?: boolean 
         <div className={cn('chat-link-preview max-w-sm', !compact && 'mt-2')}>
             <Microlink
                 url={url}
-                size="small"
+                size="normal"
                 style={{
                     borderRadius: '0.5rem',
                     overflow: 'hidden',

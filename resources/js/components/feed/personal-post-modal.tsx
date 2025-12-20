@@ -361,7 +361,7 @@ export function PersonalPostModal({ open, onOpenChange, avatar, name, options, o
                                 </div>
                             )}
 
-                            {sections.facebook && (
+                            {/* {sections.facebook && (
                                 <div className="rounded-lg border bg-secondary p-3">
                                     <label className="text-sm font-semibold text-second-darkest">Facebook post URL</label>
                                     <input
@@ -372,19 +372,19 @@ export function PersonalPostModal({ open, onOpenChange, avatar, name, options, o
                                         onChange={(event) => form.setData('facebook_embed_url', event.target.value)}
                                     />
                                 </div>
-                            )}
+                            )} */}
                         </div>
 
                         <div className="border-t p-4">
                             <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                                 <p className="text-sm font-semibold text-second-darkest">Add to your post</p>
-                                <div className="flex flex-wrap items-center justify-between">
+                                <div className="flex flex-wrap items-center gap-5 justify-between">
                                     <SectionButton icon={Sparkles} label="Title" active={sections.title} onClick={() => toggleSection('title')} />
                                     <SectionButton icon={Users2} label="Audience" active={sections.visibility} onClick={() => toggleSection('visibility')} />
                                     <SectionButton icon={Tag} label="Tags" active={sections.tags} onClick={() => toggleSection('tags')} disabled={!options?.tags?.length} />
                                     <SectionButton icon={Camera} label="Photos" active={sections.images} onClick={() => toggleSection('images')} />
                                     <SectionButton icon={FileText} label="Files" active={sections.files} onClick={() => toggleSection('files')} />
-                                    <SectionButton icon={Facebook} label="Facebook" active={sections.facebook} onClick={() => toggleSection('facebook')} />
+                                    {/* <SectionButton icon={Facebook} label="Facebook" active={sections.facebook} onClick={() => toggleSection('facebook')} /> */}
                                 </div>
                             </div>
 

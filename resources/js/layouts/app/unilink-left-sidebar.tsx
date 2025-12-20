@@ -132,7 +132,7 @@ export function UnilinkLeftSidebar({ variant, open = false, onClose }: UnilinkLe
                 className={cn(
                     'flex w-full items-center rounded-lg px-3 py-2 text-left text-sm font-medium theme-transition cursor-pointer',
                     sections[section]
-                        ? 'text-primary bg-secondary dark:text-primary'
+                        ? ''
                         : 'text-darkest hover:bg-secondary',
                 )}
             >
@@ -151,7 +151,7 @@ export function UnilinkLeftSidebar({ variant, open = false, onClose }: UnilinkLe
                             className={cn(
                                 'flex items-center rounded-lg px-6 py-2 text-sm theme-transition cursor-pointer',
                                 isActive(link.href)
-                                    ? 'text-primary dark:text-primary'
+                                    ? 'text-primary bg-secondary dark:text-primary'
                                     : 'text-darkest hover:bg-secondary',
                             )}
                             onClick={onClose}
@@ -182,7 +182,7 @@ export function UnilinkLeftSidebar({ variant, open = false, onClose }: UnilinkLe
                     className={cn(
                         'flex items-center rounded-lg px-3 py-2 text-sm font-medium theme-transition cursor-pointer',
                         isActive('/organizations') && !url.startsWith('/organizations/my')
-                            ? 'text-primary dark:text-primary'
+                            ? 'text-primary bg-secondary dark:text-primary'
                             : 'text-darkest hover:bg-secondary',
                     )}
                     onClick={onClose}
@@ -198,7 +198,7 @@ export function UnilinkLeftSidebar({ variant, open = false, onClose }: UnilinkLe
                     className={cn(
                         'flex items-center rounded-lg px-3 py-2 text-sm font-medium theme-transition cursor-pointer',
                         isActive('/groups') && !url.startsWith('/groups/my')
-                            ? 'text-primary dark:text-primary'
+                            ? 'text-primary bg-secondary dark:text-primary'
                             : 'text-darkest hover:bg-secondary',
                     )}
                     onClick={onClose}
@@ -223,7 +223,7 @@ export function UnilinkLeftSidebar({ variant, open = false, onClose }: UnilinkLe
                     className={cn(
                         'flex items-center rounded-lg px-3 py-2 text-sm font-medium theme-transition cursor-pointer',
                         isActive('/scholarships')
-                            ? 'text-primary dark:text-primary'
+                            ? 'text-primary bg-secondary dark:text-primary'
                             : 'text-darkest hover:bg-secondary',
                     )}
                     onClick={onClose}
@@ -239,7 +239,7 @@ export function UnilinkLeftSidebar({ variant, open = false, onClose }: UnilinkLe
                     className={cn(
                         'flex items-center rounded-lg px-3 py-2 text-sm font-medium theme-transition cursor-pointer',
                         isActive('/messages')
-                            ? 'text-primary dark:text-primary'
+                            ? 'text-primary bg-secondary dark:text-primary'
                             : 'text-darkest hover:bg-secondary',
                     )}
                     onClick={onClose}

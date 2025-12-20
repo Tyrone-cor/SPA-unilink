@@ -468,7 +468,7 @@ function CreatePostComposer({
                     <ComposerAction icon={Tag} label="Tags" tone="text-sky-500" onClick={handleOpen} />
                     <ComposerAction icon={Camera} label="Photos" tone="text-green-500" onClick={handleOpen} />
                     <ComposerAction icon={FileText} label="Files" tone="text-purple-500" onClick={handleOpen} />
-                    <ComposerAction icon={Link2} label="Facebook" tone="text-blue-500" onClick={handleOpen} />
+                    {/* <ComposerAction icon={Link2} label="Facebook" tone="text-blue-500" onClick={handleOpen} /> */}
                 </div>
             </article>
 
@@ -859,7 +859,7 @@ function PostHeader({
                         <MoreHorizontal className="!h-5 !w-5" />
                     </button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-48">
+                <DropdownMenuContent align="end" className="bg-secondary w-48">
                     {canEdit && (
                         <DropdownMenuItem
                             onClick={() => {
