@@ -42,10 +42,10 @@ class QrCodeController extends Controller
         }
 
         $path = $user->getQrCodePath();
-        $filename = 'qr_code_' . $user->username . '.png';
+        $filename = 'qr_code_'.$user->username.'.png';
 
         // Resolve to absolute storage path
-        $fullPath = storage_path('app/public/' . $path);
+        $fullPath = storage_path('app/public/'.$path);
 
         if (! file_exists($fullPath)) {
             return redirect()->route('profile.qr-code')
@@ -64,7 +64,7 @@ class QrCodeController extends Controller
     {
         // Eager load relationships to avoid N+1 queries
         $user->load(['school', 'campusRelation']);
-        
+
         // Check if user profile is complete
         if (! $user->isProfileComplete()) {
             abort(404, 'User profile not found or incomplete.');
@@ -96,9 +96,6 @@ class QrCodeController extends Controller
 
     /**
      * Get user's basic information (required fields only)
-     * 
-     * @param User $user
-     * @return array
      */
     private function getUserBasicInfo(User $user): array
     {

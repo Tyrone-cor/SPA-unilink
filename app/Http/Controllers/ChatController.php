@@ -384,12 +384,38 @@ class ChatController extends Controller
         $validated = $request->validated();
 
         $message = DB::transaction(function () use ($user, $conversation, $validated, $request) {
+            // Build metadata for shared posts
+            $metadata = null;
+            if (isset($validated['shared_post_id'])) {
+                $post = \App\Models\Post::with(['user:id,name,avatar', 'organization:id,name,logo'])->find($validated['shared_post_id']);
+                if ($post) {
+                    $metadata = [
+                        'shared_post' => [
+                            'id' => $post->id,
+                            'title' => $post->title,
+                            'content' => $post->content,
+                            'url' => url("/posts/{$post->id}"),
+                            'author' => $post->user ? [
+                                'name' => $post->user->name,
+                                'avatar' => $post->user->avatar ? \Illuminate\Support\Facades\Storage::disk('public')->url($post->user->avatar) : null,
+                            ] : null,
+                            'organization' => $post->organization ? [
+                                'name' => $post->organization->name,
+                                'logo' => $post->organization->logo ? \Illuminate\Support\Facades\Storage::disk('public')->url($post->organization->logo) : null,
+                            ] : null,
+                            'images' => $post->images ? collect($post->images)->map(fn ($img) => \Illuminate\Support\Facades\Storage::disk('public')->url($img))->all() : [],
+                        ],
+                    ];
+                }
+            }
+
             $message = ChatMessage::create([
                 'conversation_id' => $conversation->id,
                 'user_id' => $user->id,
                 'content' => $validated['content'] ?? null,
                 'type' => $validated['type'] ?? 'text',
                 'reply_to_id' => $validated['reply_to_id'] ?? null,
+                'metadata' => $metadata,
             ]);
 
             // Handle attachments

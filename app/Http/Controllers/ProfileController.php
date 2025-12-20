@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Attachment;
 use App\Models\Post;
+use App\Models\Share;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -99,13 +100,16 @@ class ProfileController extends Controller
     }
 
     /**
-     * Build paginated posts feed for profile (used with Inertia::scroll).
+     * Build paginated posts and shares feed for profile (used with Inertia::scroll).
      * Uses the same format as DashboardController and other pages.
      */
     protected function buildPaginatedActivity(User $profileUser): LengthAwarePaginator
     {
         $currentUser = auth()->user();
+        $perPage = 10;
+        $page = request()->get('page', 1);
 
+        // Get posts
         $posts = $profileUser->posts()
             ->where('status', 'published')
             ->with([
@@ -128,12 +132,52 @@ class ProfileController extends Controller
                 'reactions as sads_count' => fn ($query) => $query->where('type', 'sad'),
                 'reactions as angrys_count' => fn ($query) => $query->where('type', 'angry'),
             ])
-            ->orderByDesc('published_at')
-            ->paginate(10);
+            ->get()
+            ->map(fn (Post $post) => $this->presentPost($post, $currentUser));
 
-        $posts->through(fn (Post $post) => $this->presentPost($post, $currentUser));
+        // Get shares by this user
+        $shares = Share::where('user_id', $profileUser->id)
+            ->where('share_type', 'direct')
+            ->with([
+                'user:id,name,avatar',
+                'post:id,title,user_id,organization_id,group_id,published_at,content,visibility,is_pinned,images',
+                'post.user:id,name,avatar',
+                'post.organization:id,name,slug,logo',
+                'post.group:id,name,slug,logo',
+                'post.tags:id,name,color',
+                'post.fileAttachments:id,post_id,original_filename,file_path,file_size,mime_type,file_type',
+                'reactions' => fn ($query) => $query->where('user_id', $currentUser?->id)->select('id', 'reactable_id', 'reactable_type', 'user_id', 'type'),
+            ])
+            ->withCount([
+                'comments as comments_count' => fn ($commentQuery) => $commentQuery->whereNull('parent_id'),
+                'reactions',
+                'reactions as likes_count' => fn ($query) => $query->where('type', 'like'),
+                'reactions as loves_count' => fn ($query) => $query->where('type', 'love'),
+                'reactions as hahas_count' => fn ($query) => $query->where('type', 'haha'),
+                'reactions as wows_count' => fn ($query) => $query->where('type', 'wow'),
+                'reactions as sads_count' => fn ($query) => $query->where('type', 'sad'),
+                'reactions as angrys_count' => fn ($query) => $query->where('type', 'angry'),
+            ])
+            ->get()
+            ->map(fn (Share $share) => $this->presentShare($share, $currentUser));
 
-        return $posts;
+        // Merge and sort by created_at descending
+        $items = $posts->merge($shares)->sortByDesc('created_at')->values();
+        $totalItems = $items->count();
+
+        // Paginate the combined collection
+        $paginatedItems = $items->forPage($page, $perPage)->values();
+
+        return new LengthAwarePaginator(
+            $paginatedItems,
+            $totalItems,
+            $perPage,
+            $page,
+            [
+                'path' => request()->url(),
+                'query' => request()->query(),
+            ]
+        );
     }
 
     /**
@@ -205,6 +249,92 @@ class ProfileController extends Controller
                 'can_delete' => $currentUser ? $currentUser->id === $post->user_id : false,
                 'is_saved' => $currentUser ? $post->isSavedBy($currentUser) : false,
                 'is_reported' => $currentUser ? $post->isReportedBy($currentUser) : false,
+            ],
+        ];
+    }
+
+    /**
+     * Present a share in the standard feed item format (same as DashboardController).
+     */
+    protected function presentShare(Share $share, ?User $currentUser): array
+    {
+        $canEditDelete = $currentUser && $currentUser->id === $share->user_id;
+
+        // Compute visibility from privacy_scope
+        $visibility = match ($share->privacy_scope) {
+            'public' => 'public',
+            'friends' => 'connections_only',
+            'only_me' => 'private',
+            'custom' => $share->visibility ?? ($share->post?->visibility ?? 'private'),
+            default => 'public',
+        };
+
+        // Override with explicit visibility if set
+        if ($share->visibility) {
+            $visibility = $share->visibility;
+        }
+
+        return [
+            'id' => $share->id,
+            'type' => 'share',
+            'created_at' => optional($share->created_at)->toISOString(),
+            'data' => [
+                'id' => $share->id,
+                'user' => $share->user ? [
+                    'id' => $share->user->id,
+                    'name' => $share->user->name,
+                    'avatar' => $share->user->avatar ? Storage::disk('public')->url($share->user->avatar) : null,
+                ] : null,
+                'author' => $share->user?->name,
+                'message' => $share->message,
+                'share_type' => $share->share_type,
+                'privacy_scope' => $share->privacy_scope,
+                'visibility' => $visibility,
+                'reactions_count' => $share->reactions_count ?? 0,
+                'comments_count' => $share->comments_count ?? 0,
+                'current_user_reaction' => $share->reactions->first()?->type,
+                'reaction_counts' => [
+                    'like' => $share->likes_count ?? 0,
+                    'love' => $share->loves_count ?? 0,
+                    'haha' => $share->hahas_count ?? 0,
+                    'wow' => $share->wows_count ?? 0,
+                    'sad' => $share->sads_count ?? 0,
+                    'angry' => $share->angrys_count ?? 0,
+                ],
+                'can_edit' => $canEditDelete,
+                'can_delete' => $canEditDelete,
+                'post' => $share->post ? [
+                    'id' => $share->post->id,
+                    'title' => $share->post->title,
+                    'content' => $share->post->content,
+                    'visibility' => $share->post->visibility,
+                    'published_at' => optional($share->post->published_at)->toISOString(),
+                    'user' => $share->post->user ? [
+                        'id' => $share->post->user->id,
+                        'name' => $share->post->user->name,
+                        'avatar' => $share->post->user->avatar ? Storage::disk('public')->url($share->post->user->avatar) : null,
+                    ] : null,
+                    'author' => $share->post->user?->name,
+                    'organization' => $share->post->organization ? [
+                        'id' => $share->post->organization->id,
+                        'name' => $share->post->organization->name,
+                        'slug' => $share->post->organization->slug,
+                        'logo' => $share->post->organization->logo ? Storage::disk('public')->url($share->post->organization->logo) : null,
+                    ] : null,
+                    'group' => $share->post->group ? [
+                        'id' => $share->post->group->id,
+                        'name' => $share->post->group->name,
+                        'slug' => $share->post->group->slug,
+                        'logo' => $share->post->group->logo ? Storage::disk('public')->url($share->post->group->logo) : null,
+                    ] : null,
+                    'images' => $this->formatImages($share->post->images ?? []),
+                    'files' => $share->post->fileAttachments->map(fn (Attachment $attachment) => $this->formatAttachment($attachment))->all(),
+                    'tags' => $share->post->tags->map(fn ($tag) => [
+                        'id' => $tag->id,
+                        'name' => $tag->name,
+                        'color' => $tag->color,
+                    ])->all(),
+                ] : null,
             ],
         ];
     }

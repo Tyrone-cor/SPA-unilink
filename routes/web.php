@@ -13,6 +13,8 @@ use App\Http\Controllers\QrCodeController;
 use App\Http\Controllers\ReportedPostController;
 use App\Http\Controllers\SavedPostController;
 use App\Http\Controllers\ScholarshipController;
+use App\Http\Controllers\ShareCommentController;
+use App\Http\Controllers\ShareController;
 use App\Http\Controllers\SidebarController;
 use App\Http\Controllers\UniversityController;
 use Illuminate\Support\Facades\Route;
@@ -62,6 +64,18 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::put('comments/{comment}', [\App\Http\Controllers\CommentController::class, 'update'])->name('comments.update');
     Route::delete('comments/{comment}', [\App\Http\Controllers\CommentController::class, 'destroy'])->name('comments.destroy');
     Route::post('comments/{comment}/like', [\App\Http\Controllers\CommentController::class, 'toggleLike'])->name('comments.like');
+
+    // Share routes
+    Route::post('posts/{post}/share/timeline', [ShareController::class, 'shareToTimeline'])->name('posts.share.timeline');
+    Route::post('posts/{post}/share/external', [ShareController::class, 'shareExternal'])->name('posts.share.external');
+    Route::get('posts/{post}/shares', [ShareController::class, 'getShares'])->name('posts.shares');
+    Route::put('shares/{share}', [ShareController::class, 'update'])->name('shares.update');
+    Route::delete('shares/{share}', [ShareController::class, 'destroy'])->name('shares.destroy');
+
+    // Share comment routes
+    Route::post('shares/{share}/comments', [ShareCommentController::class, 'store'])->name('shares.comments.store');
+    Route::put('share-comments/{comment}', [ShareCommentController::class, 'update'])->name('share-comments.update');
+    Route::delete('share-comments/{comment}', [ShareCommentController::class, 'destroy'])->name('share-comments.destroy');
 
     // Connection routes (user following/connecting)
     Route::post('users/{user}/follow', [ConnectionController::class, 'follow'])->name('users.follow');

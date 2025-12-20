@@ -433,7 +433,7 @@ class PostController extends Controller
     /**
      * @return array<int, Attachment>
      */
-    protected function storeAttachments(StorePostRequest $request, Post $post, ?Group $group, ?Organization $organization): array
+    protected function storeAttachments(StorePostRequest|UpdatePostRequest $request, Post $post, ?Group $group, ?Organization $organization): array
     {
         if (! $request->hasFile('attachments')) {
             return [];

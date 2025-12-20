@@ -27,6 +27,7 @@ class SendMessageRequest extends FormRequest
             'reply_to_id' => 'nullable|exists:chat_messages,id',
             'attachments' => 'nullable|array|max:10',
             'attachments.*' => 'file|max:102400', // 100MB per file
+            'shared_post_id' => 'nullable|integer|exists:posts,id',  // For sharing posts to chat
         ];
     }
 

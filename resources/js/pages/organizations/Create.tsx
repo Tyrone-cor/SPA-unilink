@@ -132,7 +132,7 @@ export default function CreateOrganization({ schools, approvedRequest }: CreateO
                 <form onSubmit={handleSubmit}>
                     <div className="space-y-6">
                         {/* Basic Information */}
-                        <Card>
+                        <Card className='bg-background border'>
                             <CardHeader>
                                 <CardTitle>Basic Information</CardTitle>
                                 <CardDescription>
@@ -188,7 +188,7 @@ export default function CreateOrganization({ schools, approvedRequest }: CreateO
                         </Card>
 
                         {/* School & Campus */}
-                        <Card>
+                        <Card className='bg-background border'>
                             <CardHeader>
                                 <CardTitle>School & Campus</CardTitle>
                                 <CardDescription>
@@ -243,7 +243,7 @@ export default function CreateOrganization({ schools, approvedRequest }: CreateO
                         </Card>
 
                         {/* Additional Details */}
-                        <Card>
+                        <Card className='bg-background border'>
                             <CardHeader>
                                 <CardTitle>Additional Details</CardTitle>
                                 <CardDescription>
@@ -324,7 +324,7 @@ export default function CreateOrganization({ schools, approvedRequest }: CreateO
                         </Card>
 
                         {/* Social Links */}
-                        <Card>
+                        <Card className='bg-background border'>
                             <CardHeader>
                                 <CardTitle>Social Media Links</CardTitle>
                                 <CardDescription>
@@ -393,7 +393,7 @@ export default function CreateOrganization({ schools, approvedRequest }: CreateO
                         </Card>
 
                         {/* Images */}
-                        <Card>
+                        <Card className='bg-background border'>
                             <CardHeader>
                                 <CardTitle>Images</CardTitle>
                                 <CardDescription>

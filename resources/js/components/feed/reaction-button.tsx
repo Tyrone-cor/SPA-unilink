@@ -5,7 +5,7 @@ import { ReactionIcon, REACTION_META, REACTION_TYPES, ReactionType } from './rea
 
 interface ReactionButtonProps {
     currentReaction?: ReactionType | null;
-    onReact: (type: ReactionType) => void;
+    onReact?: (type: ReactionType) => void;
     className?: string;
 }
 
@@ -45,6 +45,7 @@ export function ReactionButton({ currentReaction, onReact, className }: Reaction
     };
 
     const handleClick = () => {
+        if (!onReact) return;
         if (currentReaction) {
             onReact(currentReaction); // Toggle off
         } else {
@@ -78,7 +79,9 @@ export function ReactionButton({ currentReaction, onReact, className }: Reaction
                         key={type}
                         onClick={(e) => {
                             e.stopPropagation();
-                            onReact(type);
+                            if (onReact) {
+                                onReact(type);
+                            }
                             setIsHovering(false);
                         }}
                         className="group relative flex h-10 w-10 items-center justify-center rounded-full transition-transform hover:-translate-y-2 hover:cursor-pointer hover:scale-140 focus:outline-none"

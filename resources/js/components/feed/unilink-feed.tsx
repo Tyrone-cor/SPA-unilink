@@ -3,6 +3,9 @@ import { toggle as toggleReaction } from '@/actions/App/Http/Controllers/Reactio
 import { CommentModal } from '@/components/feed/comment-modal';
 import { PersonalPostModal } from '@/components/feed/personal-post-modal';
 import { EditPostModal } from '@/components/feed/edit-post-modal';
+import { EditShareModal } from '@/components/feed/edit-share-modal';
+import { ShareModal } from '@/components/feed/share-modal';
+import { SharedPostCard } from '@/components/feed/shared-post-card';
 import { ReactionButton } from '@/components/feed/reaction-button';
 import { REACTION_META, ReactionIcon, ReactionType } from '@/components/feed/reactions';
 import { 
@@ -125,6 +128,9 @@ export function UnilinkFeed({ items, composer, showComposer = true, showFilters 
     const [commentModalOpen, setCommentModalOpen] = useState(false);
     const [selectedPost, setSelectedPost] = useState<NormalizedFeedItem | null>(null);
     const [editPost, setEditPost] = useState<NormalizedFeedItem | null>(null);
+    const [editShare, setEditShare] = useState<NormalizedFeedItem | null>(null);
+    const [shareModalOpen, setShareModalOpen] = useState(false);
+    const [sharePost, setSharePost] = useState<NormalizedFeedItem | null>(null);
 
     useEffect(() => {
         setFeedItems(items);
@@ -146,11 +152,14 @@ export function UnilinkFeed({ items, composer, showComposer = true, showFilters 
     }, []);
 
     const handleReaction = useCallback(async (postId: string, type: ReactionType, kind: FeedItemType) => {
+        // Extract numeric ID from prefixed ID (e.g., "post_1" -> "1")
+        const numericId = postId.replace(/^(post|share)_/, '');
+        
         // Optimistic update
         setFeedItems((prev) => {
             return prev.map((item) => {
-                const itemId = String(item.id ?? item.data?.id);
-                if (itemId !== postId) {
+                const itemNumericId = String(item.id ?? item.data?.id).replace(/^(post|share)_/, '');
+                if (itemNumericId !== numericId || item.type !== kind) {
                     return item;
                 }
 
@@ -189,7 +198,7 @@ export function UnilinkFeed({ items, composer, showComposer = true, showFilters 
                 headers: getFetchHeaders(),
                 credentials: 'include',
                 body: JSON.stringify({
-                    reactable_id: postId,
+                    reactable_id: numericId,
                     reactable_type: kind === 'share' ? 'share' : 'post',
                     type,
                 }),
@@ -204,8 +213,8 @@ export function UnilinkFeed({ items, composer, showComposer = true, showFilters 
             // Update with server data to ensure consistency
             setFeedItems((prev) => {
                 return prev.map((item) => {
-                    const itemId = String(item.id ?? item.data?.id);
-                    if (itemId !== postId) {
+                    const itemNumericId = String(item.id ?? item.data?.id).replace(/^(post|share)_/, '');
+                    if (itemNumericId !== numericId || item.type !== kind) {
                         return item;
                     }
                     
@@ -227,31 +236,51 @@ export function UnilinkFeed({ items, composer, showComposer = true, showFilters 
 
     const handleDeletePost = useCallback(async (post: NormalizedFeedItem) => {
         const numericId = post.id.replace(/^(post|share)_/, '');
+        const itemType = post.kind; // 'post' or 'share'
 
         if (!window.confirm('Delete this post? This cannot be undone.')) {
             return;
         }
 
-        // Optimistic remove
+        // Optimistic remove - only remove the specific item (post OR share)
         setFeedItems((prev) =>
-            prev.filter((item) => {
-                const itemId = String(item.id ?? (item.data as any)?.id);
-                return itemId !== String(numericId);
-            }),
+            prev.map((item) => {
+                const itemNumericId = String(item.id ?? (item.data as any)?.id);
+                
+                // If deleting a post, mark shares of this post as having deleted original
+                if (itemType === 'post' && item.type === 'share') {
+                    const sharePostId = String((item.data as any)?.post?.id);
+                    if (sharePostId === numericId) {
+                        // Mark the nested post as deleted
+                        const shareData = { ...item.data } as Record<string, unknown>;
+                        shareData.post = null; // Set to null to indicate deleted
+                        shareData.original_deleted = true;
+                        return { ...item, data: shareData };
+                    }
+                }
+                
+                // Remove the specific item being deleted
+                if (item.type === itemType && itemNumericId === numericId) {
+                    return null; // Mark for removal
+                }
+                
+                return item;
+            }).filter(Boolean) as FeedItem[],
         );
 
         try {
-            const response = await fetch(`/posts/${numericId}`, {
+            const endpoint = itemType === 'share' ? `/shares/${numericId}` : `/posts/${numericId}`;
+            const response = await fetch(endpoint, {
                 method: 'DELETE',
                 headers: getFetchHeaders(false),
                 credentials: 'include',
             });
 
             if (!response.ok) {
-                throw new Error('Failed to delete post');
+                throw new Error(`Failed to delete ${itemType}`);
             }
         } catch (error) {
-            console.error('[Post Delete] Error:', error);
+            console.error('[Delete] Error:', error);
             // We could refetch the feed here if needed.
         }
     }, []);
@@ -275,8 +304,8 @@ export function UnilinkFeed({ items, composer, showComposer = true, showFilters 
 
             setFeedItems((prev) =>
                 prev.map((item) => {
-                    const itemId = String(item.id ?? (item.data as any)?.id);
-                    if (itemId !== String(numericId)) {
+                    const itemNumericId = String(item.id ?? (item.data as any)?.id).replace(/^(post|share)_/, '');
+                    if (itemNumericId !== numericId) {
                         return item;
                     }
 
@@ -378,7 +407,12 @@ export function UnilinkFeed({ items, composer, showComposer = true, showFilters 
                             }}
                             onEdit={() => {
                                 if (post.canEdit) {
-                                    setEditPost(post);
+                                    // Differentiate between editing a post vs a share
+                                    if (post.kind === 'share') {
+                                        setEditShare(post);
+                                    } else {
+                                        setEditPost(post);
+                                    }
                                 }
                             }}
                             onDelete={() => {
@@ -388,6 +422,10 @@ export function UnilinkFeed({ items, composer, showComposer = true, showFilters 
                             }}
                             onToggleSave={() => {
                                 handleToggleSavePost(post);
+                            }}
+                            onShareClick={() => {
+                                setSharePost(post);
+                                setShareModalOpen(true);
                             }}
                         />
                     ))
@@ -418,14 +456,124 @@ export function UnilinkFeed({ items, composer, showComposer = true, showFilters 
                     onPostUpdated={(updated) => {
                         setFeedItems((prev) =>
                             prev.map((item) => {
-                                const itemId = String(item.id ?? (item.data as any)?.id);
-                                if (itemId !== String(updated.id)) {
-                                    return item;
+                                const itemNumericId = String(item.id ?? (item.data as any)?.id);
+                                const updatedIdStr = String(updated.id);
+                                
+                                // Only update posts, not shares
+                                if (item.type === 'post' && itemNumericId === updatedIdStr) {
+                                    return transformPostPayloadToFeedItem(updated, auth.user.id);
                                 }
-                                return transformPostPayloadToFeedItem(updated, auth.user.id);
+                                
+                                // For shares, update the nested post data if it references this post
+                                if (item.type === 'share') {
+                                    const sharePostId = String((item.data as any)?.post?.id);
+                                    if (sharePostId === updatedIdStr) {
+                                        // Update the nested post within the share
+                                        const shareData = { ...item.data } as Record<string, unknown>;
+                                        const nestedPost = { ...(shareData.post as Record<string, unknown>) };
+                                        nestedPost.content = updated.content;
+                                        nestedPost.title = updated.title;
+                                        nestedPost.images = updated.images ?? [];
+                                        nestedPost.files = updated.files ?? updated.attachments ?? [];
+                                        shareData.post = nestedPost;
+                                        return { ...item, data: shareData };
+                                    }
+                                }
+                                
+                                return item;
                             }),
                         );
                         setEditPost(null);
+                    }}
+                />
+            )}
+
+            {/* Edit Share Modal */}
+            {editShare && (
+                <EditShareModal
+                    isOpen={!!editShare}
+                    onClose={() => setEditShare(null)}
+                    share={editShare}
+                    onShareUpdated={({ id, message, visibility }) => {
+                        setFeedItems((prev) =>
+                            prev.map((item) => {
+                                const itemId = `${item.type}_${String(item.id ?? (item.data as any)?.id)}`;
+                                if (itemId !== id) {
+                                    return item;
+                                }
+                                const data = { 
+                                    ...item.data, 
+                                    message,
+                                    visibility,
+                                };
+                                return { ...item, data };
+                            }),
+                        );
+                        setEditShare(null);
+                    }}
+                />
+            )}
+
+            {/* Share Modal */}
+            {sharePost && (
+                <ShareModal
+                    isOpen={shareModalOpen}
+                    onClose={() => {
+                        setShareModalOpen(false);
+                        setSharePost(null);
+                    }}
+                    post={{
+                        id: Number(sharePost.id.replace(/^(post|share)_/, '')),
+                        title: sharePost.title,
+                        content: sharePost.body,
+                        user: sharePost.primaryActor ? {
+                            id: Number(sharePost.primaryActor.name),
+                            name: sharePost.primaryActor.name,
+                            avatar: sharePost.primaryActor.avatar,
+                        } : undefined,
+                        organization: sharePost.secondaryActor ? {
+                            id: Number(sharePost.secondaryActor.name),
+                            name: sharePost.secondaryActor.name,
+                            logo: sharePost.secondaryActor.avatar,
+                        } : undefined,
+                        images: sharePost.imageAttachments.map(a => a.url),
+                        attachments: sharePost.attachments.map(a => ({
+                            id: a.id,
+                            type: a.type,
+                            url: a.url,
+                            previewUrl: a.previewUrl,
+                            name: a.name,
+                        })),
+                    }}
+                    onShareSuccess={({ share, sharesCount, originalPostId }) => {
+                        // Add the new share to the feed
+                        setFeedItems((prev) => {
+                            // Check if share already exists to prevent duplicates
+                            const existingShareIndex = prev.findIndex(
+                                (item) => item.type === 'share' && 
+                                    String(item.id ?? (item.data as any)?.id) === String(share.id)
+                            );
+                            
+                            if (existingShareIndex !== -1) {
+                                // Share already exists, don't duplicate
+                                return prev;
+                            }
+                            
+                            // Add the new share at the top
+                            return [share, ...prev];
+                        });
+                        
+                        // Update the share count on the original post
+                        setFeedItems((prev) =>
+                            prev.map((item) => {
+                                const itemNumericId = String(item.id ?? (item.data as any)?.id);
+                                if (item.type === 'post' && itemNumericId === String(originalPostId)) {
+                                    const data = { ...item.data, shares_count: sharesCount };
+                                    return { ...item, data };
+                                }
+                                return item;
+                            }),
+                        );
                     }}
                 />
             )}
@@ -682,13 +830,15 @@ export function PostCard({
     onEdit,
     onDelete,
     onToggleSave,
+    onShareClick,
 }: {
     post: NormalizedFeedItem;
-    onReact: (type: ReactionType) => void;
+    onReact?: (type: ReactionType) => void;
     onCommentClick?: () => void;
     onEdit?: () => void;
     onDelete?: () => void;
     onToggleSave?: () => void;
+    onShareClick?: () => void;
 }) {
     return (
         <article className="post-card bg-card sm:rounded-lg shadow-sm overflow-hidden theme-transition">
@@ -735,13 +885,30 @@ export function PostCard({
             {post.fileAttachments.length > 0 && <FileAttachmentList attachments={post.fileAttachments} />}
 
             {/* Share Preview */}
-            {post.share && <SharePreview share={post.share} />}
+            {post.share && (
+                <div className="mx-2 sm:mx-3 mb-3">
+                    <SharedPostCard
+                        cardId={`feed-${post.id}`}
+                        author={post.share.author}
+                        title={post.share.title}
+                        body={post.share.body}
+                        attachments={post.share.attachments}
+                        publishedAt={post.share.publishedAt}
+                        isDeleted={post.share.isDeleted}
+                    />
+                </div>
+            )}
 
             {/* Summary Bar */}
             <PostSummaryBar post={post} />
             
             {/* Actions */}
-            <PostActions post={post} onReact={onReact} onCommentClick={onCommentClick} />
+            <PostActions 
+                post={post} 
+                onReact={onReact} 
+                onCommentClick={onCommentClick}
+                onShareClick={onShareClick}
+            />
         </article>
     );
 }
@@ -955,14 +1122,24 @@ function PostSummaryBar({ post }: { post: NormalizedFeedItem }) {
     );
 }
 
-function PostActions({ post, onReact, onCommentClick }: { post: NormalizedFeedItem; onReact: (type: ReactionType) => void; onCommentClick?: () => void }) {
+function PostActions({ 
+    post, 
+    onReact, 
+    onCommentClick,
+    onShareClick 
+}: { 
+    post: NormalizedFeedItem; 
+    onReact?: (type: ReactionType) => void; 
+    onCommentClick?: () => void;
+    onShareClick?: () => void;
+}) {
     return (
         <div className="sm:px-3 sm:mx-3 sm:mx-4 sm:px-4 py-1 bg-card border-t theme-transition">
             <div className="flex items-center justify-between">
                 <div className="flex items-center justify-around w-full gap-1 sm:gap-0">
                     <ReactionButton currentReaction={post.currentUserReaction as ReactionType | null} onReact={onReact} />
                     <FeedActionButton icon={MessageCircle} label="Comment" onClick={onCommentClick} />
-                    <FeedActionButton icon={Share2} label="Share" />
+                    <FeedActionButton icon={Share2} label="Share" onClick={onShareClick} />
                 </div>
             </div>
         </div>
@@ -1049,38 +1226,6 @@ function TagPill({ tag }: { tag: NormalizedTag }) {
 
 
 
-function SharePreview({ share }: { share: NormalizedSharePreview }) {
-    if (!share) {
-        return null;
-    }
-
-    return (
-        <div className="mt-4 rounded-xl border p-4 theme-transition bg-secondary">
-            {share.author?.name && (
-                <p className="text-sm font-semibold text-darkest">
-                    {share.author.name}
-                </p>
-            )}
-            {share.body && (
-                <p className="mt-2 text-sm text-second-darkest">{share.body}</p>
-            )}
-            {share.attachments.length > 0 && (
-                <div className="mt-3 rounded-lg bg-secondary p-2">
-                    {share.attachments.slice(0, 2).map((attachment) => (
-                        <div
-                            key={`share-${attachment.id}`}
-                            className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-second-darkest hover:bg-secondary-hover"
-                        >
-                            <ImageIcon className="!h-4 !w-4" />
-                            <span className="truncate">{attachment.name ?? attachment.url}</span>
-                        </div>
-                    ))}
-                </div>
-            )}
-        </div>
-    );
-}
-
 function FeedActionButton({
     icon: Icon,
     label,
@@ -1140,6 +1285,7 @@ function normalizeFeedItem(item: FeedItem): NormalizedFeedItem {
     const body =
         (data.body as string) ||
         (data.content as string) ||
+        (data.message as string) ||  // For shares, the message is the share's comment
         (data.caption as string) ||
         (data.text as string) ||
         '';
@@ -1193,7 +1339,7 @@ function normalizeFeedItem(item: FeedItem): NormalizedFeedItem {
     const facebookEmbedUrl = (data.facebook_embed_url as string | undefined) ?? undefined;
 
     return {
-        id: String(item.id ?? data.id ?? cryptoRandomId()),
+        id: `${item.type}_${String(item.id ?? data.id ?? cryptoRandomId())}`,
         kind: item.type,
         origin,
         primaryActor: resolvePrimaryActor({ user, organization, group, origin }),
@@ -1359,17 +1505,39 @@ function normalizeTags(raw: unknown): NormalizedTag[] {
 }
 
 function normalizeShare(data: Record<string, unknown>): NormalizedSharePreview | null {
+    // Check if the original post was deleted
+    const isDeleted = Boolean(data.original_deleted);
+    
     const share =
         (data.shared_post as Record<string, unknown> | undefined) ||
         (data.original_post as Record<string, unknown> | undefined) ||
+        (data.post as Record<string, unknown> | undefined) ||
         undefined;
 
-    if (!share) {
+    // If no share data exists, this isn't a share item - return null
+    if (!share && !isDeleted) {
         return null;
     }
+    
+    // If marked as deleted, return a deleted state
+    if (isDeleted) {
+        return {
+            author: undefined,
+            title: undefined,
+            body: undefined,
+            attachments: [],
+            publishedAt: undefined,
+            isDeleted: true,
+        };
+    }
 
-    const author = share.user || share.author;
-    const attachments = normalizeAttachments(share);
+    const author = share!.user || share!.author;
+    const attachments = normalizeAttachments(share!);
+    
+    // Get published_at from the original post
+    const publishedAt = (share!.published_at as string) || 
+                        (share!.created_at as string) || 
+                        undefined;
 
     return {
         author: author
@@ -1378,12 +1546,15 @@ function normalizeShare(data: Record<string, unknown>): NormalizedSharePreview |
                   avatar: (author as Record<string, unknown>).avatar as string | undefined,
               }
             : undefined,
+        title: (share!.title as string) || undefined,
         body:
-            (share.body as string) ||
-            (share.content as string) ||
-            (share.caption as string) ||
+            (share!.body as string) ||
+            (share!.content as string) ||
+            (share!.caption as string) ||
             undefined,
         attachments,
+        publishedAt: publishedAt ? formatRelativeTime(publishedAt) : undefined,
+        isDeleted: false,
     };
 }
 

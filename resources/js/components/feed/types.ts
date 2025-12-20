@@ -36,8 +36,11 @@ export interface NormalizedTag {
 
 export interface NormalizedSharePreview {
     author?: NormalizedFeedActor;
+    title?: string;
     body?: string;
     attachments: NormalizedAttachment[];
+    publishedAt?: string;
+    isDeleted?: boolean;
 }
 
 export interface NormalizedFeedItem {

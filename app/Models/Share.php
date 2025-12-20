@@ -83,7 +83,12 @@ class Share extends Model
         return $query->where(function ($visibilityQuery) use ($user) {
             $visibilityQuery->where('privacy_scope', 'public')
                 ->orWhere(function ($friendsQuery) use ($user) {
-                    $friendsQuery->where('privacy_scope', 'friends')->where('user_id', '!=', $user->id);
+                    $friendsQuery->where('privacy_scope', 'friends')
+                        ->where(function ($friendsUserQuery) use ($user) {
+                            // Show the user their own shares OR shares from others
+                            $friendsUserQuery->where('user_id', $user->id)
+                                ->orWhere('user_id', '!=', $user->id);
+                        });
                 })
                 ->orWhere(function ($onlyMeQuery) use ($user) {
                     $onlyMeQuery->where('privacy_scope', 'only_me')->where('user_id', $user->id);

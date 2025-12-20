@@ -341,11 +341,15 @@ class DashboardController extends Controller
 
     protected function presentShare(Share $share): array
     {
+        $user = auth()->user();
+        $canEditDelete = $user && $user->id === $share->user_id;
+
         return [
-            'id' => "share-{$share->id}",
+            'id' => $share->id,
             'type' => 'share',
             'created_at' => optional($share->created_at)->toISOString(),
             'data' => [
+                'id' => $share->id,
                 'user' => $share->user ? [
                     'id' => $share->user->id,
                     'name' => $share->user->name,
@@ -355,6 +359,7 @@ class DashboardController extends Controller
                 'message' => $share->message,
                 'share_type' => $share->share_type,
                 'privacy_scope' => $share->privacy_scope,
+                'visibility' => $share->privacy_scope === 'friends' ? 'connections_only' : 'public',
                 'reactions_count' => $share->reactions_count ?? 0,
                 'comments_count' => $share->comments_count ?? 0,
                 'current_user_reaction' => $share->reactions->first()?->type,
@@ -366,7 +371,10 @@ class DashboardController extends Controller
                     'sad' => $share->sads_count ?? 0,
                     'angry' => $share->angrys_count ?? 0,
                 ],
+                'can_edit' => $canEditDelete,
+                'can_delete' => $canEditDelete,
                 'post' => $share->post ? [
+                    'id' => $share->post->id,
                     'title' => $share->post->title,
                     'content' => $share->post->content,
                     'user' => $share->post->user ? [
