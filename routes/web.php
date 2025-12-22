@@ -73,6 +73,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('shares/{share}', [ShareController::class, 'destroy'])->name('shares.destroy');
 
     // Share comment routes
+    Route::get('shares/{share}/comments', [ShareCommentController::class, 'index'])->name('shares.comments.index');
     Route::post('shares/{share}/comments', [ShareCommentController::class, 'store'])->name('shares.comments.store');
     Route::put('share-comments/{comment}', [ShareCommentController::class, 'update'])->name('share-comments.update');
     Route::delete('share-comments/{comment}', [ShareCommentController::class, 'destroy'])->name('share-comments.destroy');

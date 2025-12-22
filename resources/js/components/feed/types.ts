@@ -35,6 +35,7 @@ export interface NormalizedTag {
 }
 
 export interface NormalizedSharePreview {
+    postId?: number | string;
     author?: NormalizedFeedActor;
     title?: string;
     body?: string;

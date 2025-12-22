@@ -135,7 +135,7 @@ export function SharedPostCard({
                 {/* Image Preview */}
                 {imageAttachments.length > 0 && (
                     <div className={cn(
-                        'mt-2 rounded overflow-hidden',
+                        'mt-2 overflow-hidden -mx-3',
                         imageAttachments.length === 1 ? '' : 'grid grid-cols-2 gap-1'
                     )}>
                         {imageAttachments.slice(0, 4).map((img, index) => (

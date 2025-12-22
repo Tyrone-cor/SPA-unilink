@@ -15,9 +15,10 @@ interface CommentSectionProps {
     listOnly?: boolean;
     formOnly?: boolean;
     onCommentAdded?: (comment: CommentData) => void;
+    entityType?: 'post' | 'share'; // Determines which API to use
 }
 
-export function CommentSection({ postId, initialComments = [], commentsCount = 0, listOnly = false, formOnly = false, onCommentAdded }: CommentSectionProps) {
+export function CommentSection({ postId, initialComments = [], commentsCount = 0, listOnly = false, formOnly = false, onCommentAdded, entityType = 'post' }: CommentSectionProps) {
     const {
         props: { auth },
     } = usePage<SharedData>();
@@ -44,12 +45,17 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
 
     useEffect(() => {
         loadComments();
-    }, [sortBy, postId]);
+    }, [sortBy, postId, entityType]);
 
     const loadComments = async () => {
         setIsLoading(true);
         try {
-            const response = await fetch(`/posts/${postId}/comments?sort=${sortBy}`, {
+            // Use different endpoint based on entity type
+            const endpoint = entityType === 'share' 
+                ? `/shares/${postId}/comments?sort=${sortBy}`
+                : `/posts/${postId}/comments?sort=${sortBy}`;
+                
+            const response = await fetch(endpoint, {
                 headers: {
                     'X-Requested-With': 'XMLHttpRequest',
                 },
@@ -71,7 +77,12 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
         if (!newComment.trim()) return;
 
         try {
-            const response = await fetch(`/posts/${postId}/comments`, {
+            // Use different endpoint based on entity type
+            const endpoint = entityType === 'share'
+                ? `/shares/${postId}/comments`
+                : `/posts/${postId}/comments`;
+                
+            const response = await fetch(endpoint, {
                 method: 'POST',
                 headers: getFetchHeaders(),
                 credentials: 'include',
@@ -99,7 +110,12 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
         if (!replyContent.trim()) return;
 
         try {
-            const response = await fetch(`/posts/${postId}/comments`, {
+            // Use different endpoint based on entity type
+            const endpoint = entityType === 'share'
+                ? `/shares/${postId}/comments`
+                : `/posts/${postId}/comments`;
+                
+            const response = await fetch(endpoint, {
                 method: 'POST',
                 headers: getFetchHeaders(),
                 credentials: 'include',

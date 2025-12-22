@@ -13,12 +13,17 @@ class ReactionController extends Controller
     {
         $validated = $request->validate([
             'reactable_id' => 'required|integer',
-            'reactable_type' => 'required|string|in:post,comment',
+            'reactable_type' => 'required|string|in:post,comment,share',
             'type' => ['required', Rule::in(Reaction::getAvailableTypes())],
         ]);
 
         $user = $request->user();
-        $modelClass = $validated['reactable_type'] === 'post' ? Post::class : \App\Models\Comment::class;
+        $modelMap = [
+            'post' => Post::class,
+            'comment' => \App\Models\Comment::class,
+            'share' => \App\Models\Share::class,
+        ];
+        $modelClass = $modelMap[$validated['reactable_type']];
         $model = $modelClass::findOrFail($validated['reactable_id']);
 
         $existingReaction = $model->reactions()

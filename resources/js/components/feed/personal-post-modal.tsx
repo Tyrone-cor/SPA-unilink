@@ -1,7 +1,7 @@
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { store as storePost } from '@/routes/posts';
 import { PostComposerOptions, PostResponsePayload } from '@/components/feed/types';
-import { useForm } from '@inertiajs/react';
+import { router, useForm } from '@inertiajs/react';
 import {
     Camera,
     Facebook,
@@ -135,66 +135,37 @@ export function PersonalPostModal({ open, onOpenChange, avatar, name, options, o
         });
 
         const { url } = storePost();
-        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
 
         console.log('[Post Creation] Submitting to:', url);
         console.log('[Post Creation] Payload:', payload);
-        console.log('[Post Creation] CSRF Token:', csrfToken);
 
-        if (!csrfToken) {
-            console.error('[Post Creation] CSRF token not found!');
-            form.setError('content', 'Security token missing. Please refresh the page.');
-            return;
-        }
-
-        try {
-            const response = await fetch(url, {
-                method: 'POST',
-                headers: {
-                    Accept: 'application/json',
-                    'X-Requested-With': 'XMLHttpRequest',
-                    'X-CSRF-TOKEN': csrfToken,
-                },
-                body: formData,
-                credentials: 'same-origin',
-            });
-
-            if (response.status === 422) {
-                const data = await response.json();
-                if (data?.errors) {
-                    const errors = data.errors as Record<string, string[] | string>;
-                    Object.entries(errors).forEach(([field, messages]) => {
-                        const [first] = Array.isArray(messages) ? messages : [messages];
-                        if (first) {
-                            form.setError(field as keyof typeof form.data, first);
-                        }
-                    });
+        // Use Inertia's router which handles CSRF automatically
+        router.post(url, formData, {
+            preserveScroll: true,
+            preserveState: true,
+            forceFormData: true,
+            onError: (errors) => {
+                console.error('[Post Creation] Validation errors:', errors);
+                Object.entries(errors).forEach(([field, message]) => {
+                    form.setError(field as keyof typeof form.data, message);
+                });
+            },
+            onSuccess: (page) => {
+                console.log('[Post Creation] Success:', page);
+                const data = page.props as any;
+                
+                if (data?.post) {
+                    console.log('[Post Creation] Calling onPostCreated with:', data.post);
+                    onPostCreated?.(data.post);
                 }
-                return;
-            }
-
-            if (!response.ok) {
-                console.error('[Post Creation] Response not OK:', response.status, response.statusText);
-                throw new Error('Unable to create post.');
-            }
-
-            const data = (await response.json()) as { message?: string; post?: PostResponsePayload };
-            console.log('[Post Creation] Response data:', data);
-
-            if (data?.post) {
-                console.log('[Post Creation] Calling onPostCreated with:', data.post);
-                onPostCreated?.(data.post);
-            } else {
-                console.warn('[Post Creation] No post in response:', data);
-            }
-
-            resetForm();
-            onOpenChange(false);
-        } catch (error) {
-            console.error(error);
-        } finally {
-            setSubmitting(false);
-        }
+                
+                resetForm();
+                onOpenChange(false);
+            },
+            onFinish: () => {
+                setSubmitting(false);
+            },
+        });
     };
 
     const closeModal = () => onOpenChange(false);

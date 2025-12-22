@@ -15,6 +15,7 @@ export function ReactionButton({ currentReaction, onReact, className }: Reaction
     const containerRef = useRef<HTMLDivElement>(null);
 
     const handleMouseEnter = () => {
+        if (!onReact) return; // Don't show picker if reactions are disabled
         timeoutRef.current = setTimeout(() => {
             setIsHovering(true);
         }, 500); // 500ms delay for "long press" feel on hover
@@ -33,6 +34,7 @@ export function ReactionButton({ currentReaction, onReact, className }: Reaction
     };
 
     const handleTouchStart = () => {
+        if (!onReact) return; // Don't show picker if reactions are disabled
         timeoutRef.current = setTimeout(() => {
             setIsHovering(true);
         }, 500);

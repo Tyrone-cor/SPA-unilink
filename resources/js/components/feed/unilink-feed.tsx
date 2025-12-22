@@ -427,6 +427,59 @@ export function UnilinkFeed({ items, composer, showComposer = true, showFilters 
                                 setSharePost(post);
                                 setShareModalOpen(true);
                             }}
+                            onViewOriginal={() => {
+                                // For shared posts, open the comment modal with the original post data
+                                if (post.kind === 'share' && post.share && post.share.postId) {
+                                    // Fix avatar path - ensure it has /storage/ prefix if it's just a filename
+                                    let avatarUrl = post.share.author?.avatar;
+                                    if (avatarUrl && !avatarUrl.startsWith('/') && !avatarUrl.startsWith('http')) {
+                                        avatarUrl = `/storage/${avatarUrl}`;
+                                    }
+                                    
+                                    // Create a normalized feed item for the original post
+                                    const originalPost: NormalizedFeedItem = {
+                                        ...post,
+                                        id: `post_${post.share.postId}`,
+                                        kind: 'post',
+                                        origin: 'user', // Original post is from a user
+                                        title: post.share.title,
+                                        body: post.share.body,
+                                        imageAttachments: post.share.attachments?.filter((a: NormalizedAttachment) => a.type === 'image') || [],
+                                        fileAttachments: post.share.attachments?.filter((a: NormalizedAttachment) => a.type === 'file') || [],
+                                        attachments: post.share.attachments || [],
+                                        primaryActor: {
+                                            name: post.share.author?.name || 'Unknown',
+                                            avatar: avatarUrl,
+                                        },
+                                        publishedAtLabel: post.share.publishedAt,
+                                        secondaryActor: undefined, // Remove secondary actor for original post
+                                        share: undefined, // Remove share data when viewing original
+                                        // Use the original post's stats if available, otherwise use empty stats
+                                        stats: {
+                                            reactions: 0,
+                                            comments: 0,
+                                            shares: 0,
+                                        },
+                                        reactionCounts: {
+                                            like: 0,
+                                            love: 0,
+                                            haha: 0,
+                                            wow: 0,
+                                            sad: 0,
+                                            angry: 0,
+                                        },
+                                        currentUserReaction: null,
+                                        canEdit: false,
+                                        canDelete: false,
+                                        isSaved: false,
+                                        isReported: false,
+                                        // Add a marker to identify this as a reconstructed post
+                                        rawImages: ['__view_original__'], // Use rawImages as a marker since it's optional
+                                    };
+                                    setSelectedPost(originalPost);
+                                    setCommentModalOpen(true);
+                                }
+                            }}
                         />
                     ))
                 )}
@@ -438,7 +491,12 @@ export function UnilinkFeed({ items, composer, showComposer = true, showFilters 
                     open={commentModalOpen}
                     onOpenChange={setCommentModalOpen}
                     post={selectedPost}
-                    onReact={(type) => handleReaction(selectedPost.id, type, selectedPost.kind)}
+                    onReact={
+                        // Don't allow reactions on reconstructed "View Original" posts
+                        selectedPost.rawImages?.[0] === '__view_original__' 
+                            ? undefined 
+                            : (type) => handleReaction(selectedPost.id, type, selectedPost.kind)
+                    }
                 />
             )}
 
@@ -831,6 +889,7 @@ export function PostCard({
     onDelete,
     onToggleSave,
     onShareClick,
+    onViewOriginal,
 }: {
     post: NormalizedFeedItem;
     onReact?: (type: ReactionType) => void;
@@ -839,12 +898,13 @@ export function PostCard({
     onDelete?: () => void;
     onToggleSave?: () => void;
     onShareClick?: () => void;
+    onViewOriginal?: () => void;
 }) {
     return (
         <article className="post-card bg-card sm:rounded-lg shadow-sm overflow-hidden theme-transition">
             {/* Post Header */}
             <div className="px-2 pt-3 pb-0 sm:px-3">
-                <PostHeader post={post} onEdit={onEdit} onDelete={onDelete} onToggleSave={onToggleSave} />
+                <PostHeader post={post} onEdit={onEdit} onDelete={onDelete} onToggleSave={onToggleSave} onViewOriginal={onViewOriginal} />
             </div>
 
             {/* Post Content */}
@@ -982,14 +1042,17 @@ function PostHeader({
     onEdit,
     onDelete,
     onToggleSave,
+    onViewOriginal,
 }: {
     post: NormalizedFeedItem;
     onEdit?: () => void;
     onDelete?: () => void;
     onToggleSave?: () => void;
+    onViewOriginal?: () => void;
 }) {
     const canEdit = post.canEdit;
     const canDelete = post.canDelete;
+    const isShare = post.kind === 'share';
 
     return (
         <header className="flex items-start gap-2 sm:gap-3">
@@ -1027,6 +1090,15 @@ function PostHeader({
                     </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="bg-secondary w-48">
+                    {isShare && post.share && (
+                        <DropdownMenuItem
+                            onClick={() => {
+                                onViewOriginal?.();
+                            }}
+                        >
+                            View Original
+                        </DropdownMenuItem>
+                    )}
                     {canEdit && (
                         <DropdownMenuItem
                             onClick={() => {
@@ -1539,11 +1611,21 @@ function normalizeShare(data: Record<string, unknown>): NormalizedSharePreview |
                         (share!.created_at as string) || 
                         undefined;
 
+    // Extract the original post ID
+    const postId = share!.id as number | string | undefined;
+
+    // Fix avatar path - ensure it has /storage/ prefix if it's just a filename
+    let avatarUrl = (author as Record<string, unknown> | undefined)?.avatar as string | undefined;
+    if (avatarUrl && !avatarUrl.startsWith('/') && !avatarUrl.startsWith('http')) {
+        avatarUrl = `/storage/${avatarUrl}`;
+    }
+
     return {
+        postId,
         author: author
             ? {
                   name: String((author as Record<string, unknown>).name ?? 'Shared post'),
-                  avatar: (author as Record<string, unknown>).avatar as string | undefined,
+                  avatar: avatarUrl,
               }
             : undefined,
         title: (share!.title as string) || undefined,

@@ -27,6 +27,9 @@ export function CommentModal({ open, onOpenChange, post, onReact }: CommentModal
 
     // Extract numeric ID from "post_15" or "share_5" format
     const numericPostId = post.id.replace(/^(post|share)_/, '');
+    
+    // Determine entity type from post.kind
+    const entityType = post.kind === 'share' ? 'share' : 'post';
 
     const topReactions = Object.entries(post.reactionCounts)
         .sort(([, a], [, b]) => b - a)
@@ -178,7 +181,7 @@ export function CommentModal({ open, onOpenChange, post, onReact }: CommentModal
                         <div className="flex items-center justify-around">
                             <ReactionButton
                                 currentReaction={post.currentUserReaction as ReactionType | null}
-                                onReact={onReact || (() => {})}
+                                onReact={onReact}
                             />
 
                             <button
@@ -200,11 +203,11 @@ export function CommentModal({ open, onOpenChange, post, onReact }: CommentModal
                     </div>
 
                     {/* Comments List Only */}
-                    <CommentSection key={`comments-${post.id}-${open}-${commentUpdateKey}`} postId={numericPostId} commentsCount={post.stats.comments} listOnly={true} />
+                    <CommentSection key={`comments-${post.id}-${open}-${commentUpdateKey}`} postId={numericPostId} commentsCount={post.stats.comments} listOnly={true} entityType={entityType} />
                 </div>
 
                 {/* Comment Form - Sticky at Bottom */}
-                <CommentSection postId={numericPostId} commentsCount={post.stats.comments} formOnly={true} onCommentAdded={handleCommentAdded} />
+                <CommentSection postId={numericPostId} commentsCount={post.stats.comments} formOnly={true} onCommentAdded={handleCommentAdded} entityType={entityType} />
             </DialogContent>
         </Dialog>
     );
