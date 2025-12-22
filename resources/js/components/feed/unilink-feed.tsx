@@ -132,11 +132,42 @@ export function UnilinkFeed({ items, composer, showComposer = true, showFilters 
     const [shareModalOpen, setShareModalOpen] = useState(false);
     const [sharePost, setSharePost] = useState<NormalizedFeedItem | null>(null);
 
+    const updateFeedItemData = useCallback(
+        (targetId: string, mutator: (data: Record<string, unknown>) => Record<string, unknown>) => {
+            const normalizedId = targetId.replace(/^(post|share)_/, '');
+            const targetKind: FeedItemType = targetId.startsWith('share_') ? 'share' : 'post';
+
+            setFeedItems((prev) =>
+                prev.map((item) => {
+                    const itemNumericId = String(item.id ?? (item.data as any)?.id);
+                    if (item.type !== targetKind || itemNumericId !== normalizedId) {
+                        return item;
+                    }
+
+                    const data = { ...(item.data ?? {}) };
+                    return { ...item, data: mutator(data) };
+                }),
+            );
+        },
+        [],
+    );
+
     useEffect(() => {
         setFeedItems(items);
     }, [items]);
 
     const normalized = useMemo(() => feedItems.map((item) => normalizeFeedItem(item)), [feedItems]);
+
+    useEffect(() => {
+        if (!selectedPost) {
+            return;
+        }
+
+        const updated = normalized.find((item) => item.id === selectedPost.id);
+        if (updated && updated !== selectedPost) {
+            setSelectedPost(updated);
+        }
+    }, [normalized, selectedPost]);
 
     const handlePostCreated = useCallback((payload: PostResponsePayload) => {
         console.log('[Feed] handlePostCreated called with:', payload);
@@ -150,6 +181,17 @@ export function UnilinkFeed({ items, composer, showComposer = true, showFilters 
             return updated;
         });
     }, []);
+
+    const handleCommentCountChange = useCallback(
+        (postId: string, nextCount: number) => {
+            updateFeedItemData(postId, (data) => ({
+                ...data,
+                comments_count: nextCount,
+                comments: nextCount,
+            }));
+        },
+        [updateFeedItemData],
+    );
 
     const handleReaction = useCallback(async (postId: string, type: ReactionType, kind: FeedItemType) => {
         // Extract numeric ID from prefixed ID (e.g., "post_1" -> "1")
@@ -211,28 +253,23 @@ export function UnilinkFeed({ items, composer, showComposer = true, showFilters 
             const result = await response.json();
             
             // Update with server data to ensure consistency
-            setFeedItems((prev) => {
-                return prev.map((item) => {
-                    const itemNumericId = String(item.id ?? item.data?.id).replace(/^(post|share)_/, '');
-                    if (itemNumericId !== numericId || item.type !== kind) {
-                        return item;
-                    }
-                    
-                    const data = { ...item.data };
-                    data.reaction_counts = result.counts;
-                    data.current_user_reaction = result.current_reaction;
-                    // Recalculate total from counts
-                    data.reactions_count = Object.values(result.counts as Record<string, number>).reduce((a, b) => a + b, 0);
-                    
-                    return { ...item, data };
-                });
+            updateFeedItemData(`${kind}_${numericId}`, (data) => {
+                const totalReactions = Object.values(result.counts as Record<string, number>).reduce((a, b) => a + b, 0);
+
+                return {
+                    ...data,
+                    reaction_counts: result.counts,
+                    current_user_reaction: result.current_reaction,
+                    reactions_count: totalReactions,
+                    likes: totalReactions,
+                };
             });
 
         } catch (error) {
             console.error('Reaction error:', error);
             // Revert logic could be added here, but for now we rely on the user retrying or page refresh
         }
-    }, []);
+    }, [updateFeedItemData]);
 
     const handleDeletePost = useCallback(async (post: NormalizedFeedItem) => {
         const numericId = post.id.replace(/^(post|share)_/, '');
@@ -491,6 +528,7 @@ export function UnilinkFeed({ items, composer, showComposer = true, showFilters 
                     open={commentModalOpen}
                     onOpenChange={setCommentModalOpen}
                     post={selectedPost}
+                    onCommentsCountChange={(nextCount) => handleCommentCountChange(selectedPost.id, nextCount)}
                     onReact={
                         // Don't allow reactions on reconstructed "View Original" posts
                         selectedPost.rawImages?.[0] === '__view_original__' 
@@ -621,17 +659,12 @@ export function UnilinkFeed({ items, composer, showComposer = true, showFilters 
                             return [share, ...prev];
                         });
                         
-                        // Update the share count on the original post
-                        setFeedItems((prev) =>
-                            prev.map((item) => {
-                                const itemNumericId = String(item.id ?? (item.data as any)?.id);
-                                if (item.type === 'post' && itemNumericId === String(originalPostId)) {
-                                    const data = { ...item.data, shares_count: sharesCount };
-                                    return { ...item, data };
-                                }
-                                return item;
-                            }),
-                        );
+                        const targetPrefix = sharePost?.kind === 'share' ? 'share' : 'post';
+                        updateFeedItemData(`${targetPrefix}_${originalPostId}`, (data) => ({
+                            ...data,
+                            shares_count: sharesCount,
+                            shares: sharesCount,
+                        }));
                     }}
                 />
             )}

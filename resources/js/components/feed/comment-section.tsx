@@ -15,10 +15,11 @@ interface CommentSectionProps {
     listOnly?: boolean;
     formOnly?: boolean;
     onCommentAdded?: (comment: CommentData) => void;
+    onCommentsCountChange?: (nextCount: number) => void;
     entityType?: 'post' | 'share'; // Determines which API to use
 }
 
-export function CommentSection({ postId, initialComments = [], commentsCount = 0, listOnly = false, formOnly = false, onCommentAdded, entityType = 'post' }: CommentSectionProps) {
+export function CommentSection({ postId, initialComments = [], commentsCount = 0, listOnly = false, formOnly = false, onCommentAdded, onCommentsCountChange, entityType = 'post' }: CommentSectionProps) {
     const {
         props: { auth },
     } = usePage<SharedData>();
@@ -44,6 +45,10 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
         : '';
 
     useEffect(() => {
+        setTotalComments(commentsCount);
+    }, [commentsCount]);
+
+    useEffect(() => {
         loadComments();
     }, [sortBy, postId, entityType]);
 
@@ -63,7 +68,10 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
             });
             const data = await response.json();
             if (data.success) {
+                const nextCount = Number(data.total ?? data.comments?.length ?? commentsCount ?? 0);
                 setComments(data.comments);
+                setTotalComments(nextCount);
+                onCommentsCountChange?.(nextCount);
             }
         } catch (error) {
             console.error('Failed to load comments:', error);
@@ -93,9 +101,11 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
 
             const data = await response.json();
             if (data.success) {
+                const updatedTotal = totalComments + 1;
                 setComments([data.comment, ...comments]);
                 setNewComment('');
-                setTotalComments((prev) => prev + 1);
+                setTotalComments(updatedTotal);
+                onCommentsCountChange?.(updatedTotal);
                 // Notify parent component that a comment was added
                 if (onCommentAdded) {
                     onCommentAdded(data.comment);
@@ -138,9 +148,11 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
                             : comment
                     )
                 );
+                const updatedTotal = totalComments + 1;
                 setReplyContent('');
                 setReplyingTo(null);
-                setTotalComments((prev) => prev + 1);
+                setTotalComments(updatedTotal);
+                onCommentsCountChange?.(updatedTotal);
             }
         } catch (error) {
             console.error('Failed to add reply:', error);
@@ -206,8 +218,11 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
                         }));
                 };
 
-                setComments(removeComment(comments));
-                setTotalComments((prev) => Math.max(0, prev - 1));
+                const updatedComments = removeComment(comments);
+                const updatedTotal = Math.max(0, totalComments - 1);
+                setComments(updatedComments);
+                setTotalComments(updatedTotal);
+                onCommentsCountChange?.(updatedTotal);
             }
         } catch (error) {
             console.error('Failed to delete comment:', error);

@@ -15,15 +15,23 @@ interface CommentModalProps {
     onOpenChange: (open: boolean) => void;
     post: NormalizedFeedItem;
     onReact?: (type: ReactionType) => void;
+    onCommentsCountChange?: (nextCount: number) => void;
 }
 
-export function CommentModal({ open, onOpenChange, post, onReact }: CommentModalProps) {
+export function CommentModal({ open, onOpenChange, post, onReact, onCommentsCountChange }: CommentModalProps) {
     const [commentUpdateKey, setCommentUpdateKey] = useState(0);
 
     // Callback to trigger a refresh of the comments list when a new comment is added
-    const handleCommentAdded = useCallback((comment: CommentData) => {
+    const handleCommentAdded = useCallback((_comment: CommentData) => {
         setCommentUpdateKey((prev) => prev + 1);
     }, []);
+
+    const handleCommentsCountChange = useCallback(
+        (nextCount: number) => {
+            onCommentsCountChange?.(nextCount);
+        },
+        [onCommentsCountChange],
+    );
 
     // Extract numeric ID from "post_15" or "share_5" format
     const numericPostId = post.id.replace(/^(post|share)_/, '');
@@ -203,11 +211,25 @@ export function CommentModal({ open, onOpenChange, post, onReact }: CommentModal
                     </div>
 
                     {/* Comments List Only */}
-                    <CommentSection key={`comments-${post.id}-${open}-${commentUpdateKey}`} postId={numericPostId} commentsCount={post.stats.comments} listOnly={true} entityType={entityType} />
+                    <CommentSection
+                        key={`comments-${post.id}-${open}-${commentUpdateKey}`}
+                        postId={numericPostId}
+                        commentsCount={post.stats.comments}
+                        listOnly={true}
+                        entityType={entityType}
+                        onCommentsCountChange={handleCommentsCountChange}
+                    />
                 </div>
 
                 {/* Comment Form - Sticky at Bottom */}
-                <CommentSection postId={numericPostId} commentsCount={post.stats.comments} formOnly={true} onCommentAdded={handleCommentAdded} entityType={entityType} />
+                <CommentSection
+                    postId={numericPostId}
+                    commentsCount={post.stats.comments}
+                    formOnly={true}
+                    onCommentAdded={handleCommentAdded}
+                    onCommentsCountChange={handleCommentsCountChange}
+                    entityType={entityType}
+                />
             </DialogContent>
         </Dialog>
     );
