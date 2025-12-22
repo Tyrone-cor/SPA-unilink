@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Comment;
+use App\Models\Reaction;
 use App\Models\Share;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -24,28 +25,20 @@ class ShareCommentController extends Controller
 
         $comments = $query->get();
 
-        // Load replies for each comment
-        $comments->load(['replies' => function ($query) use ($sortBy) {
-            $this->applySorting($query, $sortBy);
-            $query->with('user:id,name,avatar', 'reactions');
-        }]);
-
-        // Add reaction data for current user
+        // Add reaction data for current user and load nested replies recursively
         $user = auth()->user();
-        $comments->each(function ($comment) use ($user) {
+        $comments->each(function ($comment) use ($user, $sortBy) {
             $this->enrichComment($comment, $user);
-
-            // Process replies
-            if ($comment->replies) {
-                $comment->replies->each(function ($reply) use ($user) {
-                    $this->enrichComment($reply, $user);
-                });
-            }
+            $this->loadRepliesRecursively($comment, $user, $sortBy);
         });
+
+        // Count total comments including nested replies
+        $totalCount = $this->countAllCommentsInShare($share);
 
         return response()->json([
             'success' => true,
             'comments' => $comments,
+            'total' => $totalCount,
         ]);
     }
 
@@ -63,8 +56,8 @@ class ShareCommentController extends Controller
                 break;
             case 'most_relevant':
             default:
-                $query->withCount('reactions')
-                    ->orderByDesc('reactions_count')
+                $query->withCount(['reactions as likes_count' => fn ($reactionQuery) => $reactionQuery->where('type', 'like')])
+                    ->orderByDesc('likes_count')
                     ->latest('created_at');
                 break;
         }
@@ -120,6 +113,8 @@ class ShareCommentController extends Controller
         $comment->update($validated);
         $comment->load('user', 'reactions');
 
+        $this->enrichComment($comment, auth()->user());
+
         return response()->json([
             'success' => true,
             'comment' => $comment,
@@ -162,15 +157,45 @@ class ShareCommentController extends Controller
         $comment->reactions_count = $comment->reactions()->count();
 
         // Add reaction type counts
-        $comment->reaction_counts = $comment->reactions()
+        $reactionCounts = $comment->reactions()
             ->selectRaw('type, COUNT(*) as count')
             ->groupBy('type')
             ->pluck('count', 'type')
             ->toArray();
 
+        // Ensure all reaction keys exist for UI consumption
+        foreach (Reaction::getAvailableTypes() as $type) {
+            $reactionCounts[$type] = $reactionCounts[$type] ?? 0;
+        }
+
+        $comment->reaction_counts = $reactionCounts;
+
         // Format avatar URL
         if ($comment->user && $comment->user->avatar) {
             $comment->user->avatar_url = Storage::disk('public')->url($comment->user->avatar);
         }
+    }
+
+    private function loadRepliesRecursively(Comment $comment, $user, string $sortBy): void
+    {
+        $replies = $comment->replies()
+            ->with(['user:id,name,avatar', 'reactions'])
+            ->tap(fn ($query) => $this->applySorting($query, $sortBy))
+            ->get();
+
+        $replies->each(function (Comment $reply) use ($user, $sortBy) {
+            $this->enrichComment($reply, $user);
+            $this->loadRepliesRecursively($reply, $user, $sortBy);
+        });
+
+        $comment->setRelation('replies', $replies);
+    }
+
+    /**
+     * Count all comments for a share including nested replies
+     */
+    private function countAllCommentsInShare(Share $share): int
+    {
+        return $share->comments()->count();
     }
 }

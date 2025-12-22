@@ -1,12 +1,95 @@
 import React, { useState, useEffect } from 'react';
+import { toggle as toggleReaction } from '@/actions/App/Http/Controllers/ReactionController';
 import { CommentData, CommentItem } from '@/components/feed/comment-item';
 import { ReactionType } from '@/components/feed/reactions';
-import { cn, getFetchHeaders } from '@/lib/utils';
+import { getFetchHeaders } from '@/lib/utils';
 import { type SharedData } from '@/types';
 import { usePage } from '@inertiajs/react';
 import { Send } from 'lucide-react';
 
 const DEFAULT_AVATAR = '/default-avatar.svg';
+
+const normalizeReactionCounts = (
+    counts?: Partial<Record<ReactionType, number>>,
+): Record<ReactionType, number> => {
+    const base: Record<ReactionType, number> = {
+        like: 0,
+        love: 0,
+        haha: 0,
+        wow: 0,
+        sad: 0,
+        angry: 0,
+    };
+
+    return {
+        ...base,
+        ...(counts ?? {}),
+    };
+};
+
+const updateCommentTree = (
+    commentsList: CommentData[],
+    commentId: number,
+    updater: (comment: CommentData) => CommentData,
+): CommentData[] => {
+    return commentsList.map((comment) => {
+        if (comment.id === commentId) {
+            return updater(comment);
+        }
+
+        if (comment.replies && comment.replies.length > 0) {
+            return {
+                ...comment,
+                replies: updateCommentTree(comment.replies, commentId, updater),
+            };
+        }
+
+        return comment;
+    });
+};
+
+const addReplyToTree = (
+    commentsList: CommentData[],
+    parentId: number,
+    reply: CommentData,
+): CommentData[] => {
+    return commentsList.map((comment) => {
+        if (comment.id === parentId) {
+            return {
+                ...comment,
+                replies: [...(comment.replies ?? []), reply],
+            };
+        }
+
+        if (comment.replies && comment.replies.length > 0) {
+            return {
+                ...comment,
+                replies: addReplyToTree(comment.replies, parentId, reply),
+            };
+        }
+
+        return comment;
+    });
+};
+
+const normalizeCommentTree = (comment: CommentData): CommentData => {
+    const normalizedCounts = normalizeReactionCounts(comment.reaction_counts);
+
+    return {
+        ...comment,
+        reaction_counts: normalizedCounts,
+        likes_count: normalizedCounts.like ?? comment.likes_count,
+        replies: comment.replies?.map(normalizeCommentTree),
+    };
+};
+
+const countCommentsDeep = (commentsList: CommentData[]): number => {
+    return commentsList.reduce((total, comment) => {
+        const repliesCount = comment.replies ? countCommentsDeep(comment.replies) : 0;
+
+        return total + 1 + repliesCount;
+    }, 0);
+};
 
 interface CommentSectionProps {
     postId: string | number;
@@ -68,8 +151,10 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
             });
             const data = await response.json();
             if (data.success) {
-                const nextCount = Number(data.total ?? data.comments?.length ?? commentsCount ?? 0);
-                setComments(data.comments);
+                const normalizedComments = (data.comments ?? []).map(normalizeCommentTree);
+                const nextCount = Number(data.total ?? countCommentsDeep(normalizedComments) ?? commentsCount ?? 0);
+
+                setComments(normalizedComments);
                 setTotalComments(nextCount);
                 onCommentsCountChange?.(nextCount);
             }
@@ -102,7 +187,7 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
             const data = await response.json();
             if (data.success) {
                 const updatedTotal = totalComments + 1;
-                setComments([data.comment, ...comments]);
+                setComments((prev) => [normalizeCommentTree(data.comment), ...prev]);
                 setNewComment('');
                 setTotalComments(updatedTotal);
                 onCommentsCountChange?.(updatedTotal);
@@ -137,17 +222,10 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
 
             const data = await response.json();
             if (data.success) {
-                // Add reply to the parent comment
-                setComments((prev) =>
-                    prev.map((comment) =>
-                        comment.id === parentId
-                            ? {
-                                  ...comment,
-                                  replies: [...(comment.replies || []), data.comment],
-                              }
-                            : comment
-                    )
-                );
+                const normalizedReply = normalizeCommentTree(data.comment);
+
+                // Add reply to the parent comment anywhere in the tree
+                setComments((prev) => addReplyToTree(prev, parentId, normalizedReply));
                 const updatedTotal = totalComments + 1;
                 setReplyContent('');
                 setReplyingTo(null);
@@ -174,20 +252,13 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
 
             const data = await response.json();
             if (data.success) {
-                // Update comment in the list
-                const updateComment = (commentsList: CommentData[]): CommentData[] => {
-                    return commentsList.map((comment) => {
-                        if (comment.id === editingComment.id) {
-                            return { ...comment, content: editContent, updated_at: new Date().toISOString() };
-                        }
-                        if (comment.replies) {
-                            return { ...comment, replies: updateComment(comment.replies) };
-                        }
-                        return comment;
-                    });
-                };
-
-                setComments(updateComment(comments));
+                setComments((prev) =>
+                    updateCommentTree(prev, editingComment.id, (comment) => ({
+                        ...comment,
+                        content: editContent,
+                        updated_at: new Date().toISOString(),
+                    })),
+                );
                 setEditingComment(null);
                 setEditContent('');
             }
@@ -230,35 +301,75 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
     };
 
     const handleReact = async (commentId: number, type: ReactionType) => {
+        // Optimistic update
+        setComments((prev) =>
+            updateCommentTree(prev, commentId, (comment) => {
+                const currentReaction = comment.user_reaction?.type ?? null;
+                const counts = normalizeReactionCounts(comment.reaction_counts);
+                let reactionsCount = comment.reactions_count ?? 0;
+
+                if (currentReaction === type) {
+                    counts[type] = Math.max(0, counts[type] - 1);
+                    reactionsCount = Math.max(0, reactionsCount - 1);
+
+                    return {
+                        ...comment,
+                        user_reaction: null,
+                        reaction_counts: counts,
+                        likes_count: counts.like ?? 0,
+                        reactions_count: reactionsCount,
+                    };
+                }
+
+                if (currentReaction) {
+                    counts[currentReaction] = Math.max(0, counts[currentReaction] - 1);
+                } else {
+                    reactionsCount += 1;
+                }
+
+                counts[type] = (counts[type] ?? 0) + 1;
+
+                return {
+                    ...comment,
+                    user_reaction: { type },
+                    reaction_counts: counts,
+                    likes_count: counts.like ?? 0,
+                    reactions_count: reactionsCount,
+                };
+            }),
+        );
+
         try {
-            const response = await fetch(`/comments/${commentId}/like`, {
+            const response = await fetch(toggleReaction.url(), {
                 method: 'POST',
                 headers: getFetchHeaders(),
                 credentials: 'include',
+                body: JSON.stringify({
+                    reactable_id: commentId,
+                    reactable_type: 'comment',
+                    type,
+                }),
             });
 
-            const data = await response.json();
-            if (data.success) {
-                // Update reaction in the comment
-                const updateReaction = (commentsList: CommentData[]): CommentData[] => {
-                    return commentsList.map((comment) => {
-                        if (comment.id === commentId) {
-                            return {
-                                ...comment,
-                                user_reaction: data.liked ? { type: 'like' } : null,
-                                likes_count: data.likes_count,
-                                reactions_count: data.reactions_count,
-                            };
-                        }
-                        if (comment.replies) {
-                            return { ...comment, replies: updateReaction(comment.replies) };
-                        }
-                        return comment;
-                    });
-                };
-
-                setComments(updateReaction(comments));
+            if (!response.ok) {
+                throw new Error('Failed to toggle reaction');
             }
+
+            const result = await response.json();
+            const normalizedCounts = normalizeReactionCounts(result.counts as Partial<Record<ReactionType, number>>);
+            const reactionsCount = Object.values(normalizedCounts).reduce((total, count) => total + count, 0);
+
+            setComments((prev) =>
+                updateCommentTree(prev, commentId, (comment) => ({
+                    ...comment,
+                    user_reaction: result.current_reaction
+                        ? { type: result.current_reaction as ReactionType }
+                        : null,
+                    reaction_counts: normalizedCounts,
+                    likes_count: normalizedCounts.like ?? 0,
+                    reactions_count: reactionsCount,
+                })),
+            );
         } catch (error) {
             console.error('Failed to react to comment:', error);
         }
@@ -268,6 +379,79 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
         setEditingComment(comment);
         setEditContent(comment.content);
     };
+
+    const handleReplyTarget = (commentId: number) => {
+        setReplyingTo(commentId);
+        setReplyContent('');
+    };
+
+    const renderReplyForm = (comment: CommentData, depth: number) => (
+        <div className="mr-4 mb-3" style={{ marginLeft: (depth + 1) * 16 }}>
+            <div className="flex gap-3">
+                <div className="flex-shrink-0">
+                    <img
+                        src={avatarUrl || DEFAULT_AVATAR}
+                        alt={auth.user.name}
+                        className="!h-8 !w-8 rounded-full ring-1 ring-gray-300 dark:ring-gray-600 object-cover"
+                    />
+                </div>
+                <div className="flex-1">
+                    <textarea
+                        value={replyContent}
+                        onChange={(e) => setReplyContent(e.target.value)}
+                        placeholder="Write a reply..."
+                        className="w-full min-w-[300px] px-3 py-2 bg-secondary text-darkest border rounded-lg focus:ring-primary resize-none text-sm"
+                        rows={2}
+                    />
+                    <div className="mt-2 flex justify-end gap-2">
+                        <button
+                            onClick={() => {
+                                setReplyingTo(null);
+                                setReplyContent('');
+                            }}
+                                className="px-3 py-1.5 text-sm text-second-darkest hover:text-darkest rounded-md hover:bg-secondary-hover cursor-pointer"
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            onClick={() => handleReply(comment.id)}
+                                className="px-3 py-1.5 bg-primary text-white text-sm font-medium rounded-md hover:bg-secondary-hover cursor-pointer"
+                        >
+                            Reply
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+
+    const renderEditForm = (comment: CommentData, depth: number) => (
+        <div className="mr-4 mb-3" style={{ marginLeft: (depth + 1) * 16 }}>
+            <textarea
+                value={editContent}
+                onChange={(e) => setEditContent(e.target.value)}
+                className="w-full px-3 py-2 bg-secondary text-darkest border rounded-lg focus:ring-2 focus:ring-primary-lightest focus:border-primary resize-none text-sm"
+                rows={2}
+            />
+            <div className="mt-2 flex justify-end gap-2">
+                <button
+                    onClick={() => {
+                        setEditingComment(null);
+                        setEditContent('');
+                    }}
+                        className="px-3 py-1.5 text-sm text-second-darkest hover:text-darkest rounded-md hover:bg-secondary-hover cursor-pointer"
+                >
+                    Cancel
+                </button>
+                <button
+                    onClick={handleEditComment}
+                        className="px-3 py-1.5 bg-primary text-white text-sm font-medium rounded-md hover:bg-secondary-hover cursor-pointer"
+                >
+                    Save
+                </button>
+            </div>
+        </div>
+    );
 
     // If formOnly mode, render only the sticky form
     if (formOnly) {
@@ -333,7 +517,7 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
             </div>
 
             {/* Comments list */}
-            <div className="overflow-y-auto">
+            <div className="overflow-y-auto overflow-x-auto">
                 {isLoading ? (
                     <div className="flex items-center justify-center py-8">
                         <div className="animate-spin rounded-full !h-8 !w-8 border-b-2 border-primary"></div>
@@ -360,87 +544,21 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
                     </div>
                 ) : (
                     comments.map((comment) => (
-                        <div key={comment.id}>
-                            <CommentItem
-                                comment={comment}
-                                postId={postId}
-                                onReply={setReplyingTo}
-                                onEdit={startEdit}
-                                onDelete={handleDeleteComment}
-                                onReact={handleReact}
-                                currentUserId={auth.user.id}
-                            />
-
-                            {/* Reply form */}
-                            {replyingTo === comment.id && (
-                                <div className="ml-12 mr-4 mb-3">
-                                    <div className="flex gap-3">
-                                        <div className="flex-shrink-0">
-                                            <img
-                                                src={avatarUrl || DEFAULT_AVATAR}
-                                                alt={auth.user.name}
-                                                className="!h-8 !w-8 rounded-full ring-1 ring-gray-300 dark:ring-gray-600 object-cover"
-                                            />
-                                        </div>
-                                        <div className="flex-1">
-                                            <textarea
-                                                value={replyContent}
-                                                onChange={(e) => setReplyContent(e.target.value)}
-                                                placeholder="Write a reply..."
-                                                className="w-full px-3 py-2 bg-secondary text-darkest border rounded-lg focus:ring-2 focus:ring-primary-lightest focus:border-primary resize-none text-sm"
-                                                rows={2}
-                                            />
-                                            <div className="mt-2 flex justify-end gap-2">
-                                                <button
-                                                    onClick={() => {
-                                                        setReplyingTo(null);
-                                                        setReplyContent('');
-                                                    }}
-                                                        className="px-3 py-1.5 text-sm text-second-darkest hover:text-darkest rounded-md hover:bg-secondary-hover cursor-pointer"
-                                                >
-                                                    Cancel
-                                                </button>
-                                                <button
-                                                    onClick={() => handleReply(comment.id)}
-                                                        className="px-3 py-1.5 bg-primary text-white text-sm font-medium rounded-md hover:bg-secondary-hover cursor-pointer"
-                                                >
-                                                    Reply
-                                                </button>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            )}
-
-                            {/* Edit form */}
-                            {editingComment?.id === comment.id && (
-                                <div className="ml-12 mr-4 mb-3">
-                                    <textarea
-                                        value={editContent}
-                                        onChange={(e) => setEditContent(e.target.value)}
-                                        className="w-full px-3 py-2 bg-secondary text-darkest border rounded-lg focus:ring-2 focus:ring-primary-lightest focus:border-primary resize-none text-sm"
-                                        rows={2}
-                                    />
-                                    <div className="mt-2 flex justify-end gap-2">
-                                        <button
-                                            onClick={() => {
-                                                setEditingComment(null);
-                                                setEditContent('');
-                                            }}
-                                                className="px-3 py-1.5 text-sm text-second-darkest hover:text-darkest rounded-md hover:bg-secondary-hover cursor-pointer"
-                                        >
-                                            Cancel
-                                        </button>
-                                        <button
-                                            onClick={handleEditComment}
-                                                className="px-3 py-1.5 bg-primary text-white text-sm font-medium rounded-md hover:bg-secondary-hover cursor-pointer"
-                                        >
-                                            Save
-                                        </button>
-                                    </div>
-                                </div>
-                            )}
-                        </div>
+                        <CommentItem
+                            key={comment.id}
+                            comment={comment}
+                            postId={postId}
+                            onReply={handleReplyTarget}
+                            onEdit={startEdit}
+                            onDelete={handleDeleteComment}
+                            onReact={handleReact}
+                            currentUserId={auth.user.id}
+                            depth={0}
+                            replyingToId={replyingTo}
+                            editingCommentId={editingComment?.id ?? null}
+                            renderReplyForm={renderReplyForm}
+                            renderEditForm={renderEditForm}
+                        />
                     ))
                 )}
             </div>

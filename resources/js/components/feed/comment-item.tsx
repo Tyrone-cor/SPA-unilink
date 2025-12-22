@@ -36,7 +36,11 @@ interface CommentItemProps {
     onDelete?: (commentId: number) => void;
     onReact?: (commentId: number, type: ReactionType) => void;
     currentUserId?: number;
-    isReply?: boolean;
+    depth?: number;
+    replyingToId?: number | null;
+    editingCommentId?: number | null;
+    renderReplyForm?: (comment: CommentData, depth: number) => React.ReactNode;
+    renderEditForm?: (comment: CommentData, depth: number) => React.ReactNode;
 }
 
 export function CommentItem({
@@ -47,11 +51,17 @@ export function CommentItem({
     onDelete,
     onReact,
     currentUserId,
-    isReply = false,
+    depth = 0,
+    replyingToId,
+    editingCommentId,
+    renderReplyForm,
+    renderEditForm,
 }: CommentItemProps) {
     const [showMenu, setShowMenu] = useState(false);
     const [showReplies, setShowReplies] = useState(false);
 
+    const indent = depth * 16;
+    const isReply = depth > 0;
     const isOwnComment = currentUserId === comment.user.id;
     const avatarUrl = comment.user.avatar_url || comment.user.avatar;
     const timeAgo = formatTimeAgo(comment.created_at);
@@ -66,7 +76,9 @@ export function CommentItem({
     };
 
     return (
-        <div className={cn('py-3 transition-colors', isReply ? 'ml-0' : 'px-4')}>
+        <div
+            className={cn('py-3 transition-colors min-w-fit', isReply ? 'pl-1' : 'px-4')}
+        >
             <div className="flex gap-3">
                 {/* Avatar */}
                 <div className="flex-shrink-0">
@@ -79,7 +91,7 @@ export function CommentItem({
 
                 <div className="flex-1 min-w-0">
                     {/* Comment bubble */}
-                    <div className="bg-secondary rounded-2xl p-3 inline-block max-w-full theme-transition">
+                    <div className="bg-secondary min-w-[280px] max-w-[300px] sm:min-w-[280px] sm:max-w-[400px] rounded-2xl p-3 inline-block theme-transition">
                         <div className="flex items-start justify-between gap-2">
                             <div className="flex-1 min-w-0">
                                 <div className="flex items-center gap-2 mb-1">
@@ -151,10 +163,10 @@ export function CommentItem({
                             className="text-xs"
                         />
 
-                        {!isReply && onReply && (
+                        {onReply && (
                             <button
                                 onClick={() => onReply(comment.id)}
-                                className="flex items-center gap-1 text-second-darkest hover:text-blue-600 font-medium cursor-pointer"
+                                className="flex items-center gap-1 text-second-darkest hover:text-primary font-medium cursor-pointer"
                             >
                                 <Reply className="!h-3 !w-3" />
                                 Reply
@@ -166,8 +178,12 @@ export function CommentItem({
                         )}
                     </div>
 
+                    {replyingToId === comment.id && renderReplyForm?.(comment, depth)}
+
+                    {editingCommentId === comment.id && renderEditForm?.(comment, depth)}
+
                     {/* Replies */}
-                    {!isReply && comment.replies && comment.replies.length > 0 && (
+                    {comment.replies && comment.replies.length > 0 && (
                         <div className="mt-3">
                             <button
                                 onClick={() => setShowReplies(!showReplies)}
@@ -185,7 +201,7 @@ export function CommentItem({
                             </button>
 
                             {showReplies && (
-                                <div className="mt-3 border-l-2 pl-2">
+                                <div className="mt-3 border-l-2">
                                     {comment.replies.map((reply) => (
                                         <CommentItem
                                             key={reply.id}
@@ -194,8 +210,13 @@ export function CommentItem({
                                             onEdit={onEdit}
                                             onDelete={onDelete}
                                             onReact={onReact}
+                                            onReply={onReply}
                                             currentUserId={currentUserId}
-                                            isReply={true}
+                                            depth={depth + 1}
+                                            replyingToId={replyingToId}
+                                            editingCommentId={editingCommentId}
+                                            renderReplyForm={renderReplyForm}
+                                            renderEditForm={renderEditForm}
                                         />
                                     ))}
                                 </div>

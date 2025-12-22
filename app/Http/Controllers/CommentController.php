@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Comment;
 use App\Models\Post;
+use App\Models\Reaction;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -25,27 +26,21 @@ class CommentController extends Controller
 
         $comments = $query->get();
 
-        // Load replies for each comment
-        $comments->load(['replies' => function ($query) use ($sortBy) {
-            $this->applySorting($query, $sortBy);
-            $query->with('user:id,name,avatar', 'reactions');
-        }]);
-
-        // Add reaction data for current user
+        // Add reaction data for current user and load nested replies recursively
         $user = auth()->user();
-        $comments->each(function ($comment) use ($user) {
+        $comments->each(function ($comment) use ($user, $sortBy) {
             $this->enrichComment($comment, $user);
-
-            // Also enrich replies
-            $comment->replies->each(function ($reply) use ($user) {
-                $this->enrichComment($reply, $user);
-            });
+            $this->loadRepliesRecursively($comment, $user, $sortBy);
         });
+
+        // Count total comments including nested replies
+        $totalCount = $this->countAllCommentsInPost($post);
 
         return response()->json([
             'success' => true,
             'comments' => $comments,
             'sort' => $sortBy,
+            'total' => $totalCount,
         ]);
     }
 
@@ -179,11 +174,18 @@ class CommentController extends Controller
         $comment->reactions_count = $comment->reactions()->count();
 
         // Add reaction type counts
-        $comment->reaction_counts = $comment->reactions()
+        $reactionCounts = $comment->reactions()
             ->selectRaw('type, COUNT(*) as count')
             ->groupBy('type')
             ->pluck('count', 'type')
             ->toArray();
+
+        // Ensure all reaction keys exist for UI consumption
+        foreach (Reaction::getAvailableTypes() as $type) {
+            $reactionCounts[$type] = $reactionCounts[$type] ?? 0;
+        }
+
+        $comment->reaction_counts = $reactionCounts;
 
         // Add organization role identifier if applicable (only if comment has a user)
         if ($comment->user) {
@@ -196,5 +198,28 @@ class CommentController extends Controller
         if ($comment->user && $comment->user->avatar) {
             $comment->user->avatar_url = Storage::disk('public')->url($comment->user->avatar);
         }
+    }
+
+    private function loadRepliesRecursively(Comment $comment, $user, string $sortBy): void
+    {
+        $replies = $comment->replies()
+            ->with(['user:id,name,avatar', 'reactions'])
+            ->tap(fn ($query) => $this->applySorting($query, $sortBy))
+            ->get();
+
+        $replies->each(function (Comment $reply) use ($user, $sortBy) {
+            $this->enrichComment($reply, $user);
+            $this->loadRepliesRecursively($reply, $user, $sortBy);
+        });
+
+        $comment->setRelation('replies', $replies);
+    }
+
+    /**
+     * Count all comments for a post including nested replies
+     */
+    private function countAllCommentsInPost(Post $post): int
+    {
+        return $post->comments()->count();
     }
 }

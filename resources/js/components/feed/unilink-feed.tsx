@@ -55,7 +55,7 @@ import {
     Users2,
     X,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 interface UnilinkFeedProps {
     items: FeedItem[];
@@ -156,6 +156,71 @@ export function UnilinkFeed({ items, composer, showComposer = true, showFilters 
         setFeedItems(items);
     }, [items]);
 
+    const handleCommentCountChange = useCallback(
+        (postId: string, nextCount: number) => {
+            updateFeedItemData(postId, (data) => ({
+                ...data,
+                comments_count: nextCount,
+                comments: nextCount,
+            }));
+        },
+        [updateFeedItemData],
+    );
+
+    // Track which posts we've already fetched comment counts for to avoid duplicate requests
+    const fetchedCommentCountsRef = useRef<Set<string>>(new Set());
+
+    // Fetch actual comment counts for all posts to keep card counts in sync
+    useEffect(() => {
+        const fetchCommentCounts = async () => {
+            const postsToFetch: Array<{ postId: string; postType: string }> = [];
+
+            for (const item of feedItems) {
+                const postType = item.type;
+                const postId = String(item.id ?? (item.data as any)?.id).replace(/^(post|share)_/, '');
+                const cacheKey = `${postType}_${postId}`;
+
+                // Only fetch if we haven't already fetched this post's comment count
+                if (!fetchedCommentCountsRef.current.has(cacheKey)) {
+                    postsToFetch.push({ postId, postType });
+                    fetchedCommentCountsRef.current.add(cacheKey);
+                }
+            }
+
+            // Fetch all new posts in parallel for better performance
+            const fetchPromises = postsToFetch.map(({ postId, postType }) => {
+                const endpoint = postType === 'share' ? `/shares/${postId}/comments` : `/posts/${postId}/comments`;
+
+                return fetch(endpoint, {
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                    credentials: 'include',
+                })
+                    .then((response) => response.json())
+                    .then((data) => {
+                        if (data.success && typeof data.total === 'number') {
+                            updateFeedItemData(`${postType}_${postId}`, (itemData) => ({
+                                ...itemData,
+                                comments_count: data.total,
+                                comments: data.total,
+                            }));
+                        }
+                    })
+                    .catch(() => {
+                        // Silently fail - counts will remain as they were
+                    });
+            });
+
+            // Wait for all requests to complete
+            await Promise.all(fetchPromises);
+        };
+
+        if (feedItems.length > 0) {
+            fetchCommentCounts();
+        }
+    }, [feedItems, updateFeedItemData]);
+
     const normalized = useMemo(() => feedItems.map((item) => normalizeFeedItem(item)), [feedItems]);
 
     useEffect(() => {
@@ -181,17 +246,6 @@ export function UnilinkFeed({ items, composer, showComposer = true, showFilters 
             return updated;
         });
     }, []);
-
-    const handleCommentCountChange = useCallback(
-        (postId: string, nextCount: number) => {
-            updateFeedItemData(postId, (data) => ({
-                ...data,
-                comments_count: nextCount,
-                comments: nextCount,
-            }));
-        },
-        [updateFeedItemData],
-    );
 
     const handleReaction = useCallback(async (postId: string, type: ReactionType, kind: FeedItemType) => {
         // Extract numeric ID from prefixed ID (e.g., "post_1" -> "1")
