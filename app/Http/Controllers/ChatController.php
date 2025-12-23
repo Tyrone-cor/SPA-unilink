@@ -142,6 +142,82 @@ class ChatController extends Controller
     }
 
     /**
+     * Get all media items (images and GIFs) from a conversation
+     */
+    public function conversationMedia(Request $request, ChatConversation $conversation): JsonResponse
+    {
+        $user = $request->user();
+
+        if (! $conversation->hasUser($user->id)) {
+            abort(403, 'You are not a participant in this conversation');
+        }
+
+        // Get all image attachments from non-deleted messages
+        $imageAttachments = ChatMessageAttachment::query()
+            ->whereHas('message', function ($query) use ($conversation) {
+                $query->where('conversation_id', $conversation->id)
+                    ->whereNull('deleted_at');
+            })
+            ->where('file_type', 'image')
+            ->orderByDesc('created_at')
+            ->get();
+
+        // Get all messages with GIF content (Tenor GIFs in markdown)
+        $gifMessages = $conversation->messages()
+            ->whereNotNull('content')
+            ->where('content', 'like', '%tenor.com%')
+            ->orderByDesc('created_at')
+            ->get();
+
+        // Extract GIF URLs from message content
+        $gifs = [];
+        foreach ($gifMessages as $message) {
+            if (preg_match('/!?\[.*?\]\((https:\/\/media\.tenor\.com\/[^)]+)\)/', $message->content, $matches)) {
+                $gifs[] = [
+                    'id' => $message->id,
+                    'url' => $matches[1],
+                    'type' => 'gif',
+                    'created_at' => $message->created_at,
+                ];
+            }
+        }
+
+        // Combine and format the results
+        $mediaItems = collect();
+
+        // Add image attachments
+        foreach ($imageAttachments as $attachment) {
+            $mediaItems->push([
+                'id' => $attachment->id,
+                'url' => $attachment->url,
+                'type' => 'image',
+                'original_filename' => $attachment->original_filename,
+                'created_at' => $attachment->created_at,
+                'attachment' => [
+                    'id' => $attachment->id,
+                    'url' => $attachment->url,
+                    'file_type' => $attachment->file_type,
+                    'original_filename' => $attachment->original_filename,
+                    'file_size' => $attachment->file_size,
+                ],
+            ]);
+        }
+
+        // Add GIFs
+        foreach ($gifs as $gif) {
+            $mediaItems->push($gif);
+        }
+
+        // Sort by created_at descending
+        $mediaItems = $mediaItems->sortByDesc('created_at')->values();
+
+        return response()->json([
+            'media' => $mediaItems,
+            'count' => $mediaItems->count(),
+        ]);
+    }
+
+    /**
      * Start or get existing private conversation
      */
     public function startPrivateConversation(Request $request): JsonResponse

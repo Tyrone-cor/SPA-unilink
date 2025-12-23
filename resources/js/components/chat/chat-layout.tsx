@@ -178,6 +178,7 @@ export function ChatLayout({
                             onDelete={onDeleteMessage}
                             typingUsers={typingUsers}
                             conversationId={selectedConversation?.id}
+                            conversationUuid={selectedConversation?.uuid}
                             isNavigatingToMessage={isNavigatingToMessage}
                         />
 

@@ -188,6 +188,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // Messages
         Route::get('/conversations/{conversation}/messages', [ChatController::class, 'messages'])->name('messages');
+        Route::get('/conversations/{conversation}/media', [ChatController::class, 'conversationMedia'])->name('conversation-media');
         Route::post('/conversations/{conversation}/messages', [ChatController::class, 'sendMessage'])->name('send-message');
         Route::put('/messages/{message}', [ChatController::class, 'updateMessage'])->name('update-message');
         Route::delete('/messages/{message}', [ChatController::class, 'deleteMessage'])->name('delete-message');

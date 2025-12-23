@@ -33,6 +33,8 @@ import {
 import * as React from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { ImageGifViewer } from './image-gif-viewer';
+import { conversationMedia } from '@/routes/chat';
 import { VoiceMessageBubble } from './voice-message-bubble';
 
 const DEFAULT_AVATAR = '/default-avatar.svg';
@@ -181,6 +183,7 @@ interface MessageAreaProps {
     onDelete: (messageId: number) => void;
     typingUsers: TypingUser[];
     conversationId?: number | null;
+    conversationUuid?: string | null;
     isNavigatingToMessage?: boolean;
 }
 
@@ -332,7 +335,7 @@ function MessageBubble({
     onReply: () => void;
     onEdit: () => void;
     onDelete: () => void;
-    onImageClick: (url: string) => void;
+    onImageClick: (attachment: ChatAttachment, gifUrl?: string) => void;
 }) {
     const [, copy] = useClipboard();
 
@@ -513,13 +516,21 @@ function MessageBubble({
                         const gifMatch = message.content.match(/!?\[.*?\]\((https:\/\/media\.tenor\.com\/[^)]+)\)/);
                         if (gifMatch && gifMatch[1]) {
                             return (
-                                <img
-                                    src={gifMatch[1]}
-                                    alt="GIF"
-                                    className="w-full max-w-xs sm:max-w-sm md:max-w-md rounded-lg object-contain"
-                                    style={{ maxHeight: 'min(280px, 50vh)' }}
-                                    loading="lazy"
-                                />
+                                <button
+                                    onClick={() => onImageClick(
+                                        { id: message.id, url: gifMatch[1], file_type: 'image' } as ChatAttachment,
+                                        gifMatch[1]
+                                    )}
+                                    className="cursor-pointer transition-opacity hover:opacity-90"
+                                >
+                                    <img
+                                        src={gifMatch[1]}
+                                        alt="GIF"
+                                        className="w-full max-w-xs sm:max-w-sm md:max-w-md rounded-lg object-contain"
+                                        style={{ maxHeight: 'min(280px, 50vh)' }}
+                                        loading="lazy"
+                                    />
+                                </button>
                             );
                         }
                         return null;
@@ -569,7 +580,7 @@ function MessageBubble({
                                             <button
                                                 key={attachment.id}
                                                 onClick={() =>
-                                                    onImageClick(attachment.url)
+                                                    onImageClick(attachment)
                                                 }
                                                 className={cn(
                                                     'relative w-full overflow-hidden',
@@ -609,7 +620,7 @@ function MessageBubble({
                                                 attachment.file_type === 'image'
                                                     ? () =>
                                                           onImageClick(
-                                                              attachment.url,
+                                                              attachment,
                                                           )
                                                     : undefined
                                             }
@@ -744,18 +755,79 @@ export function MessageArea({
     onDelete,
     typingUsers,
     conversationId,
+    conversationUuid,
     isNavigatingToMessage = false,
 }: MessageAreaProps) {
     const containerRef = React.useRef<HTMLDivElement>(null);
     const bottomRef = React.useRef<HTMLDivElement>(null);
     const topAnchorRef = React.useRef<HTMLDivElement>(null);
-    const [previewImage, setPreviewImage] = React.useState<string | null>(null);
+    const [currentMediaItem, setCurrentMediaItem] = React.useState<{
+        id: number;
+        url: string;
+        type: 'image' | 'gif';
+        originalFilename?: string;
+        attachment?: ChatAttachment;
+    } | null>(null);
+    const [allMediaItems, setAllMediaItems] = React.useState<
+        Array<{
+            id: number;
+            url: string;
+            type: 'image' | 'gif';
+            originalFilename?: string;
+            attachment?: ChatAttachment;
+        }>
+    >([]);
+    const [isLoadingMedia, setIsLoadingMedia] = React.useState(false);
     const prevMessageCountRef = React.useRef(0);
     const hasScrolledRef = React.useRef(false);
     const prevConversationIdRef = React.useRef<number | null | undefined>(null);
     const isLoadingOlderRef = React.useRef(false);
     const prevScrollHeightRef = React.useRef<number>(0);
     const prevScrollTopRef = React.useRef<number>(0);
+
+    // Fetch all media items for the conversation when it changes
+    React.useEffect(() => {
+        const convId = conversationUuid ?? (conversationId ? String(conversationId) : null);
+        if (!convId) {
+            setAllMediaItems([]);
+            return;
+        }
+
+        let cancelled = false;
+        setIsLoadingMedia(true);
+
+        (async () => {
+            try {
+                const url = conversationMedia({ conversation: convId }).url;
+                const res = await fetch(url);
+                if (!res.ok) throw new Error('Failed to fetch media');
+                const data = await res.json();
+                if (!cancelled) {
+                    if (Array.isArray(data.media)) {
+                        setAllMediaItems(
+                            data.media.map((item: any) => ({
+                                id: item.id,
+                                url: item.url,
+                                type: item.type,
+                                originalFilename: item.original_filename,
+                                attachment: item.attachment,
+                            })),
+                        );
+                    } else {
+                        setAllMediaItems([]);
+                    }
+                }
+            } catch (err) {
+                if (!cancelled) setAllMediaItems([]);
+            } finally {
+                if (!cancelled) setIsLoadingMedia(false);
+            }
+        })();
+
+        return () => {
+            cancelled = true;
+        };
+    }, [conversationId, conversationUuid]);
 
     // Reset scroll state when conversation changes
     React.useEffect(() => {
@@ -1046,6 +1118,47 @@ export function MessageArea({
         }
     }, [hasMore, isLoading, onLoadMore]);
 
+    // Media items come from the `allMediaItems` state which may be
+    // populated by a separate API call when the viewer opens.
+
+    // Handler for opening media viewer
+    const handleMediaClick = React.useCallback(
+        (attachment: ChatAttachment, gifUrl?: string) => {
+            if (gifUrl) {
+                // Handle GIF click
+                setCurrentMediaItem({
+                    id: attachment.id,
+                    url: gifUrl,
+                    type: 'gif',
+                });
+            } else {
+                // Handle image attachment click
+                setCurrentMediaItem({
+                    id: attachment.id,
+                    url: attachment.url,
+                    type: 'image',
+                    originalFilename: attachment.original_filename,
+                    attachment,
+                });
+            }
+        },
+        [],
+    );
+
+    // Handler for navigating between media items
+    const handleMediaNavigate = React.useCallback(
+        (item: {
+            id: number;
+            url: string;
+            type: 'image' | 'gif';
+            originalFilename?: string;
+            attachment?: ChatAttachment;
+        }) => {
+            setCurrentMediaItem(item);
+        },
+        [],
+    );
+
     // Group messages by date
     const groupedMessages = React.useMemo(() => {
         const groups: { date: Date; messages: ChatMessage[] }[] = [];
@@ -1154,7 +1267,7 @@ export function MessageArea({
                                                     onDelete={() =>
                                                         onDelete(message.id)
                                                     }
-                                                    onImageClick={setPreviewImage}
+                                                    onImageClick={handleMediaClick}
                                                 />
                                             </div>
                                         );
@@ -1180,21 +1293,13 @@ export function MessageArea({
                 </div>
             </div>
 
-            {/* Image preview dialog */}
-            <Dialog
-                open={!!previewImage}
-                onOpenChange={() => setPreviewImage(null)}
-            >
-                <DialogContent className="max-w-4xl overflow-hidden p-0">
-                    {previewImage && (
-                        <img
-                            src={previewImage}
-                            alt="Preview"
-                            className="h-auto max-h-[90vh] w-full object-contain"
-                        />
-                    )}
-                </DialogContent>
-            </Dialog>
+            {/* Image and GIF viewer */}
+            <ImageGifViewer
+                currentMedia={currentMediaItem}
+                mediaItems={allMediaItems}
+                onClose={() => setCurrentMediaItem(null)}
+                onNavigate={handleMediaNavigate}
+            />
         </>
     );
 }
