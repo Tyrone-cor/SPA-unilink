@@ -476,8 +476,8 @@ function MessageBubble({
                         shouldShowBackground && 'rounded-2xl px-4 py-2',
                         shouldShowBackground &&
                             (isOwn
-                                ? 'rounded-br-sm bg-primary text-primary-foreground'
-                                : 'rounded-bl-sm bg-tertiary/50'),
+                                ? 'rounded-br-xs bg-primary text-primary-foreground'
+                                : 'rounded-bl-xs bg-tertiary/50'),
                         // Emoji-only messages should have no top padding when compact
                         isEmojiOnly && 'mt-[-6px]',
                     )}
@@ -1095,7 +1095,7 @@ export function MessageArea({
         <>
             <div
                 ref={containerRef}
-                className="flex-1 space-y-4 overflow-x-hidden overflow-y-auto p-4"
+                className="flex-1 space-y-4 overflow-x-hidden overflow-y-auto px-2 sm:px-4 p-4"
                 onScroll={handleScroll}
             >
                 <div className="space-y-4">
@@ -1121,33 +1121,44 @@ export function MessageArea({
                         ({ date, messages: groupMessages }) => (
                             <div key={date.toISOString()}>
                                 <DateSeparator date={date} />
-                                <div className="space-y-3">
-                                    {groupMessages.map((message, index) => (
-                                        <div
-                                            key={message.id}
-                                            data-message-container
-                                            data-message-id={message.id}
-                                        >
-                                            <MessageBubble
-                                                message={message}
-                                                isOwn={
-                                                    message.user_id ===
-                                                    currentUser.id
-                                                }
-                                                showAvatar={shouldShowAvatar(
-                                                    groupMessages,
-                                                    index,
+                                <div className="space-y-1">
+                                    {groupMessages.map((message, index) => {
+                                        const authorChanged =
+                                            index > 0 &&
+                                            groupMessages[index].user_id !==
+                                                groupMessages[index - 1].user_id;
+
+                                        return (
+                                            <div
+                                                key={message.id}
+                                                data-message-container
+                                                data-message-id={message.id}
+                                                className={cn(
+                                                    // Add a small extra gap when the author changes
+                                                    authorChanged && 'mt-6',
                                                 )}
-                                                currentUserId={currentUser.id}
-                                                onReply={() => onReply(message)}
-                                                onEdit={() => onEdit(message)}
-                                                onDelete={() =>
-                                                    onDelete(message.id)
-                                                }
-                                                onImageClick={setPreviewImage}
-                                            />
-                                        </div>
-                                    ))}
+                                            >
+                                                <MessageBubble
+                                                    message={message}
+                                                    isOwn={
+                                                        message.user_id ===
+                                                        currentUser.id
+                                                    }
+                                                    showAvatar={shouldShowAvatar(
+                                                        groupMessages,
+                                                        index,
+                                                    )}
+                                                    currentUserId={currentUser.id}
+                                                    onReply={() => onReply(message)}
+                                                    onEdit={() => onEdit(message)}
+                                                    onDelete={() =>
+                                                        onDelete(message.id)
+                                                    }
+                                                    onImageClick={setPreviewImage}
+                                                />
+                                            </div>
+                                        );
+                                    })}
                                 </div>
                             </div>
                         ),
