@@ -1,11 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { toggle as toggleReaction } from '@/actions/App/Http/Controllers/ReactionController';
 import { CommentData, CommentItem } from '@/components/feed/comment-item';
 import { ReactionType } from '@/components/feed/reactions';
 import { getFetchHeaders } from '@/lib/utils';
 import { type SharedData } from '@/types';
 import { usePage } from '@inertiajs/react';
-import { Send } from 'lucide-react';
+import { Send, Smile } from 'lucide-react';
+import EmojiPicker, { Theme, EmojiClickData, EmojiStyle } from 'emoji-picker-react';
+import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 
 const DEFAULT_AVATAR = '/default-avatar.svg';
 
@@ -117,6 +119,21 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
     const [isLoading, setIsLoading] = useState(false);
     const [totalComments, setTotalComments] = useState(commentsCount);
 
+    // Input refs for auto-focus and emoji insertion
+    const newCommentRef = useRef<HTMLTextAreaElement | null>(null);
+    const replyTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+    const editTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+    // Emoji picker open states
+    const [emojiOpenNew, setEmojiOpenNew] = useState(false);
+    const [emojiOpenReply, setEmojiOpenReply] = useState(false);
+
+    const getEmojiPickerTheme = (): Theme => {
+        const prefersDark = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const hasDarkClass = typeof document !== 'undefined' && document.documentElement.classList.contains('dark');
+        return (prefersDark || hasDarkClass ? 'dark' : 'light') as Theme;
+    };
+
     const avatarUrl = auth.user.avatar;
     const initials = auth.user.name
         ? auth.user.name
@@ -134,6 +151,20 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
     useEffect(() => {
         loadComments();
     }, [sortBy, postId, entityType]);
+
+    // Auto-focus: when starting a reply, focus the reply textarea
+    useEffect(() => {
+        if (replyingTo && replyTextareaRef.current) {
+            replyTextareaRef.current.focus();
+        }
+    }, [replyingTo]);
+
+    // Auto-focus: when starting an edit, focus the edit textarea
+    useEffect(() => {
+        if (editingComment && editTextareaRef.current) {
+            editTextareaRef.current.focus();
+        }
+    }, [editingComment]);
 
     const loadComments = async () => {
         setIsLoading(true);
@@ -387,7 +418,7 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
 
     const renderReplyForm = (comment: CommentData, depth: number) => (
         <div className="mr-4 mb-3" style={{ marginLeft: (depth + 1) * 16 }}>
-            <div className="flex gap-3">
+            <div className="flex gap-1">
                 <div className="flex-shrink-0">
                     <img
                         src={avatarUrl || DEFAULT_AVATAR}
@@ -396,13 +427,72 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
                     />
                 </div>
                 <div className="flex-1">
-                    <textarea
-                        value={replyContent}
-                        onChange={(e) => setReplyContent(e.target.value)}
-                        placeholder="Write a reply..."
-                        className="w-full min-w-[300px] px-3 py-2 bg-secondary text-darkest border rounded-lg focus:ring-primary resize-none text-sm"
-                        rows={2}
-                    />
+                    <div className="relative">
+                        <textarea
+                            ref={replyTextareaRef}
+                            value={replyContent}
+                            onChange={(e) => setReplyContent(e.target.value)}
+                            onKeyDown={(e) => {
+                                if (e.key === 'Enter' && !e.shiftKey) {
+                                    e.preventDefault();
+                                    if (replyContent.trim()) {
+                                        handleReply(comment.id);
+                                    }
+                                }
+                            }}
+                            placeholder="Write a reply..."
+                            className="w-full min-w-[300px] px-3 py-2 pr-10 bg-secondary text-darkest border rounded-lg focus:ring-primary resize-none text-sm"
+                            rows={2}
+                        />
+                        {/* Reply Emoji Picker (inside input) */}
+                        <Popover open={emojiOpenReply} onOpenChange={setEmojiOpenReply}>
+                            <PopoverTrigger asChild>
+                                <button
+                                    type="button"
+                                    className="absolute right-2 top-2 p-1.5 rounded-full bg-transparent hover:bg-secondary-hover text-second-darkest hover:text-darkest cursor-pointer"
+                                    aria-label="Add emoji"
+                                >
+                                    <Smile className="w-4 h-4" />
+                                </button>
+                            </PopoverTrigger>
+                            <PopoverContent
+                                side="top"
+                                align="end"
+                                className="p-0 w-auto border-0 [&_.epr-body]:touch-pan-y"
+                                onInteractOutside={(e) => {
+                                    // Prevent closing when clicking on textarea
+                                    if (replyTextareaRef.current?.contains(e.target as Node)) {
+                                        e.preventDefault();
+                                    }
+                                }}
+                            >
+                                <EmojiPicker
+                                    onEmojiClick={(emojiData: EmojiClickData) => {
+                                        const el = replyTextareaRef.current;
+                                        if (!el) return;
+                                        const start = el.selectionStart ?? replyContent.length;
+                                        const end = el.selectionEnd ?? start;
+                                        const emoji = emojiData.emoji;
+                                        const currentValue = replyContent ?? '';
+                                        const newValue = currentValue.substring(0, start) + emoji + currentValue.substring(end);
+                                        setReplyContent(newValue);
+                                        // Move cursor after emoji without closing picker
+                                        requestAnimationFrame(() => {
+                                            const newPos = start + emoji.length;
+                                            el.setSelectionRange(newPos, newPos);
+                                        });
+                                    }}
+                                    theme={getEmojiPickerTheme()}
+                                    emojiStyle={EmojiStyle.APPLE}
+                                    height={400}
+                                    width={350}
+                                    searchPlaceHolder="Search emoji..."
+                                    previewConfig={{ showPreview: false }}
+                                    lazyLoadEmojis={true}
+                                />
+                            </PopoverContent>
+                        </Popover>
+                    </div>
                     <div className="mt-2 flex justify-end gap-2">
                         <button
                             onClick={() => {
@@ -428,8 +518,17 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
     const renderEditForm = (comment: CommentData, depth: number) => (
         <div className="mr-4 mb-3" style={{ marginLeft: (depth + 1) * 16 }}>
             <textarea
+                ref={editTextareaRef}
                 value={editContent}
                 onChange={(e) => setEditContent(e.target.value)}
+                onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        if (editContent.trim()) {
+                            handleEditComment();
+                        }
+                    }
+                }}
                 className="w-full px-3 py-2 bg-secondary text-darkest border rounded-lg focus:ring-2 focus:ring-primary-lightest focus:border-primary resize-none text-sm"
                 rows={2}
             />
@@ -457,7 +556,7 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
     if (formOnly) {
         return (
             <div className="flex-shrink-0 p-4 border-t theme-transition">
-                <form onSubmit={handleAddComment} className="flex gap-3">
+                <form onSubmit={handleAddComment} className="flex items-center gap-3">
                     <div className="flex-shrink-0">
                         {avatarUrl ? (
                             <img
@@ -471,30 +570,87 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
                             </div>
                         )}
                     </div>
-                    <div className="flex-1 relative">
-                        <textarea
-                            value={newComment}
-                            onChange={(e) => setNewComment(e.target.value)}
-                            placeholder="Write a comment..."
-                            className="w-full px-4 py-3 bg-secondary border rounded-full focus:rounded-2xl shadow-sm resize-none text-sm transition-all duration-300 placeholder-text-third-darkest text-darkest focus:outline-none focus:ring-2 focus:ring-primary-lightest focus:border-primary"
-                            rows={1}
-                            onFocus={(e) => {
-                                e.target.style.minHeight = '100px';
-                            }}
-                            onBlur={(e) => {
-                                if (!newComment) {
-                                    e.target.style.minHeight = '40px';
-                                }
-                            }}
-                        />
-                        {newComment.trim() && (
-                            <button
-                                type="submit"
-                                className="absolute right-2 top-1/2 transform -translate-y-1/2 p-2 bg-primary text-white rounded-full hover:bg-secondary-hover focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary shadow-sm transition-all duration-200 hover:scale-105 cursor-pointer"
+                    <div className="flex items-center gap-2 w-full">
+                        <div className="flex-1 relative">
+                            <textarea
+                                ref={newCommentRef}
+                                value={newComment}
+                                onChange={(e) => setNewComment(e.target.value)}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter' && !e.shiftKey) {
+                                        e.preventDefault();
+                                        if (newComment.trim()) {
+                                            handleAddComment(e as any);
+                                        }
+                                    }
+                                }}
+                                placeholder="Write a comment..."
+                                className="w-full px-4 py-3 pr-12 bg-secondary border rounded-full focus:rounded-2xl shadow-sm resize-none text-sm transition-all duration-300 placeholder-text-third-darkest text-darkest focus:outline-none focus:ring-2 focus:ring-primary-lightest focus:border-primary"
+                                rows={1}
+                                onFocus={(e) => {
+                                    e.target.style.minHeight = '100px';
+                                }}
+                                onBlur={(e) => {
+                                    if (!newComment) {
+                                        e.target.style.minHeight = '40px';
+                                    }
+                                }}
+                            />
+                            {newComment.trim() && (
+                                <button
+                                    type="submit"
+                                    className="absolute right-2 top-1/2 -translate-y-1/2 p-2 bg-primary text-white rounded-full hover:bg-secondary-hover focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary shadow-sm transition-all duration-200 hover:scale-105 cursor-pointer"
+                                >
+                                    <Send className="w-4 h-4" />
+                                </button>
+                            )}
+                        </div>
+                        <Popover open={emojiOpenNew} onOpenChange={setEmojiOpenNew}>
+                            <PopoverTrigger asChild>
+                                <button
+                                    type="button"
+                                    className="p-2 rounded-full bg-secondary hover:bg-secondary-hover text-second-darkest hover:text-darkest cursor-pointer"
+                                    aria-label="Add emoji"
+                                >
+                                    <Smile className="w-4 h-4" />
+                                </button>
+                            </PopoverTrigger>
+                            <PopoverContent
+                                side="top"
+                                align="end"
+                                className="p-0 w-auto border-0 [&_.epr-body]:touch-pan-y"
+                                onInteractOutside={(e) => {
+                                    // Prevent closing when clicking on textarea
+                                    if (newCommentRef.current?.contains(e.target as Node)) {
+                                        e.preventDefault();
+                                    }
+                                }}
                             >
-                                <Send className="w-4 h-4" />
-                            </button>
-                        )}
+                                <EmojiPicker
+                                    onEmojiClick={(emojiData: EmojiClickData) => {
+                                        const el = newCommentRef.current;
+                                        if (!el) return;
+                                        const start = el.selectionStart ?? newComment.length;
+                                        const end = el.selectionEnd ?? start;
+                                        const emoji = emojiData.emoji;
+                                        const currentValue = newComment ?? '';
+                                        const newValue = currentValue.substring(0, start) + emoji + currentValue.substring(end);
+                                        setNewComment(newValue);
+                                        requestAnimationFrame(() => {
+                                            const newPos = start + emoji.length;
+                                            el.setSelectionRange(newPos, newPos);
+                                        });
+                                    }}
+                                    theme={getEmojiPickerTheme()}
+                                    emojiStyle={EmojiStyle.APPLE}
+                                    height={400}
+                                    width={350}
+                                    searchPlaceHolder="Search emoji..."
+                                    previewConfig={{ showPreview: false }}
+                                    lazyLoadEmojis={true}
+                                />
+                            </PopoverContent>
+                        </Popover>
                     </div>
                 </form>
             </div>
@@ -566,7 +722,7 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
             {/* Add comment form */}
             {!listOnly && (
             <div className="p-4 border-t bg-card theme-transition">
-                <form onSubmit={handleAddComment} className="flex gap-3">
+                <form onSubmit={handleAddComment} className="flex items-center gap-3">
                     <div className="flex-shrink-0">
                         <img
                             src={avatarUrl || DEFAULT_AVATAR}
@@ -574,30 +730,87 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
                             className="!h-8 !w-8 rounded-full ring-1 ring-gray-300 dark:ring-gray-600 object-cover"
                         />
                     </div>
-                    <div className="flex-1 relative">
-                        <textarea
-                            value={newComment}
-                            onChange={(e) => setNewComment(e.target.value)}
-                            placeholder="Write a comment..."
-                            className="w-full px-4 py-3 bg-secondary border rounded-full focus:rounded-2xl shadow-sm resize-none text-sm transition-all duration-300 placeholder-text-third-darkest text-darkest focus:outline-none focus:ring-2 focus:ring-primary-lightest focus:border-primary"
-                            rows={1}
-                            onFocus={(e) => {
-                                e.target.style.minHeight = '100px';
-                            }}
-                            onBlur={(e) => {
-                                if (!newComment) {
-                                    e.target.style.minHeight = '40px';
-                                }
-                            }}
-                        />
-                        {newComment.trim() && (
-                            <button
-                                type="submit"
-                                    className="absolute right-2 top-1/2 transform -translate-y-1/2 p-2 bg-primary text-white rounded-full hover:bg-secondary-hover focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary shadow-sm transition-all duration-200 hover:scale-105 cursor-pointer"
+                    <div className="flex items-center gap-2 w-full">
+                        <div className="flex-1 relative">
+                            <textarea
+                                ref={newCommentRef}
+                                value={newComment}
+                                onChange={(e) => setNewComment(e.target.value)}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter' && !e.shiftKey) {
+                                        e.preventDefault();
+                                        if (newComment.trim()) {
+                                            handleAddComment(e as any);
+                                        }
+                                    }
+                                }}
+                                placeholder="Write a comment..."
+                                className="w-full px-4 py-3 pr-12 bg-secondary border rounded-full focus:rounded-2xl shadow-sm resize-none text-sm transition-all duration-300 placeholder-text-third-darkest text-darkest focus:outline-none focus:ring-2 focus:ring-primary-lightest focus:border-primary"
+                                rows={1}
+                                onFocus={(e) => {
+                                    e.target.style.minHeight = '100px';
+                                }}
+                                onBlur={(e) => {
+                                    if (!newComment) {
+                                        e.target.style.minHeight = '40px';
+                                    }
+                                }}
+                            />
+                            {newComment.trim() && (
+                                <button
+                                    type="submit"
+                                    className="absolute right-2 top-1/2 -translate-y-1/2 p-2 bg-primary text-white rounded-full hover:bg-secondary-hover focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary shadow-sm transition-all duration-200 hover:scale-105 cursor-pointer"
+                                >
+                                    <Send className="w-4 h-4" />
+                                </button>
+                            )}
+                        </div>
+                        <Popover open={emojiOpenNew} onOpenChange={setEmojiOpenNew}>
+                            <PopoverTrigger asChild>
+                                <button
+                                    type="button"
+                                    className="p-2 rounded-full bg-secondary hover:bg-secondary-hover text-second-darkest hover:text-darkest cursor-pointer"
+                                    aria-label="Add emoji"
+                                >
+                                    <Smile className="w-4 h-4" />
+                                </button>
+                            </PopoverTrigger>
+                            <PopoverContent
+                                side="top"
+                                align="end"
+                                className="p-0 w-auto border-0 [&_.epr-body]:touch-pan-y"
+                                onInteractOutside={(e) => {
+                                    // Prevent closing when clicking on textarea
+                                    if (newCommentRef.current?.contains(e.target as Node)) {
+                                        e.preventDefault();
+                                    }
+                                }}
                             >
-                                <Send className="w-4 h-4" />
-                            </button>
-                        )}
+                                <EmojiPicker
+                                    onEmojiClick={(emojiData: EmojiClickData) => {
+                                        const el = newCommentRef.current;
+                                        if (!el) return;
+                                        const start = el.selectionStart ?? newComment.length;
+                                        const end = el.selectionEnd ?? start;
+                                        const emoji = emojiData.emoji;
+                                        const currentValue = newComment ?? '';
+                                        const newValue = currentValue.substring(0, start) + emoji + currentValue.substring(end);
+                                        setNewComment(newValue);
+                                        requestAnimationFrame(() => {
+                                            const newPos = start + emoji.length;
+                                            el.setSelectionRange(newPos, newPos);
+                                        });
+                                    }}
+                                    theme={getEmojiPickerTheme()}
+                                    emojiStyle={EmojiStyle.APPLE}
+                                    height={400}
+                                    width={350}
+                                    searchPlaceHolder="Search emoji..."
+                                    previewConfig={{ showPreview: false }}
+                                    lazyLoadEmojis={true}
+                                />
+                            </PopoverContent>
+                        </Popover>
                     </div>
                 </form>
             </div>

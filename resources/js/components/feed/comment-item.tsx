@@ -3,6 +3,7 @@ import { ReactionButton } from '@/components/feed/reaction-button';
 import { REACTION_META, ReactionIcon, ReactionType } from '@/components/feed/reactions';
 import { cn } from '@/lib/utils';
 import { MoreVertical, Pencil, Reply, Trash2 } from 'lucide-react';
+import { useRef, useEffect } from 'react';
 
 const DEFAULT_AVATAR = '/default-avatar.svg';
 
@@ -75,11 +76,26 @@ export function CommentItem({
         }
     };
 
+    const menuRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        if (!showMenu) return;
+        
+        const handleClickOutside = (e: MouseEvent) => {
+            if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+                setShowMenu(false);
+            }
+        };
+        
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, [showMenu]);
+
     return (
         <div
             className={cn('py-3 transition-colors min-w-fit', isReply ? 'pl-1' : 'px-4')}
         >
-            <div className="flex gap-3">
+            <div className="flex gap-1">
                 {/* Avatar */}
                 <div className="flex-shrink-0">
                     <img
@@ -121,34 +137,31 @@ export function CommentItem({
                                     </button>
 
                                     {showMenu && (
-                                        <>
-                                            <div
-                                                className="fixed inset-0 z-10"
-                                                onClick={() => setShowMenu(false)}
-                                            />
-                                            <div className="absolute right-0 top-8 w-36 bg-secondary rounded-lg shadow-lg border py-1 z-20">
-                                                <button
-                                                    onClick={() => {
-                                                        onEdit?.(comment);
-                                                        setShowMenu(false);
-                                                    }}
-                                                    className="w-full text-left px-4 py-2 text-sm text-second-darkest hover:bg-secondary-hover flex items-center gap-2 cursor-pointer"
-                                                >
-                                                    <Pencil className="!h-4 !w-4" />
-                                                    Edit
-                                                </button>
-                                                <button
-                                                    onClick={() => {
-                                                        onDelete?.(comment.id);
-                                                        setShowMenu(false);
-                                                    }}
-                                                    className="w-full text-left px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 flex items-center gap-2 cursor-pointer"
-                                                >
-                                                    <Trash2 className="!h-4 !w-4" />
-                                                    Delete
-                                                </button>
-                                            </div>
-                                        </>
+                                        <div 
+                                            ref={menuRef}
+                                            className="absolute right-0 top-8 w-36 bg-secondary rounded-lg shadow-lg border py-1 z-20"
+                                        >
+                                            <button
+                                                onClick={() => {
+                                                    onEdit?.(comment);
+                                                    setShowMenu(false);
+                                                }}
+                                                className="w-full text-left px-4 py-2 text-sm text-second-darkest hover:bg-secondary-hover flex items-center gap-2 cursor-pointer"
+                                            >
+                                                <Pencil className="!h-4 !w-4" />
+                                                Edit
+                                            </button>
+                                            <button
+                                                onClick={() => {
+                                                    onDelete?.(comment.id);
+                                                    setShowMenu(false);
+                                                }}
+                                                className="w-full text-left px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 flex items-center gap-2 cursor-pointer"
+                                            >
+                                                <Trash2 className="!h-4 !w-4" />
+                                                Delete
+                                            </button>
+                                        </div>
                                     )}
                                 </div>
                             )}
@@ -168,7 +181,7 @@ export function CommentItem({
                                 onClick={() => onReply(comment.id)}
                                 className="flex items-center gap-1 text-second-darkest hover:text-primary font-medium cursor-pointer"
                             >
-                                <Reply className="!h-3 !w-3" />
+                                <Reply className="!h-5 !w-5" />
                                 Reply
                             </button>
                         )}

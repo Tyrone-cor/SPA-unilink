@@ -156,7 +156,6 @@ export function MessageInput({
                 // Update hasContent state
                 setHasContent(newValue.trim().length > 0);
             }
-            setEmojiOpen(false);
             textareaRef.current?.focus();
         };
 
@@ -460,7 +459,17 @@ export function MessageInput({
                                 <Smile className="!h-5 !w-5" />
                             </Button>
                         </PopoverTrigger>
-                        <PopoverContent side="top" align="end" className="p-0 w-auto border-0">
+                        <PopoverContent 
+                            side="top" 
+                            align="end" 
+                            className="p-0 w-auto border-0 [&_.epr-body]:touch-pan-y"
+                            onInteractOutside={(e) => {
+                                // Prevent closing when clicking on textarea
+                                if (textareaRef.current?.contains(e.target as Node)) {
+                                    e.preventDefault();
+                                }
+                            }}
+                        >
                             <EmojiPickerComponent />
                         </PopoverContent>
                     </Popover>

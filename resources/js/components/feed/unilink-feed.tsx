@@ -8,6 +8,7 @@ import { ShareModal } from '@/components/feed/share-modal';
 import { SharedPostCard } from '@/components/feed/shared-post-card';
 import { ReactionButton } from '@/components/feed/reaction-button';
 import { REACTION_META, ReactionIcon, ReactionType } from '@/components/feed/reactions';
+import { ExternalLink, Pencil, Trash2, BookmarkPlus, BookmarkMinus } from 'lucide-react';
 import { 
     FeedItem, 
     FeedItemType, 
@@ -1183,6 +1184,7 @@ function PostHeader({
                                 onViewOriginal?.();
                             }}
                         >
+                            <ExternalLink className="mr-2 h-4 w-4" />
                             View Original
                         </DropdownMenuItem>
                     )}
@@ -1192,6 +1194,7 @@ function PostHeader({
                                 onEdit?.();
                             }}
                         >
+                            <Pencil className="mr-2 h-4 w-4" />
                             Edit post
                         </DropdownMenuItem>
                     )}
@@ -1201,6 +1204,7 @@ function PostHeader({
                                 onDelete?.();
                             }}
                         >
+                            <Trash2 className="mr-2 h-4 w-4" />
                             Delete post
                         </DropdownMenuItem>
                     )}
@@ -1209,7 +1213,17 @@ function PostHeader({
                             onToggleSave?.();
                         }}
                     >
-                        {post.isSaved ? 'Unsave post' : 'Save post'}
+                        {post.isSaved ? (
+                            <>
+                                <BookmarkMinus className="mr-2 h-4 w-4" />
+                                Unsave post
+                            </>
+                        ) : (
+                            <>
+                                <BookmarkPlus className="mr-2 h-4 w-4" />
+                                Save post
+                            </>
+                        )}
                     </DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>
