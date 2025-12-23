@@ -1,13 +1,19 @@
-import AppLayout from '@/layouts/app-layout';
-import { Head, Link, router } from '@inertiajs/react';
-import { Lock, Plus, Search, Unlock, Users } from 'lucide-react';
-import { useState } from 'react';
-import { Group } from '@/types/group';
-import { Organization, School } from '@/types/organization';
 import { GroupCard } from '@/components/groups';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
+import AppLayout from '@/layouts/app-layout';
+import { Group } from '@/types/group';
+import { School } from '@/types/organization';
+import { Head, Link, router } from '@inertiajs/react';
+import { Lock, Plus, Search, Unlock, Users } from 'lucide-react';
+import { useState } from 'react';
 
 interface GroupsIndexProps {
     groups: {
@@ -28,10 +34,17 @@ interface GroupsIndexProps {
     };
 }
 
-export default function GroupsIndex({ groups, schools, organizations, filters }: GroupsIndexProps) {
+export default function GroupsIndex({
+    groups,
+    schools,
+    organizations,
+    filters,
+}: GroupsIndexProps) {
     const [search, setSearch] = useState(filters.search || '');
     const [visibility, setVisibility] = useState(filters.visibility || 'all');
-    const [organizationId, setOrganizationId] = useState(filters.organization_id || 'all');
+    const [organizationId, setOrganizationId] = useState(
+        filters.organization_id || 'all',
+    );
     const [schoolId, setSchoolId] = useState(filters.school_id || 'all');
 
     const handleSearch = (e: React.FormEvent) => {
@@ -43,7 +56,8 @@ export default function GroupsIndex({ groups, schools, organizations, filters }:
         const params: Record<string, string> = {};
         if (search) params.search = search;
         if (visibility && visibility !== 'all') params.visibility = visibility;
-        if (organizationId && organizationId !== 'all') params.organization_id = organizationId;
+        if (organizationId && organizationId !== 'all')
+            params.organization_id = organizationId;
         if (schoolId && schoolId !== 'all') params.school_id = schoolId;
 
         router.get('/groups', params, {
@@ -57,36 +71,45 @@ export default function GroupsIndex({ groups, schools, organizations, filters }:
         setVisibility('all');
         setOrganizationId('all');
         setSchoolId('all');
-        router.get('/groups', {}, {
-            preserveState: true,
-            preserveScroll: true,
-        });
+        router.get(
+            '/groups',
+            {},
+            {
+                preserveState: true,
+                preserveScroll: true,
+            },
+        );
     };
 
-    const hasFilters = search || (visibility && visibility !== 'all') || (organizationId && organizationId !== 'all') || (schoolId && schoolId !== 'all');
+    const hasFilters =
+        search ||
+        (visibility && visibility !== 'all') ||
+        (organizationId && organizationId !== 'all') ||
+        (schoolId && schoolId !== 'all');
 
     return (
         <AppLayout breadcrumbs={[{ title: 'Groups', href: '/groups' }]}>
             <Head title="Groups" />
 
-            <div className="!px-0 p-4 sm:p-6 space-y-6">
+            <div className="space-y-6 p-4 !px-0 sm:p-6">
                 {/* Header */}
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
-                        <h1 className="text-2xl font-bold text-foreground">All Groups</h1>
-                        <p className="text-muted-foreground mt-1">
-                            Discover and join groups to connect with like-minded people
+                        <h1 className="text-2xl font-bold text-foreground">
+                            All Groups
+                        </h1>
+                        <p className="mt-1 text-muted-foreground">
+                            Discover and join groups to connect with like-minded
+                            people
                         </p>
                     </div>
                     <div className="flex gap-2">
                         <Button asChild variant="outline" size="sm">
-                            <Link href="/groups/my">
-                                My Groups
-                            </Link>
+                            <Link href="/groups/my">My Groups</Link>
                         </Button>
                         <Button asChild size="sm">
                             <Link href="/groups/create">
-                                <Plus className="w-4 h-4 mr-1" />
+                                <Plus className="mr-1 h-4 w-4" />
                                 Create Group
                             </Link>
                         </Button>
@@ -95,9 +118,12 @@ export default function GroupsIndex({ groups, schools, organizations, filters }:
 
                 {/* Filters */}
                 <div className="rounded-xl border p-4">
-                    <form onSubmit={handleSearch} className="flex flex-col lg:flex-row gap-4">
-                        <div className="flex-1 relative">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                    <form
+                        onSubmit={handleSearch}
+                        className="flex flex-col gap-4 lg:flex-row"
+                    >
+                        <div className="relative flex-1">
+                            <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                             <Input
                                 type="text"
                                 placeholder="Search groups..."
@@ -106,46 +132,71 @@ export default function GroupsIndex({ groups, schools, organizations, filters }:
                                 className="pl-10"
                             />
                         </div>
-                        <Select value={visibility} onValueChange={(value) => { setVisibility(value); }}>
+                        <Select
+                            value={visibility}
+                            onValueChange={(value) => {
+                                setVisibility(value);
+                            }}
+                        >
                             <SelectTrigger className="w-full lg:w-40">
                                 <SelectValue placeholder="Visibility" />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="all">All Visibility</SelectItem>
+                                <SelectItem value="all">
+                                    All Visibility
+                                </SelectItem>
                                 <SelectItem value="public">
                                     <span className="flex items-center gap-2">
-                                        <Unlock className="w-3 h-3" /> Public
+                                        <Unlock className="h-3 w-3" /> Public
                                     </span>
                                 </SelectItem>
                                 <SelectItem value="private">
                                     <span className="flex items-center gap-2">
-                                        <Lock className="w-3 h-3" /> Private
+                                        <Lock className="h-3 w-3" /> Private
                                     </span>
                                 </SelectItem>
                             </SelectContent>
                         </Select>
-                        <Select value={schoolId} onValueChange={(value) => { setSchoolId(value); }}>
+                        <Select
+                            value={schoolId}
+                            onValueChange={(value) => {
+                                setSchoolId(value);
+                            }}
+                        >
                             <SelectTrigger className="w-full lg:w-48">
                                 <SelectValue placeholder="All Schools" />
                             </SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="all">All Schools</SelectItem>
                                 {schools.map((school) => (
-                                    <SelectItem key={school.id} value={String(school.id)}>
+                                    <SelectItem
+                                        key={school.id}
+                                        value={String(school.id)}
+                                    >
                                         {school.name}
                                     </SelectItem>
                                 ))}
                             </SelectContent>
                         </Select>
                         {organizations.length > 0 && (
-                            <Select value={organizationId} onValueChange={(value) => { setOrganizationId(value); }}>
+                            <Select
+                                value={organizationId}
+                                onValueChange={(value) => {
+                                    setOrganizationId(value);
+                                }}
+                            >
                                 <SelectTrigger className="w-full lg:w-48">
                                     <SelectValue placeholder="All Organizations" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="all">All Organizations</SelectItem>
+                                    <SelectItem value="all">
+                                        All Organizations
+                                    </SelectItem>
                                     {organizations.map((org) => (
-                                        <SelectItem key={org.id} value={String(org.id)}>
+                                        <SelectItem
+                                            key={org.id}
+                                            value={String(org.id)}
+                                        >
                                             {org.name}
                                         </SelectItem>
                                     ))}
@@ -155,7 +206,11 @@ export default function GroupsIndex({ groups, schools, organizations, filters }:
                         <div className="flex gap-2">
                             <Button type="submit">Search</Button>
                             {hasFilters && (
-                                <Button type="button" variant="ghost" onClick={clearFilters}>
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    onClick={clearFilters}
+                                >
                                     Clear
                                 </Button>
                             )}
@@ -166,7 +221,7 @@ export default function GroupsIndex({ groups, schools, organizations, filters }:
                 {/* Groups Grid */}
                 {groups.data.length > 0 ? (
                     <>
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
                             {groups.data.map((group) => (
                                 <GroupCard key={group.id} group={group} />
                             ))}
@@ -178,34 +233,50 @@ export default function GroupsIndex({ groups, schools, organizations, filters }:
                                 {groups.links.map((link, index) => (
                                     <Button
                                         key={index}
-                                        variant={link.active ? 'default' : 'outline'}
+                                        variant={
+                                            link.active ? 'default' : 'outline'
+                                        }
                                         size="sm"
                                         disabled={!link.url}
-                                        onClick={() => link.url && router.get(link.url, {}, { preserveState: true })}
-                                        dangerouslySetInnerHTML={{ __html: link.label }}
+                                        onClick={() =>
+                                            link.url &&
+                                            router.get(
+                                                link.url,
+                                                {},
+                                                { preserveState: true },
+                                            )
+                                        }
+                                        dangerouslySetInnerHTML={{
+                                            __html: link.label,
+                                        }}
                                     />
                                 ))}
                             </div>
                         )}
                     </>
                 ) : (
-                    <div className="text-center py-12">
+                    <div className="py-12 text-center">
                         <Users className="mx-auto h-12 w-12 text-muted-foreground" />
-                        <h3 className="mt-4 text-lg font-semibold text-foreground">No groups found</h3>
+                        <h3 className="mt-4 text-lg font-semibold text-foreground">
+                            No groups found
+                        </h3>
                         <p className="mt-2 text-muted-foreground">
                             {hasFilters
                                 ? 'Try adjusting your search or filters'
-                                : 'Be the first to create a group!'
-                            }
+                                : 'Be the first to create a group!'}
                         </p>
                         {hasFilters ? (
-                            <Button variant="outline" className="mt-4" onClick={clearFilters}>
+                            <Button
+                                variant="outline"
+                                className="mt-4"
+                                onClick={clearFilters}
+                            >
                                 Clear Filters
                             </Button>
                         ) : (
                             <Button asChild className="mt-4">
                                 <Link href="/groups/create">
-                                    <Plus className="w-4 h-4 mr-1" />
+                                    <Plus className="mr-1 h-4 w-4" />
                                     Create Group
                                 </Link>
                             </Button>

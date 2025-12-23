@@ -58,6 +58,7 @@
         "concurrently": "^9.0.1",
         "date-fns": "^4.1.0",
         "emoji-picker-react": "^4.16.1",
+        "gif-picker-react": "^1.5.0",
         "globals": "^15.14.0",
         "input-otp": "^1.4.2",
         "laravel-vite-plugin": "^2.0",

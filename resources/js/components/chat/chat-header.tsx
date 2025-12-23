@@ -1,28 +1,8 @@
-import * as React from 'react';
-import {
-    Settings,
-    UserPlus,
-    LogOut,
-    Trash2,
-    Users,
-    Crown,
-    Shield,
-    MoreVertical,
-    Edit2,
-    Phone,
-    Video,
-    Search,
-    Bell,
-    BellOff,
-    ChevronLeft,
-    X,
-    Camera,
-    Check,
-    Loader2,
-} from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+import { searchUsers } from '@/actions/App/Http/Controllers/ChatController';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
     Dialog,
     DialogContent,
@@ -38,6 +18,9 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Separator } from '@/components/ui/separator';
 import {
     Sheet,
     SheetContent,
@@ -46,18 +29,40 @@ import {
     SheetTitle,
     SheetTrigger,
 } from '@/components/ui/sheet';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Separator } from '@/components/ui/separator';
-import { Badge } from '@/components/ui/badge';
-import { Checkbox } from '@/components/ui/checkbox';
-import { type ChatConversation, type ChatMessage, type ChatParticipant, type SearchUsersResponse } from '@/types/chat';
 import { type User } from '@/types';
-import { searchUsers } from '@/actions/App/Http/Controllers/ChatController';
+import {
+    type ChatConversation,
+    type ChatMessage,
+    type ChatParticipant,
+    type SearchUsersResponse,
+} from '@/types/chat';
+import {
+    Bell,
+    BellOff,
+    Camera,
+    Check,
+    ChevronLeft,
+    Crown,
+    Edit2,
+    Loader2,
+    LogOut,
+    MoreVertical,
+    Search,
+    Settings,
+    Shield,
+    Trash2,
+    UserPlus,
+    Users,
+    X,
+} from 'lucide-react';
+import * as React from 'react';
 
 // Search result user type (simplified from full User)
-type SearchUser = Pick<User, 'id' | 'name' | 'avatar' | 'username' | 'email'> & { avatar_url?: string };
+type SearchUser = Pick<
+    User,
+    'id' | 'name' | 'avatar' | 'username' | 'email'
+> & { avatar_url?: string };
 
 interface ChatHeaderProps {
     conversation: ChatConversation;
@@ -66,7 +71,11 @@ interface ChatHeaderProps {
     onAddMembers?: (userIds: number[]) => Promise<void>;
     onRemoveMember?: (userId: number) => Promise<void>;
     onUpdateRole?: (userId: number, role: 'member' | 'admin') => Promise<void>;
-    onUpdateGroup?: (data: { name?: string; description?: string; avatar?: File }) => Promise<void>;
+    onUpdateGroup?: (data: {
+        name?: string;
+        description?: string;
+        avatar?: File;
+    }) => Promise<void>;
     onLeave?: () => Promise<void>;
     onDelete?: () => Promise<void>;
     onBlock?: (userId: number) => Promise<void>;
@@ -92,30 +101,38 @@ function ParticipantItem({
     onUpdateRole?: (role: 'member' | 'admin') => void;
 }) {
     const isCurrentUser = participant.user_id === currentUser.id;
-    const canManage = isOwner && !isCurrentUser && !participant.role.includes('owner');
+    const canManage =
+        isOwner && !isCurrentUser && !participant.role.includes('owner');
 
-    const initials = participant.user?.name
-        ?.split(' ')
-        .map(n => n[0])
-        .join('')
-        .toUpperCase()
-        .slice(0, 2) || '??';
+    const initials =
+        participant.user?.name
+            ?.split(' ')
+            .map((n) => n[0])
+            .join('')
+            .toUpperCase()
+            .slice(0, 2) || '??';
 
     return (
         <div className="flex items-center justify-between py-2">
             <div className="flex items-center gap-3">
                 <Avatar className="h-10 w-10">
-                    {(participant.user?.avatar_url || participant.user?.avatar) && (
-                        <AvatarImage 
-                            src={String(participant.user.avatar_url || `/storage/${participant.user.avatar}`)} 
-                            alt={participant.user.name} 
+                    {(participant.user?.avatar_url ||
+                        participant.user?.avatar) && (
+                        <AvatarImage
+                            src={String(
+                                participant.user.avatar_url ||
+                                    `/storage/${participant.user.avatar}`,
+                            )}
+                            alt={participant.user.name}
                         />
                     )}
                     <AvatarFallback>{initials}</AvatarFallback>
                 </Avatar>
                 <div>
                     <div className="flex items-center gap-2">
-                        <span className="font-medium">{participant.user?.name}</span>
+                        <span className="font-medium">
+                            {participant.user?.name}
+                        </span>
                         {participant.role === 'owner' && (
                             <Badge variant="secondary" className="gap-1">
                                 <Crown className="!h-3 !w-3" />
@@ -129,11 +146,19 @@ function ParticipantItem({
                             </Badge>
                         )}
                         {isCurrentUser && (
-                            <span className="text-xs text-muted-foreground">(You)</span>
+                            <span className="text-xs text-muted-foreground">
+                                (You)
+                            </span>
                         )}
                     </div>
                     {(participant.user as { username?: string }).username && (
-                        <p className="text-sm text-muted-foreground">@{(participant.user as { username?: string }).username}</p>
+                        <p className="text-sm text-muted-foreground">
+                            @
+                            {
+                                (participant.user as { username?: string })
+                                    .username
+                            }
+                        </p>
                     )}
                 </div>
             </div>
@@ -141,24 +166,35 @@ function ParticipantItem({
             {canManage && (
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="!h-8 !w-8">
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            className="!h-8 !w-8"
+                        >
                             <MoreVertical className="!h-4 !w-4" />
                         </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                         {participant.role === 'member' ? (
-                            <DropdownMenuItem onClick={() => onUpdateRole?.('admin')}>
+                            <DropdownMenuItem
+                                onClick={() => onUpdateRole?.('admin')}
+                            >
                                 <Shield className="mr-2 !h-4 !w-4" />
                                 Make Admin
                             </DropdownMenuItem>
                         ) : participant.role === 'admin' ? (
-                            <DropdownMenuItem onClick={() => onUpdateRole?.('member')}>
+                            <DropdownMenuItem
+                                onClick={() => onUpdateRole?.('member')}
+                            >
                                 <Shield className="mr-2 !h-4 !w-4" />
                                 Remove Admin
                             </DropdownMenuItem>
                         ) : null}
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem onClick={onRemove} className="text-destructive">
+                        <DropdownMenuItem
+                            onClick={onRemove}
+                            className="text-destructive"
+                        >
                             <Trash2 className="mr-2 !h-4 !w-4" />
                             Remove from Group
                         </DropdownMenuItem>
@@ -203,7 +239,7 @@ function AddMembersDialog({
                 const data: SearchUsersResponse = await response.json();
                 // Filter out existing participants
                 const filteredUsers = data.users.filter(
-                    (user) => !existingParticipantIds.includes(user.id)
+                    (user) => !existingParticipantIds.includes(user.id),
                 );
                 setSearchResults(filteredUsers);
             } catch (err) {
@@ -220,7 +256,7 @@ function AddMembersDialog({
         setSelectedUsers((prev) =>
             prev.includes(userId)
                 ? prev.filter((id) => id !== userId)
-                : [...prev, userId]
+                : [...prev, userId],
         );
     };
 
@@ -249,7 +285,7 @@ function AddMembersDialog({
 
     return (
         <Dialog open={open} onOpenChange={handleClose}>
-            <DialogContent className="sm:max-w-md bg-background">
+            <DialogContent className="bg-background sm:max-w-md">
                 <DialogHeader>
                     <DialogTitle>Add Members</DialogTitle>
                     <DialogDescription>
@@ -260,7 +296,7 @@ function AddMembersDialog({
                 <div className="space-y-4">
                     {/* Search input */}
                     <div className="relative">
-                        <Search className="absolute left-3 top-1/2 !h-4 !w-4 -translate-y-1/2 text-muted-foreground" />
+                        <Search className="absolute top-1/2 left-3 !h-4 !w-4 -translate-y-1/2 text-muted-foreground" />
                         <Input
                             placeholder="Search users..."
                             value={searchQuery}
@@ -272,7 +308,8 @@ function AddMembersDialog({
                     {/* Selected users count */}
                     {selectedUsers.length > 0 && (
                         <div className="text-sm text-muted-foreground">
-                            {selectedUsers.length} user{selectedUsers.length !== 1 ? 's' : ''} selected
+                            {selectedUsers.length} user
+                            {selectedUsers.length !== 1 ? 's' : ''} selected
                         </div>
                     )}
 
@@ -287,17 +324,25 @@ function AddMembersDialog({
                                 {searchResults.map((user) => (
                                     <div
                                         key={user.id}
-                                        className="flex items-center gap-3 rounded-md p-2 hover:bg-muted cursor-pointer"
+                                        className="flex cursor-pointer items-center gap-3 rounded-md p-2 hover:bg-muted"
                                         onClick={() => toggleUser(user.id)}
                                     >
                                         <Checkbox
-                                            checked={selectedUsers.includes(user.id)}
-                                            onCheckedChange={() => toggleUser(user.id)}
+                                            checked={selectedUsers.includes(
+                                                user.id,
+                                            )}
+                                            onCheckedChange={() =>
+                                                toggleUser(user.id)
+                                            }
                                         />
                                         <Avatar className="!h-8 !w-8">
-                                            {(user.avatar_url || user.avatar) && (
+                                            {(user.avatar_url ||
+                                                user.avatar) && (
                                                 <AvatarImage
-                                                    src={String(user.avatar_url || `/storage/${user.avatar}`)}
+                                                    src={String(
+                                                        user.avatar_url ||
+                                                            `/storage/${user.avatar}`,
+                                                    )}
                                                     alt={user.name}
                                                 />
                                             )}
@@ -310,9 +355,11 @@ function AddMembersDialog({
                                                     .slice(0, 2)}
                                             </AvatarFallback>
                                         </Avatar>
-                                        <div className="flex-1 min-w-0">
-                                            <p className="font-medium truncate">{user.name}</p>
-                                            <p className="text-sm text-muted-foreground truncate">
+                                        <div className="min-w-0 flex-1">
+                                            <p className="truncate font-medium">
+                                                {user.name}
+                                            </p>
+                                            <p className="truncate text-sm text-muted-foreground">
                                                 {user.email}
                                             </p>
                                         </div>
@@ -323,11 +370,11 @@ function AddMembersDialog({
                                 ))}
                             </div>
                         ) : searchQuery ? (
-                            <div className="text-center py-8 text-muted-foreground">
+                            <div className="py-8 text-center text-muted-foreground">
                                 No users found
                             </div>
                         ) : (
-                            <div className="text-center py-8 text-muted-foreground">
+                            <div className="py-8 text-center text-muted-foreground">
                                 Type to search for users
                             </div>
                         )}
@@ -350,7 +397,10 @@ function AddMembersDialog({
                         ) : (
                             <>
                                 <UserPlus className="mr-2 !h-4 !w-4" />
-                                Add {selectedUsers.length > 0 ? `(${selectedUsers.length})` : ''}
+                                Add{' '}
+                                {selectedUsers.length > 0
+                                    ? `(${selectedUsers.length})`
+                                    : ''}
                             </>
                         )}
                     </Button>
@@ -372,7 +422,11 @@ function GroupSettingsSheet({
 }: {
     conversation: ChatConversation;
     currentUser: User;
-    onUpdateGroup?: (data: { name?: string; description?: string; avatar?: File }) => Promise<void>;
+    onUpdateGroup?: (data: {
+        name?: string;
+        description?: string;
+        avatar?: File;
+    }) => Promise<void>;
     onAddMembers?: (userIds: number[]) => Promise<void>;
     onRemoveMember?: (userId: number) => Promise<void>;
     onUpdateRole?: (userId: number, role: 'member' | 'admin') => Promise<void>;
@@ -381,22 +435,28 @@ function GroupSettingsSheet({
 }) {
     const [isEditing, setIsEditing] = React.useState(false);
     const [name, setName] = React.useState(conversation.name || '');
-    const [description, setDescription] = React.useState(conversation.description || '');
+    const [description, setDescription] = React.useState(
+        conversation.description || '',
+    );
     const [showDeleteConfirm, setShowDeleteConfirm] = React.useState(false);
     const [showLeaveConfirm, setShowLeaveConfirm] = React.useState(false);
     const [showAddMembers, setShowAddMembers] = React.useState(false);
     const [avatarFile, setAvatarFile] = React.useState<File | null>(null);
-    const [avatarPreview, setAvatarPreview] = React.useState<string | null>(null);
+    const [avatarPreview, setAvatarPreview] = React.useState<string | null>(
+        null,
+    );
     const [isUploadingAvatar, setIsUploadingAvatar] = React.useState(false);
     const avatarInputRef = React.useRef<HTMLInputElement>(null);
 
-    const isAdmin = conversation.current_user_role === 'admin' || conversation.current_user_role === 'owner';
+    const isAdmin =
+        conversation.current_user_role === 'admin' ||
+        conversation.current_user_role === 'owner';
     const isOwner = conversation.current_user_role === 'owner';
 
     // Get existing participant IDs for Add Members dialog
     const existingParticipantIds = React.useMemo(
         () => conversation.participants?.map((p) => p.user_id) || [],
-        [conversation.participants]
+        [conversation.participants],
     );
 
     const handleSave = async () => {
@@ -443,7 +503,7 @@ function GroupSettingsSheet({
 
     return (
         <>
-            <SheetContent className="w-full sm:max-w-md overflow-y-auto">
+            <SheetContent className="w-full overflow-y-auto sm:max-w-md">
                 <SheetHeader>
                     <SheetTitle>Group Settings</SheetTitle>
                     <SheetDescription>
@@ -451,16 +511,22 @@ function GroupSettingsSheet({
                     </SheetDescription>
                 </SheetHeader>
 
-                <div className="mt-6 mx-4 space-y-6">
+                <div className="mx-4 mt-6 space-y-6">
                     {/* Group Info */}
                     <div className="flex flex-col items-center">
                         {/* Avatar with upload capability */}
                         <div className="relative">
                             <Avatar className="h-20 w-20">
                                 {avatarPreview ? (
-                                    <AvatarImage src={avatarPreview} alt="Preview" />
+                                    <AvatarImage
+                                        src={avatarPreview}
+                                        alt="Preview"
+                                    />
                                 ) : conversation.avatar_url ? (
-                                    <AvatarImage src={conversation.avatar_url} alt={conversation.name || ''} />
+                                    <AvatarImage
+                                        src={conversation.avatar_url}
+                                        alt={conversation.name || ''}
+                                    />
                                 ) : null}
                                 <AvatarFallback className="text-2xl">
                                     <Users className="!h-8 !w-8" />
@@ -469,8 +535,10 @@ function GroupSettingsSheet({
                             {isAdmin && (
                                 <button
                                     type="button"
-                                    onClick={() => avatarInputRef.current?.click()}
-                                    className="absolute bottom-0 right-0 rounded-full bg-primary p-1.5 text-primary-foreground shadow-md hover:bg-primary/90 transition-colors"
+                                    onClick={() =>
+                                        avatarInputRef.current?.click()
+                                    }
+                                    className="absolute right-0 bottom-0 rounded-full bg-primary p-1.5 text-primary-foreground shadow-md transition-colors hover:bg-primary/90"
                                 >
                                     <Camera className="h-3.5 w-3.5" />
                                 </button>
@@ -523,22 +591,31 @@ function GroupSettingsSheet({
                                     <Input
                                         id="name"
                                         value={name}
-                                        onChange={e => setName(e.target.value)}
+                                        onChange={(e) =>
+                                            setName(e.target.value)
+                                        }
                                         placeholder="Enter group name"
                                     />
                                 </div>
                                 <div>
-                                    <Label htmlFor="description">Description</Label>
+                                    <Label htmlFor="description">
+                                        Description
+                                    </Label>
                                     <Textarea
                                         id="description"
                                         value={description}
-                                        onChange={e => setDescription(e.target.value)}
+                                        onChange={(e) =>
+                                            setDescription(e.target.value)
+                                        }
                                         placeholder="Enter group description"
                                         rows={3}
                                     />
                                 </div>
                                 <div className="flex gap-2">
-                                    <Button onClick={handleSave} className="flex-1">
+                                    <Button
+                                        onClick={handleSave}
+                                        className="flex-1"
+                                    >
                                         Save
                                     </Button>
                                     <Button
@@ -552,9 +629,11 @@ function GroupSettingsSheet({
                             </div>
                         ) : (
                             <>
-                                <h3 className="mt-3 text-lg font-semibold">{conversation.name}</h3>
+                                <h3 className="mt-3 text-lg font-semibold">
+                                    {conversation.name}
+                                </h3>
                                 {conversation.description && (
-                                    <p className="text-sm text-muted-foreground text-center">
+                                    <p className="text-center text-sm text-muted-foreground">
                                         {conversation.description}
                                     </p>
                                 )}
@@ -565,7 +644,7 @@ function GroupSettingsSheet({
                                         className="mt-2"
                                         onClick={() => setIsEditing(true)}
                                     >
-                                        <Edit2 className="!h-4 !w-4 mr-1" />
+                                        <Edit2 className="mr-1 !h-4 !w-4" />
                                         Edit
                                     </Button>
                                 )}
@@ -577,9 +656,13 @@ function GroupSettingsSheet({
 
                     {/* Members */}
                     <div>
-                        <div className="flex items-center justify-between mb-3">
+                        <div className="mb-3 flex items-center justify-between">
                             <h4 className="font-medium">
-                                Members ({conversation.participants_count ?? conversation.participants?.length ?? 0})
+                                Members (
+                                {conversation.participants_count ??
+                                    conversation.participants?.length ??
+                                    0}
+                                )
                             </h4>
                             {isAdmin && onAddMembers && (
                                 <Button
@@ -587,13 +670,13 @@ function GroupSettingsSheet({
                                     size="sm"
                                     onClick={() => setShowAddMembers(true)}
                                 >
-                                    <UserPlus className="!h-4 !w-4 mr-1" />
+                                    <UserPlus className="mr-1 !h-4 !w-4" />
                                     Add
                                 </Button>
                             )}
                         </div>
                         <div className="space-y-1">
-                            {conversation.participants?.map(participant => (
+                            {conversation.participants?.map((participant) => (
                                 <ParticipantItem
                                     key={participant.id}
                                     participant={participant}
@@ -602,12 +685,19 @@ function GroupSettingsSheet({
                                     isOwner={isOwner}
                                     onRemove={
                                         onRemoveMember
-                                            ? () => onRemoveMember(participant.user_id)
+                                            ? () =>
+                                                  onRemoveMember(
+                                                      participant.user_id,
+                                                  )
                                             : undefined
                                     }
                                     onUpdateRole={
                                         onUpdateRole
-                                            ? (role) => onUpdateRole(participant.user_id, role)
+                                            ? (role) =>
+                                                  onUpdateRole(
+                                                      participant.user_id,
+                                                      role,
+                                                  )
                                             : undefined
                                     }
                                 />
@@ -624,7 +714,7 @@ function GroupSettingsSheet({
                             className="w-full justify-start text-destructive"
                             onClick={() => setShowLeaveConfirm(true)}
                         >
-                            <LogOut className="!h-4 !w-4 mr-2" />
+                            <LogOut className="mr-2 !h-4 !w-4" />
                             Leave Group
                         </Button>
                         {isOwner && onDelete && (
@@ -633,7 +723,7 @@ function GroupSettingsSheet({
                                 className="w-full justify-start"
                                 onClick={() => setShowDeleteConfirm(true)}
                             >
-                                <Trash2 className="!h-4 !w-4 mr-2" />
+                                <Trash2 className="mr-2 !h-4 !w-4" />
                                 Delete Group
                             </Button>
                         )}
@@ -647,12 +737,16 @@ function GroupSettingsSheet({
                     <DialogHeader>
                         <DialogTitle>Leave Group?</DialogTitle>
                         <DialogDescription>
-                            Are you sure you want to leave "{conversation.name}"? You will no longer
-                            receive messages from this group.
+                            Are you sure you want to leave "{conversation.name}
+                            "? You will no longer receive messages from this
+                            group.
                         </DialogDescription>
                     </DialogHeader>
                     <DialogFooter>
-                        <Button variant="outline" onClick={() => setShowLeaveConfirm(false)}>
+                        <Button
+                            variant="outline"
+                            onClick={() => setShowLeaveConfirm(false)}
+                        >
                             Cancel
                         </Button>
                         <Button
@@ -669,17 +763,23 @@ function GroupSettingsSheet({
             </Dialog>
 
             {/* Delete confirmation */}
-            <Dialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
+            <Dialog
+                open={showDeleteConfirm}
+                onOpenChange={setShowDeleteConfirm}
+            >
                 <DialogContent>
                     <DialogHeader>
                         <DialogTitle>Delete Group?</DialogTitle>
                         <DialogDescription>
-                            This action cannot be undone. All messages and files in this group will
-                            be permanently deleted.
+                            This action cannot be undone. All messages and files
+                            in this group will be permanently deleted.
                         </DialogDescription>
                     </DialogHeader>
                     <DialogFooter>
-                        <Button variant="outline" onClick={() => setShowDeleteConfirm(false)}>
+                        <Button
+                            variant="outline"
+                            onClick={() => setShowDeleteConfirm(false)}
+                        >
                             Cancel
                         </Button>
                         <Button
@@ -728,7 +828,7 @@ export function ChatHeader({
     const displayName = conversation.name || 'Unknown';
     const initials = displayName
         .split(' ')
-        .map(n => n[0])
+        .map((n) => n[0])
         .join('')
         .toUpperCase()
         .slice(0, 2);
@@ -738,33 +838,40 @@ export function ChatHeader({
     const [searchQuery, setSearchQuery] = React.useState('');
     const [searchResults, setSearchResults] = React.useState<ChatMessage[]>([]);
     const [isSearchLoading, setIsSearchLoading] = React.useState(false);
-    const [isNavigatingToMessage, setIsNavigatingToMessage] = React.useState(false);
+    const [isNavigatingToMessage, setIsNavigatingToMessage] =
+        React.useState(false);
 
     const otherParticipant = !isGroup
-        ? conversation.participants?.find(p => p.user_id !== currentUser.id)
+        ? conversation.participants?.find((p) => p.user_id !== currentUser.id)
         : null;
 
     // Use participants_count from server (always accurate) or fallback to array length
-    const participantCount = conversation.participants_count ?? conversation.participants?.length ?? 0;
+    const participantCount =
+        conversation.participants_count ??
+        conversation.participants?.length ??
+        0;
 
     // Handle search
-    const handleSearch = React.useCallback(async (query: string) => {
-        setSearchQuery(query);
-        if (!query || query.length < 1 || !onSearchMessages) {
-            setSearchResults([]);
-            return;
-        }
-        setIsSearchLoading(true);
-        try {
-            const results = await onSearchMessages(query);
-            setSearchResults(results);
-        } catch (err) {
-            console.error('Search error:', err);
-            setSearchResults([]);
-        } finally {
-            setIsSearchLoading(false);
-        }
-    }, [onSearchMessages]);
+    const handleSearch = React.useCallback(
+        async (query: string) => {
+            setSearchQuery(query);
+            if (!query || query.length < 1 || !onSearchMessages) {
+                setSearchResults([]);
+                return;
+            }
+            setIsSearchLoading(true);
+            try {
+                const results = await onSearchMessages(query);
+                setSearchResults(results);
+            } catch (err) {
+                console.error('Search error:', err);
+                setSearchResults([]);
+            } finally {
+                setIsSearchLoading(false);
+            }
+        },
+        [onSearchMessages],
+    );
 
     // Handle mute toggle
     const handleMuteToggle = React.useCallback(async () => {
@@ -794,7 +901,7 @@ export function ChatHeader({
                         <X className="!h-5 !w-5" />
                     </Button>
                     <div className="relative flex-1">
-                        <Search className="absolute left-3 top-1/2 !h-4 !w-4 -translate-y-1/2 text-muted-foreground" />
+                        <Search className="absolute top-1/2 left-3 !h-4 !w-4 -translate-y-1/2 text-muted-foreground" />
                         <Input
                             type="text"
                             placeholder="Search messages..."
@@ -818,7 +925,9 @@ export function ChatHeader({
                                     <div className="absolute inset-0 z-10 flex items-center justify-center bg-background/80 backdrop-blur-sm">
                                         <div className="flex flex-col items-center gap-2">
                                             <div className="!h-8 !w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-                                            <span className="text-sm text-muted-foreground">Loading messages...</span>
+                                            <span className="text-sm text-muted-foreground">
+                                                Loading messages...
+                                            </span>
                                         </div>
                                     </div>
                                 )}
@@ -829,7 +938,9 @@ export function ChatHeader({
                                         onClick={async () => {
                                             setIsNavigatingToMessage(true);
                                             try {
-                                                await onScrollToMessage?.(message.id);
+                                                await onScrollToMessage?.(
+                                                    message.id,
+                                                );
                                             } finally {
                                                 setIsNavigatingToMessage(false);
                                                 setIsSearching(false);
@@ -840,10 +951,13 @@ export function ChatHeader({
                                     >
                                         <div className="flex items-center gap-2">
                                             <span className="text-sm font-medium">
-                                                {message.user?.name || 'Unknown'}
+                                                {message.user?.name ||
+                                                    'Unknown'}
                                             </span>
                                             <span className="text-xs text-muted-foreground">
-                                                {new Date(message.created_at).toLocaleDateString()}
+                                                {new Date(
+                                                    message.created_at,
+                                                ).toLocaleDateString()}
                                             </span>
                                         </div>
                                         <p className="line-clamp-2 text-sm text-muted-foreground">
@@ -864,27 +978,40 @@ export function ChatHeader({
     }
 
     return (
-        <div className="flex items-center bg-card/30 gap-3 border-b px-4 py-3">
+        <div className="flex items-center gap-3 border-b bg-card/30 px-4 py-3">
             {/* Back button (mobile) */}
             {showBackButton && onBack && (
-                <Button variant="ghost" size="icon" onClick={onBack} className="shrink-0">
+                <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={onBack}
+                    className="shrink-0"
+                >
                     <ChevronLeft className="!h-5 !w-5" />
                 </Button>
             )}
 
             {/* Avatar */}
-            
+
             <Avatar className="h-10 w-10">
                 {/* Group avatar - use avatar_url or construct from avatar path */}
                 {isGroup && (conversation.avatar_url || conversation.avatar) ? (
-                    <AvatarImage 
-                        src={conversation.avatar_url || `/storage/${conversation.avatar}`} 
-                        alt={displayName} 
+                    <AvatarImage
+                        src={
+                            conversation.avatar_url ||
+                            `/storage/${conversation.avatar}`
+                        }
+                        alt={displayName}
                     />
-                ) : !isGroup && (otherParticipant?.user?.avatar_url || otherParticipant?.user?.avatar) ? (
-                    <AvatarImage 
-                        src={String(otherParticipant.user.avatar_url || `/storage/${otherParticipant.user.avatar}`)} 
-                        alt={displayName} 
+                ) : !isGroup &&
+                  (otherParticipant?.user?.avatar_url ||
+                      otherParticipant?.user?.avatar) ? (
+                    <AvatarImage
+                        src={String(
+                            otherParticipant.user.avatar_url ||
+                                `/storage/${otherParticipant.user.avatar}`,
+                        )}
+                        alt={displayName}
                     />
                 ) : null}
                 <AvatarFallback>
@@ -901,12 +1028,13 @@ export function ChatHeader({
             </Avatar>
 
             {/* Info */}
-            <div className="flex-1 min-w-0">
-                <h3 className="font-semibold truncate">{displayName}</h3>
+            <div className="min-w-0 flex-1">
+                <h3 className="truncate font-semibold">{displayName}</h3>
                 <p className="text-xs text-muted-foreground">
                     {isGroup
                         ? `${participantCount} members`
-                        : otherParticipant?.user?.email || 'Private conversation'}
+                        : otherParticipant?.user?.email ||
+                          'Private conversation'}
                 </p>
             </div>
 
@@ -932,7 +1060,9 @@ export function ChatHeader({
                                 variant="ghost"
                                 size="icon"
                                 onClick={handleMuteToggle}
-                                title={conversation.is_muted ? 'Unmute' : 'Mute'}
+                                title={
+                                    conversation.is_muted ? 'Unmute' : 'Mute'
+                                }
                             >
                                 {conversation.is_muted ? (
                                     <BellOff className="!h-5 !w-5" />
@@ -968,11 +1098,17 @@ export function ChatHeader({
                             </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                            <DropdownMenuItem onClick={() => setIsSearching(true)}>
+                            <DropdownMenuItem
+                                onClick={() => setIsSearching(true)}
+                            >
                                 <Search className="mr-2 !h-4 !w-4" />
                                 Search in conversation
                             </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => onToggleMute?.(!conversation.is_muted)}>
+                            <DropdownMenuItem
+                                onClick={() =>
+                                    onToggleMute?.(!conversation.is_muted)
+                                }
+                            >
                                 {conversation.is_muted ? (
                                     <>
                                         <Bell className="mr-2 !h-4 !w-4" />
@@ -988,7 +1124,9 @@ export function ChatHeader({
                             <DropdownMenuSeparator />
                             {otherParticipant && onBlock && (
                                 <DropdownMenuItem
-                                    onClick={() => onBlock(otherParticipant.user_id)}
+                                    onClick={() =>
+                                        onBlock(otherParticipant.user_id)
+                                    }
                                     className="text-destructive"
                                 >
                                     <Trash2 className="mr-2 !h-4 !w-4" />

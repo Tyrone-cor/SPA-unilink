@@ -42,7 +42,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
     const currentPath = window.location.pathname;
 
     return (
-        <div className="flex flex-col px-2 sm:px-0 gap-4 pb-12 pt-6">
+        <div className="flex flex-col gap-4 px-2 pt-6 pb-12 sm:px-0">
             <Heading
                 title="Settings"
                 description="Manage your profile and account settings"
@@ -50,7 +50,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
 
             <div className="flex flex-col gap-6 lg:gap-8">
                 <aside className="w-full">
-                    <nav className="flex flex-col sm:flex-row space-y-1 sm:space-y-0 sm:space-x-12">
+                    <nav className="flex flex-col space-y-1 sm:flex-row sm:space-y-0 sm:space-x-12">
                         {sidebarNavItems.map((item, index) => (
                             <Button
                                 key={`${resolveUrl(item.href)}-${index}`}
@@ -78,9 +78,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                 <Separator className="my-2 lg:hidden" />
 
                 <div className="flex-1 lg:max-w-3xl">
-                    <section className="space-y-6">
-                        {children}
-                    </section>
+                    <section className="space-y-6">{children}</section>
                 </div>
             </div>
         </div>

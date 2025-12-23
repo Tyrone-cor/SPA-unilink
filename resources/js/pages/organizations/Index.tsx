@@ -1,12 +1,18 @@
-import AppLayout from '@/layouts/app-layout';
-import { Head, Link, router } from '@inertiajs/react';
-import { Building2, Plus, Search, Users } from 'lucide-react';
-import { useState } from 'react';
-import { Organization, School } from '@/types/organization';
 import { OrgCard } from '@/components/organizations';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
+import AppLayout from '@/layouts/app-layout';
+import { Organization, School } from '@/types/organization';
+import { Head, Link, router } from '@inertiajs/react';
+import { Building2, Plus, Search } from 'lucide-react';
+import { useState } from 'react';
 
 interface OrganizationsIndexProps {
     organizations: {
@@ -25,7 +31,11 @@ interface OrganizationsIndexProps {
     };
 }
 
-export default function OrganizationsIndex({ organizations, schools, filters }: OrganizationsIndexProps) {
+export default function OrganizationsIndex({
+    organizations,
+    schools,
+    filters,
+}: OrganizationsIndexProps) {
     const [search, setSearch] = useState(filters.search || '');
     const [schoolId, setSchoolId] = useState(filters.school_id || 'all');
     const [mode, setMode] = useState(filters.mode || 'all');
@@ -51,24 +61,33 @@ export default function OrganizationsIndex({ organizations, schools, filters }: 
         setSearch('');
         setSchoolId('all');
         setMode('all');
-        router.get('/organizations', {}, {
-            preserveState: true,
-            preserveScroll: true,
-        });
+        router.get(
+            '/organizations',
+            {},
+            {
+                preserveState: true,
+                preserveScroll: true,
+            },
+        );
     };
 
-    const hasFilters = search || (schoolId && schoolId !== 'all') || (mode && mode !== 'all');
+    const hasFilters =
+        search || (schoolId && schoolId !== 'all') || (mode && mode !== 'all');
 
     return (
-        <AppLayout breadcrumbs={[{ title: 'Organizations', href: '/organizations' }]}>
+        <AppLayout
+            breadcrumbs={[{ title: 'Organizations', href: '/organizations' }]}
+        >
             <Head title="Organizations" />
 
-            <div className="!px-0 p-4 sm:p-6 space-y-6">
+            <div className="space-y-6 p-4 !px-0 sm:p-6">
                 {/* Header */}
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
-                        <h1 className="text-2xl font-bold text-foreground">All Organizations</h1>
-                        <p className="text-muted-foreground mt-1">
+                        <h1 className="text-2xl font-bold text-foreground">
+                            All Organizations
+                        </h1>
+                        <p className="mt-1 text-muted-foreground">
                             Discover and join student organizations on campus
                         </p>
                     </div>
@@ -80,7 +99,7 @@ export default function OrganizationsIndex({ organizations, schools, filters }: 
                         </Button>
                         <Button asChild size="sm">
                             <Link href="/organization-requests/create">
-                                <Plus className="w-4 h-4 mr-1" />
+                                <Plus className="mr-1 h-4 w-4" />
                                 Request Organization
                             </Link>
                         </Button>
@@ -89,9 +108,12 @@ export default function OrganizationsIndex({ organizations, schools, filters }: 
 
                 {/* Filters */}
                 <div className="rounded-xl border p-4">
-                    <form onSubmit={handleSearch} className="flex flex-col md:flex-row gap-4">
-                        <div className="flex-1 relative">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                    <form
+                        onSubmit={handleSearch}
+                        className="flex flex-col gap-4 md:flex-row"
+                    >
+                        <div className="relative flex-1">
+                            <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                             <Input
                                 type="text"
                                 placeholder="Search organizations..."
@@ -100,33 +122,52 @@ export default function OrganizationsIndex({ organizations, schools, filters }: 
                                 className="pl-10"
                             />
                         </div>
-                        <Select value={schoolId} onValueChange={(value) => { setSchoolId(value); }}>
+                        <Select
+                            value={schoolId}
+                            onValueChange={(value) => {
+                                setSchoolId(value);
+                            }}
+                        >
                             <SelectTrigger className="w-full md:w-48">
                                 <SelectValue placeholder="All Schools" />
                             </SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="all">All Schools</SelectItem>
                                 {schools.map((school) => (
-                                    <SelectItem key={school.id} value={String(school.id)}>
+                                    <SelectItem
+                                        key={school.id}
+                                        value={String(school.id)}
+                                    >
                                         {school.name}
                                     </SelectItem>
                                 ))}
                             </SelectContent>
                         </Select>
-                        <Select value={mode} onValueChange={(value) => { setMode(value); }}>
+                        <Select
+                            value={mode}
+                            onValueChange={(value) => {
+                                setMode(value);
+                            }}
+                        >
                             <SelectTrigger className="w-full md:w-40">
                                 <SelectValue placeholder="All Types" />
                             </SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="all">All Types</SelectItem>
-                                <SelectItem value="organization">Organizations</SelectItem>
+                                <SelectItem value="organization">
+                                    Organizations
+                                </SelectItem>
                                 <SelectItem value="page">Pages</SelectItem>
                             </SelectContent>
                         </Select>
                         <div className="flex gap-2">
                             <Button type="submit">Search</Button>
                             {hasFilters && (
-                                <Button type="button" variant="ghost" onClick={clearFilters}>
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    onClick={clearFilters}
+                                >
                                     Clear
                                 </Button>
                             )}
@@ -137,9 +178,12 @@ export default function OrganizationsIndex({ organizations, schools, filters }: 
                 {/* Organizations Grid */}
                 {organizations.data.length > 0 ? (
                     <>
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
                             {organizations.data.map((organization) => (
-                                <OrgCard key={organization.id} organization={organization} />
+                                <OrgCard
+                                    key={organization.id}
+                                    organization={organization}
+                                />
                             ))}
                         </div>
 
@@ -149,28 +193,44 @@ export default function OrganizationsIndex({ organizations, schools, filters }: 
                                 {organizations.links.map((link, index) => (
                                     <Button
                                         key={index}
-                                        variant={link.active ? 'default' : 'outline'}
+                                        variant={
+                                            link.active ? 'default' : 'outline'
+                                        }
                                         size="sm"
                                         disabled={!link.url}
-                                        onClick={() => link.url && router.get(link.url, {}, { preserveState: true })}
-                                        dangerouslySetInnerHTML={{ __html: link.label }}
+                                        onClick={() =>
+                                            link.url &&
+                                            router.get(
+                                                link.url,
+                                                {},
+                                                { preserveState: true },
+                                            )
+                                        }
+                                        dangerouslySetInnerHTML={{
+                                            __html: link.label,
+                                        }}
                                     />
                                 ))}
                             </div>
                         )}
                     </>
                 ) : (
-                    <div className="text-center py-12">
+                    <div className="py-12 text-center">
                         <Building2 className="mx-auto h-12 w-12 text-muted-foreground" />
-                        <h3 className="mt-4 text-lg font-semibold text-foreground">No organizations found</h3>
+                        <h3 className="mt-4 text-lg font-semibold text-foreground">
+                            No organizations found
+                        </h3>
                         <p className="mt-2 text-muted-foreground">
                             {hasFilters
                                 ? 'Try adjusting your search or filters'
-                                : 'Be the first to create an organization!'
-                            }
+                                : 'Be the first to create an organization!'}
                         </p>
                         {hasFilters && (
-                            <Button variant="outline" className="mt-4" onClick={clearFilters}>
+                            <Button
+                                variant="outline"
+                                className="mt-4"
+                                onClick={clearFilters}
+                            >
                                 Clear Filters
                             </Button>
                         )}

@@ -6,7 +6,10 @@ import { type ChatMessage } from '@/types/chat';
  * - "you" when the current user is the target
  * - "Name" for other users
  */
-export function personalizeSystemMessage(message: ChatMessage, currentUserId: number): string {
+export function personalizeSystemMessage(
+    message: ChatMessage,
+    currentUserId: number,
+): string {
     if (message.type !== 'system' || !message.metadata) {
         return message.content || '';
     }
@@ -21,13 +24,20 @@ export function personalizeSystemMessage(message: ChatMessage, currentUserId: nu
     const addedByName = metadata.added_by_name as string | undefined;
 
     // Determine if current user is the actor
-    const isCurrentUserActor = actorId === currentUserId || addedById === currentUserId;
-    const actorDisplayName = isCurrentUserActor ? 'You' : (actorName || addedByName || 'Someone');
+    const isCurrentUserActor =
+        actorId === currentUserId || addedById === currentUserId;
+    const actorDisplayName = isCurrentUserActor
+        ? 'You'
+        : actorName || addedByName || 'Someone';
 
     switch (action) {
         case 'added_to_group': {
-            const addedUserIds = metadata.added_user_ids as number[] | undefined;
-            const addedUserNames = metadata.added_user_names as string[] | undefined;
+            const addedUserIds = metadata.added_user_ids as
+                | number[]
+                | undefined;
+            const addedUserNames = metadata.added_user_names as
+                | string[]
+                | undefined;
 
             if (!addedUserIds || !addedUserNames) {
                 return message.content || '';
@@ -35,7 +45,7 @@ export function personalizeSystemMessage(message: ChatMessage, currentUserId: nu
 
             // Build list of added users with personalization
             const personalizedNames = addedUserNames.map((name, index) =>
-                addedUserIds[index] === currentUserId ? 'you' : name
+                addedUserIds[index] === currentUserId ? 'you' : name,
             );
             const namesString = personalizedNames.join(', ');
 
@@ -43,14 +53,19 @@ export function personalizeSystemMessage(message: ChatMessage, currentUserId: nu
         }
 
         case 'removed_from_group': {
-            const removedUserId = metadata.removed_user_id as number | undefined;
-            const removedUserName = metadata.removed_user_name as string | undefined;
+            const removedUserId = metadata.removed_user_id as
+                | number
+                | undefined;
+            const removedUserName = metadata.removed_user_name as
+                | string
+                | undefined;
 
             if (!removedUserId || !removedUserName) {
                 return message.content || '';
             }
 
-            const targetDisplayName = removedUserId === currentUserId ? 'you' : removedUserName;
+            const targetDisplayName =
+                removedUserId === currentUserId ? 'you' : removedUserName;
 
             return `${actorDisplayName} removed ${targetDisplayName} from the group`;
         }
@@ -61,26 +76,32 @@ export function personalizeSystemMessage(message: ChatMessage, currentUserId: nu
 
         case 'made_admin': {
             const targetUserId = metadata.target_user_id as number | undefined;
-            const targetUserName = metadata.target_user_name as string | undefined;
+            const targetUserName = metadata.target_user_name as
+                | string
+                | undefined;
 
             if (!targetUserId || !targetUserName) {
                 return message.content || '';
             }
 
-            const targetDisplayName = targetUserId === currentUserId ? 'you' : targetUserName;
+            const targetDisplayName =
+                targetUserId === currentUserId ? 'you' : targetUserName;
 
             return `${actorDisplayName} made ${targetDisplayName} an admin`;
         }
 
         case 'removed_admin': {
             const targetUserId = metadata.target_user_id as number | undefined;
-            const targetUserName = metadata.target_user_name as string | undefined;
+            const targetUserName = metadata.target_user_name as
+                | string
+                | undefined;
 
             if (!targetUserId || !targetUserName) {
                 return message.content || '';
             }
 
-            const targetDisplayName = targetUserId === currentUserId ? 'you' : targetUserName;
+            const targetDisplayName =
+                targetUserId === currentUserId ? 'you' : targetUserName;
 
             return `${actorDisplayName} removed ${targetDisplayName} as admin`;
         }
@@ -91,7 +112,7 @@ export function personalizeSystemMessage(message: ChatMessage, currentUserId: nu
 
             // Handle multiple fields
             if (fields && fields.length > 1) {
-                const fieldNames = fields.map(f => {
+                const fieldNames = fields.map((f) => {
                     if (f === 'name') return 'group name';
                     if (f === 'description') return 'group description';
                     if (f === 'avatar') return 'group photo';
@@ -117,7 +138,10 @@ export function personalizeSystemMessage(message: ChatMessage, currentUserId: nu
             // For messages without recognized actions, try basic personalization
             if (message.content && actorName && currentUserId === actorId) {
                 // Replace actor's name at the start with "You"
-                return message.content.replace(new RegExp(`^${escapeRegExp(actorName)}`), 'You');
+                return message.content.replace(
+                    new RegExp(`^${escapeRegExp(actorName)}`),
+                    'You',
+                );
             }
             return message.content || '';
     }
@@ -133,13 +157,16 @@ function escapeRegExp(string: string): string {
 /**
  * Get a short preview of a personalized system message for the sidebar
  */
-export function getSystemMessagePreview(message: ChatMessage, currentUserId: number): string {
+export function getSystemMessagePreview(
+    message: ChatMessage,
+    currentUserId: number,
+): string {
     const personalized = personalizeSystemMessage(message, currentUserId);
-    
+
     // Truncate if too long
     if (personalized.length > 50) {
         return personalized.slice(0, 47) + '...';
     }
-    
+
     return personalized;
 }

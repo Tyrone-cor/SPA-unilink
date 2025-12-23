@@ -1,40 +1,39 @@
-import * as React from 'react';
-import { format, isToday, isYesterday, isSameDay } from 'date-fns';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
-import Microlink from '@microlink/react';
-import { VoiceMessageBubble } from './voice-message-bubble';
-import {
-    MoreVertical,
-    Reply,
-    Trash2,
-    Copy,
-    Download,
-    Play,
-    Pause,
-    FileText,
-    Image as ImageIcon,
-    Film,
-    Loader2,
-    Check,
-    AlertCircle,
-    Pencil,
-} from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { personalizeSystemMessage } from '@/lib/system-message-utils';
-import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
-import { type ChatMessage, type ChatAttachment, type TypingUser } from '@/types/chat';
-import { type User } from '@/types';
 import { useClipboard } from '@/hooks/use-clipboard';
+import { personalizeSystemMessage } from '@/lib/system-message-utils';
+import { cn } from '@/lib/utils';
+import { type User } from '@/types';
+import {
+    type ChatAttachment,
+    type ChatMessage,
+    type TypingUser,
+} from '@/types/chat';
+import Microlink from '@microlink/react';
+import { format, isSameDay, isToday, isYesterday } from 'date-fns';
+import {
+    AlertCircle,
+    Check,
+    Copy,
+    Download,
+    FileText,
+    Loader2,
+    MoreVertical,
+    Pencil,
+    Reply,
+    Trash2,
+} from 'lucide-react';
+import * as React from 'react';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+import { VoiceMessageBubble } from './voice-message-bubble';
 
 const DEFAULT_AVATAR = '/default-avatar.svg';
 
@@ -42,7 +41,8 @@ const DEFAULT_AVATAR = '/default-avatar.svg';
 const URL_REGEX = /https?:\/\/[^\s<]+[^<.,:;"')\]\s]/g;
 
 // Emoji-only regex pattern - matches strings that contain only emojis (and whitespace)
-const EMOJI_ONLY_REGEX = /^[\s]*(?:[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]|[\u{1F000}-\u{1F02F}]|[\u{1F0A0}-\u{1F0FF}]|[\u{1F100}-\u{1F64F}]|[\u{1F680}-\u{1F6FF}]|[\u{FE00}-\u{FE0F}]|[\u{1F900}-\u{1F9FF}]|[\u{1FA00}-\u{1FA6F}]|[\u{1FA70}-\u{1FAFF}]|[\u{200D}]|[\u{20E3}]|[\u{FE0F}])+[\s]*$/u;
+const EMOJI_ONLY_REGEX =
+    /^[\s]*(?:[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]|[\u{1F000}-\u{1F02F}]|[\u{1F0A0}-\u{1F0FF}]|[\u{1F100}-\u{1F64F}]|[\u{1F680}-\u{1F6FF}]|[\u{FE00}-\u{FE0F}]|[\u{1F900}-\u{1F9FF}]|[\u{1FA00}-\u{1FA6F}]|[\u{1FA70}-\u{1FAFF}]|[\u{200D}]|[\u{20E3}]|[\u{FE0F}])+[\s]*$/u;
 
 // Extract URLs from message content
 function extractUrls(content: string): string[] {
@@ -57,8 +57,19 @@ function isLinkOnlyMessage(content: string | null | undefined): boolean {
     const urls = extractUrls(trimmed);
     // If the entire content is just one or more URLs with no other text
     if (urls.length === 0) return false;
-    const contentWithoutUrls = urls.reduce((acc, url) => acc.replace(url, '').trim(), trimmed);
+    const contentWithoutUrls = urls.reduce(
+        (acc, url) => acc.replace(url, '').trim(),
+        trimmed,
+    );
     return contentWithoutUrls.length === 0;
+}
+
+// Get friendly label for link-only messages
+function getLinkLabel(content: string | null | undefined, senderName?: string): string {
+    if (!content || !isLinkOnlyMessage(content)) return '';
+    const urls = extractUrls(content);
+    const label = urls.length === 1 ? 'a link' : `${urls.length} links`;
+    return senderName ? `${senderName} sent ${label}` : `Sent ${label}`;
 }
 
 // Check if a message contains only emojis
@@ -67,18 +78,54 @@ function isEmojiOnlyMessage(content: string | null | undefined): boolean {
     return EMOJI_ONLY_REGEX.test(content);
 }
 
+// Check if a message contains only a Tenor GIF
+function isGifOnlyMessage(content: string | null | undefined): boolean {
+    if (!content) return false;
+    const trimmed = content.trim();
+    // Match any markdown format (with or without !) containing tenor.com URLs
+    // Also check if the content just contains a tenor.com URL (could be in markdown)
+    const gifMarkdownRegex = /^!?\[.*?\]\(https:\/\/media\.tenor\.com\/[^)]+\)$/;
+    const containsTenorUrl = /https:\/\/media\.tenor\.com\//i.test(trimmed);
+    
+    // If it contains tenor URL and looks like markdown or is just the URL
+    if (containsTenorUrl) {
+        // Check if it's markdown format or just URL
+        const isMarkdown = /^!?\[.*?\]\(https:\/\//i.test(trimmed);
+        const isJustUrl = /^https:\/\/media\.tenor\.com\//.test(trimmed) && !trimmed.includes(' ');
+        return isMarkdown || isJustUrl;
+    }
+    
+    return gifMarkdownRegex.test(trimmed);
+}
+
+// Extract friendly label for GIF messages
+function getGifLabel(content: string | null | undefined, senderName?: string): string {
+    if (!content || !isGifOnlyMessage(content)) return '';
+    return senderName ? `${senderName} sent a GIF` : 'Sent a GIF';
+}
+
 // Determine message type for styling purposes
-type MessageDisplayType = 'text' | 'link-only' | 'emoji-only' | 'attachment-only' | 'mixed';
+type MessageDisplayType =
+    | 'text'
+    | 'link-only'
+    | 'emoji-only'
+    | 'attachment-only'
+    | 'gif-only'
+    | 'mixed';
 
 function getMessageDisplayType(message: ChatMessage): MessageDisplayType {
     const hasContent = !!message.content?.trim();
-    const hasAttachments = message.attachments && message.attachments.length > 0;
-    
+    const hasAttachments =
+        message.attachments && message.attachments.length > 0;
+
     if (!hasContent && hasAttachments) {
         return 'attachment-only';
     }
-    
+
     if (hasContent && !hasAttachments) {
+        if (isGifOnlyMessage(message.content)) {
+            return 'gif-only';
+        }
         if (isLinkOnlyMessage(message.content)) {
             return 'link-only';
         }
@@ -86,16 +133,22 @@ function getMessageDisplayType(message: ChatMessage): MessageDisplayType {
             return 'emoji-only';
         }
     }
-    
+
     if (hasContent && hasAttachments) {
         return 'mixed';
     }
-    
+
     return 'text';
 }
 
 // Link preview component using Microlink
-function LinkPreview({ url, compact = false }: { url: string; compact?: boolean }) {
+function LinkPreview({
+    url,
+    compact = false,
+}: {
+    url: string;
+    compact?: boolean;
+}) {
     const [hasError, setHasError] = React.useState(false);
 
     if (hasError) {
@@ -134,7 +187,7 @@ interface MessageAreaProps {
 function TypingIndicator({ users }: { users: TypingUser[] }) {
     if (users.length === 0) return null;
 
-    const names = users.map(u => u.name.split(' ')[0]).join(', ');
+    const names = users.map((u) => u.name.split(' ')[0]).join(', ');
 
     return (
         <div className="flex items-center gap-2 px-4 py-2 text-sm text-muted-foreground">
@@ -143,7 +196,9 @@ function TypingIndicator({ users }: { users: TypingUser[] }) {
                 <span className="animate-bounce delay-100">•</span>
                 <span className="animate-bounce delay-200">•</span>
             </div>
-            <span>{names} {users.length === 1 ? 'is' : 'are'} typing...</span>
+            <span>
+                {names} {users.length === 1 ? 'is' : 'are'} typing...
+            </span>
         </div>
     );
 }
@@ -166,11 +221,22 @@ function DateSeparator({ date }: { date: Date }) {
     );
 }
 
-function AttachmentPreview({ attachment, onClick, noBubble = false, isOwn = false }: { attachment: ChatAttachment; onClick?: () => void; noBubble?: boolean; isOwn?: boolean }) {
+function AttachmentPreview({
+    attachment,
+    onClick,
+    noBubble = false,
+    isOwn = false,
+}: {
+    attachment: ChatAttachment;
+    onClick?: () => void;
+    noBubble?: boolean;
+    isOwn?: boolean;
+}) {
     // Determine if this is actually an audio file (including video/webm voice recordings)
     // Check by: 1) file_type is 'audio', OR 2) it's a webm file with audio_ prefix in filename
     const filename = attachment.original_filename || attachment.filename || '';
-    const isVoiceRecording = filename.startsWith('audio_') && filename.endsWith('.webm');
+    const isVoiceRecording =
+        filename.startsWith('audio_') && filename.endsWith('.webm');
     const isAudioFile = attachment.file_type === 'audio' || isVoiceRecording;
 
     if (attachment.file_type === 'image') {
@@ -178,7 +244,7 @@ function AttachmentPreview({ attachment, onClick, noBubble = false, isOwn = fals
             <button
                 onClick={onClick}
                 className={cn(
-                    'relative max-w-xs cursor-pointer overflow-hidden hover:opacity-90 transition-opacity',
+                    'relative max-w-xs cursor-pointer overflow-hidden transition-opacity hover:opacity-90',
                     !noBubble && 'rounded-lg',
                 )}
             >
@@ -187,7 +253,7 @@ function AttachmentPreview({ attachment, onClick, noBubble = false, isOwn = fals
                     alt={attachment.original_filename}
                     className={cn(
                         'max-h-64 rounded-md object-cover',
-                        !noBubble && 'rounded-lg'
+                        !noBubble && 'rounded-lg',
                     )}
                     loading="lazy"
                 />
@@ -197,17 +263,17 @@ function AttachmentPreview({ attachment, onClick, noBubble = false, isOwn = fals
 
     // Handle audio files (including misclassified video/webm voice recordings)
     if (isAudioFile) {
-        return (
-            <VoiceMessageBubble
-                src={attachment.url}
-                isSent={isOwn}
-            />
-        );
+        return <VoiceMessageBubble src={attachment.url} isSent={isOwn} />;
     }
 
     if (attachment.file_type === 'video') {
         return (
-            <div className={cn('relative max-w-xs cursor-pointer overflow-hidden', !noBubble && 'rounded-lg')}>
+            <div
+                className={cn(
+                    'relative max-w-xs cursor-pointer overflow-hidden',
+                    !noBubble && 'rounded-lg',
+                )}
+            >
                 <video
                     src={attachment.url}
                     controls
@@ -224,15 +290,22 @@ function AttachmentPreview({ attachment, onClick, noBubble = false, isOwn = fals
             href={attachment.url}
             download={attachment.original_filename}
             className={cn(
-                'flex items-center gap-3 hover:bg-muted transition-colors',
-                !noBubble && 'rounded-lg bg-tertiary/50 p-3'
+                'flex items-center gap-3 transition-colors hover:bg-muted',
+                !noBubble && 'rounded-lg bg-tertiary/50 p-3',
             )}
         >
-            <div className={cn('flex h-10 w-10 items-center justify-center rounded-lg', !noBubble && 'bg-primary/10')}>
+            <div
+                className={cn(
+                    'flex h-10 w-10 items-center justify-center rounded-lg',
+                    !noBubble && 'bg-primary/10',
+                )}
+            >
                 <FileText className="!h-5 !w-5 text-primary" />
             </div>
-            <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium truncate">{attachment.original_filename}</p>
+            <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium">
+                    {attachment.original_filename}
+                </p>
                 <p className="text-xs text-muted-foreground">
                     {(attachment.file_size / 1024 / 1024).toFixed(2)} MB
                 </p>
@@ -272,15 +345,22 @@ function MessageBubble({
         const deletedTime = format(new Date(message.deleted_at), 'h:mm a');
 
         return (
-            <div className={cn('group flex gap-2', isOwn ? 'flex-row-reverse' : 'flex-row')}>
+            <div
+                className={cn(
+                    'group flex gap-2',
+                    isOwn ? 'flex-row-reverse' : 'flex-row',
+                )}
+            >
                 {/* Avatar placeholder for alignment */}
                 {!isOwn && <div className="w-8 shrink-0" />}
-                
-                <div className={cn(
-                    'rounded-2xl px-4 py-2 max-w-[75%] border border-dashed',
-                    'bg-muted/30 border-muted-foreground/20'
-                )}>
-                    <p className="text-sm italic text-muted-foreground">
+
+                <div
+                    className={cn(
+                        'max-w-[75%] rounded-2xl border border-dashed px-4 py-2',
+                        'border-muted-foreground/20 bg-muted/30',
+                    )}
+                >
+                    <p className="text-sm text-muted-foreground italic">
                         {displayText}
                     </p>
                     <span className="text-[10px] text-muted-foreground/70">
@@ -294,59 +374,96 @@ function MessageBubble({
     if (message.type === 'system') {
         // Personalize system messages based on current user's perspective
         const displayContent = personalizeSystemMessage(message, currentUserId);
-        
+
         return (
             <div className="flex justify-center py-2">
-                <span className="text-xs text-muted-foreground bg-muted/50 px-3 py-1 rounded-full">
+                <span className="rounded-full bg-muted/50 px-3 py-1 text-xs text-muted-foreground">
                     {displayContent}
                 </span>
             </div>
         );
     }
 
-    const initials = message.user?.name
-        ?.split(' ')
-        .map(n => n[0])
-        .join('')
-        .toUpperCase()
-        .slice(0, 2) || '??';
+    const initials =
+        message.user?.name
+            ?.split(' ')
+            .map((n) => n[0])
+            .join('')
+            .toUpperCase()
+            .slice(0, 2) || '??';
 
     // Determine display type for conditional styling
     const displayType = getMessageDisplayType(message);
-    const shouldShowBackground = displayType === 'text' || displayType === 'mixed';
+    const shouldShowBackground =
+        displayType === 'text' || displayType === 'mixed';
     const isLinkOnly = displayType === 'link-only';
     const isEmojiOnly = displayType === 'emoji-only';
     const isAttachmentOnly = displayType === 'attachment-only';
+    const isGifOnly = displayType === 'gif-only';
 
     // Prepare image-only attachments for multi-image layout
-    const imageAttachments = (message.attachments || []).filter(a => a.file_type === 'image');
+    const imageAttachments = (message.attachments || []).filter(
+        (a) => a.file_type === 'image',
+    );
 
     return (
-        <div className={cn('group flex gap-2', isOwn ? 'flex-row-reverse' : 'flex-row')}>
+        <div
+            className={cn(
+                'group flex gap-2',
+                isOwn ? 'flex-row-reverse' : 'flex-row',
+            )}
+        >
             {/* Avatar - only show for received messages */}
             {!isOwn && (
                 <div className="w-8 shrink-0">
                     {showAvatar && (
                         <Avatar className="!h-8 !w-8">
-                            <AvatarImage src={String(message.user?.avatar_url || (message.user?.avatar ? `/storage/${message.user.avatar}` : DEFAULT_AVATAR))} alt={message.user?.name || ''} />
+                            <AvatarImage
+                                src={String(
+                                    message.user?.avatar_url ||
+                                        (message.user?.avatar
+                                            ? `/storage/${message.user.avatar}`
+                                            : DEFAULT_AVATAR),
+                                )}
+                                alt={message.user?.name || ''}
+                            />
                             <AvatarFallback className="text-xs">
-                                <img src={DEFAULT_AVATAR} alt={message.user?.name || ''} className="h-full w-full object-cover" />
+                                <img
+                                    src={DEFAULT_AVATAR}
+                                    alt={message.user?.name || ''}
+                                    className="h-full w-full object-cover"
+                                />
                             </AvatarFallback>
                         </Avatar>
                     )}
                 </div>
             )}
 
-            <div className={cn('flex flex-col max-w-[75%] min-w-0 gap-1', isOwn && 'items-end')}>
+            <div
+                className={cn(
+                    'flex max-w-[75%] min-w-0 flex-col gap-1',
+                    isOwn && 'items-end',
+                )}
+            >
                 {/* Reply preview */}
                 {message.reply_to && (
-                    <div className={cn(
-                        'rounded-lg px-3 py-1.5 text-xs border-l-2 max-w-full',
-                        isOwn ? 'bg-primary/5 border-primary/50' : 'bg-muted/50 border-muted-foreground/50'
-                    )}>
-                        <span className="font-medium">{message.reply_to.user?.name}</span>
+                    <div
+                        className={cn(
+                            'max-w-full rounded-lg border-l-2 px-3 py-1.5 text-xs',
+                            isOwn
+                                ? 'border-primary/50 bg-primary/5'
+                                : 'border-muted-foreground/50 bg-muted/50',
+                        )}
+                    >
+                        <span className="font-medium">
+                            {message.reply_to.user?.name}
+                        </span>
                         <p className="truncate text-muted-foreground">
-                            {message.reply_to.content?.slice(0, 50) || 'Attachment'}
+                            {isGifOnlyMessage(message.reply_to.content)
+                                ? getGifLabel(message.reply_to.content, message.reply_to.user?.name)
+                                : isLinkOnlyMessage(message.reply_to.content)
+                                  ? getLinkLabel(message.reply_to.content, message.reply_to.user?.name)
+                                  : message.reply_to.content?.slice(0, 50) || 'Attachment'}
                         </p>
                     </div>
                 )}
@@ -354,65 +471,119 @@ function MessageBubble({
                 {/* Message content */}
                 <div
                     className={cn(
-                        'min-w-0 max-w-full break-words',
+                        'max-w-full min-w-0 break-words',
                         // Only apply background and padding for text or mixed messages
                         shouldShowBackground && 'rounded-2xl px-4 py-2',
-                        shouldShowBackground && (isOwn
-                            ? 'bg-primary text-primary-foreground rounded-br-sm'
-                            : 'bg-tertiary/50 rounded-bl-sm'),
+                        shouldShowBackground &&
+                            (isOwn
+                                ? 'rounded-br-sm bg-primary text-primary-foreground'
+                                : 'rounded-bl-sm bg-tertiary/50'),
                         // Emoji-only messages should have no top padding when compact
                         isEmojiOnly && 'mt-[-6px]',
                     )}
                 >
                     {/* Sender name for group chats */}
                     {!isOwn && showAvatar && shouldShowBackground && (
-                        <p className="text-xs font-medium mb-1 opacity-70">
+                        <p className="mb-1 text-xs font-medium opacity-70">
                             {message.user?.name}
                         </p>
                     )}
 
-                    {/* Text content with markdown - hide for link-only messages */}
-                    {message.content && !isLinkOnly && (
-                        <div className={cn(
-                            'prose prose-sm max-w-full break-words overflow-hidden [&>*]:break-words [&_pre]:overflow-x-auto [&_pre]:max-w-full',
-                            isOwn && shouldShowBackground ? 'prose-invert' : 'dark:prose-invert',
-                            // Larger emoji size for emoji-only messages, remove margins/padding
-                            isEmojiOnly && 'text-4xl leading-tight [&>p]:m-0 [&>p]:p-0'
-                        )}>
+                    {/* Text content with markdown - hide for link-only and gif-only messages */}
+                    {message.content && !isLinkOnly && !isGifOnly && (
+                        <div
+                            className={cn(
+                                'prose prose-sm max-w-full overflow-hidden break-words [&_pre]:max-w-full [&_pre]:overflow-x-auto [&>*]:break-words',
+                                isOwn && shouldShowBackground
+                                    ? 'prose-invert'
+                                    : 'dark:prose-invert',
+                                // Larger emoji size for emoji-only messages, remove margins/padding
+                                isEmojiOnly &&
+                                    'text-4xl leading-tight [&>p]:m-0 [&>p]:p-0',
+                            )}
+                        >
                             <ReactMarkdown remarkPlugins={[remarkGfm]}>
                                 {message.content}
                             </ReactMarkdown>
                         </div>
                     )}
 
-                    {/* Link previews for URLs in the message */}
-                    {message.content && (() => {
-                        const urls = extractUrls(message.content);
-                        // Only show first link preview to avoid cluttering the chat
-                        const firstUrl = urls[0];
-                        return firstUrl ? <LinkPreview key={firstUrl} url={firstUrl} compact={!shouldShowBackground} /> : null;
+                    {/* GIF preview for gif-only messages */}
+                    {isGifOnly && message.content && (() => {
+                        const gifMatch = message.content.match(/!?\[.*?\]\((https:\/\/media\.tenor\.com\/[^)]+)\)/);
+                        if (gifMatch && gifMatch[1]) {
+                            return (
+                                <img
+                                    src={gifMatch[1]}
+                                    alt="GIF"
+                                    className="w-full max-w-xs sm:max-w-sm md:max-w-md rounded-lg object-contain"
+                                    style={{ maxHeight: 'min(280px, 50vh)' }}
+                                    loading="lazy"
+                                />
+                            );
+                        }
+                        return null;
                     })()}
 
-                    {/* Attachments */}
-                    {message.attachments && message.attachments.length > 0 && (
+                    {/* Link previews for URLs in the message */}
+                    {message.content && !isGifOnly &&
                         (() => {
-                            const allImages = imageAttachments.length > 0 && imageAttachments.length === (message.attachments || []).length;
+                            const urls = extractUrls(message.content);
+                            // Only show first link preview to avoid cluttering the chat
+                            const firstUrl = urls[0];
+                            return firstUrl ? (
+                                <LinkPreview
+                                    key={firstUrl}
+                                    url={firstUrl}
+                                    compact={!shouldShowBackground}
+                                />
+                            ) : null;
+                        })()}
+
+                    {/* Attachments */}
+                    {message.attachments &&
+                        message.attachments.length > 0 &&
+                        (() => {
+                            const allImages =
+                                imageAttachments.length > 0 &&
+                                imageAttachments.length ===
+                                    (message.attachments || []).length;
 
                             if (allImages && imageAttachments.length > 1) {
-                                const cols = imageAttachments.length === 2 ? 'grid-cols-2' : imageAttachments.length === 3 ? 'grid-cols-3' : 'grid-cols-2 md:grid-cols-3';
+                                const cols =
+                                    imageAttachments.length === 2
+                                        ? 'grid-cols-2'
+                                        : imageAttachments.length === 3
+                                          ? 'grid-cols-3'
+                                          : 'grid-cols-2 md:grid-cols-3';
 
                                 return (
-                                    <div className={cn(shouldShowBackground && 'mt-2', 'grid gap-2', cols)}>
+                                    <div
+                                        className={cn(
+                                            shouldShowBackground && 'mt-2',
+                                            'grid gap-2',
+                                            cols,
+                                        )}
+                                    >
                                         {imageAttachments.map((attachment) => (
                                             <button
                                                 key={attachment.id}
-                                                onClick={() => onImageClick(attachment.url)}
-                                                className={cn('relative w-full overflow-hidden', !shouldShowBackground ? '' : 'rounded-lg')}
+                                                onClick={() =>
+                                                    onImageClick(attachment.url)
+                                                }
+                                                className={cn(
+                                                    'relative w-full overflow-hidden',
+                                                    !shouldShowBackground
+                                                        ? ''
+                                                        : 'rounded-lg',
+                                                )}
                                             >
                                                 <img
                                                     src={attachment.url}
-                                                    alt={attachment.original_filename}
-                                                    className="w-full rounded-md h-36 object-cover"
+                                                    alt={
+                                                        attachment.original_filename
+                                                    }
+                                                    className="h-36 w-full rounded-md object-cover"
                                                     loading="lazy"
                                                 />
                                             </button>
@@ -422,43 +593,67 @@ function MessageBubble({
                             }
 
                             return (
-                                <div className={cn(shouldShowBackground && 'mt-2', shouldShowBackground ? 'space-y-2' : 'space-y-0')}>
-                                    {message.attachments.map(attachment => (
+                                <div
+                                    className={cn(
+                                        shouldShowBackground && 'mt-2',
+                                        shouldShowBackground
+                                            ? 'space-y-2'
+                                            : 'space-y-0',
+                                    )}
+                                >
+                                    {message.attachments.map((attachment) => (
                                         <AttachmentPreview
                                             key={attachment.id}
                                             attachment={attachment}
                                             onClick={
                                                 attachment.file_type === 'image'
-                                                    ? () => onImageClick(attachment.url)
+                                                    ? () =>
+                                                          onImageClick(
+                                                              attachment.url,
+                                                          )
                                                     : undefined
                                             }
-                                            noBubble={!shouldShowBackground && attachment.file_type !== 'document'}
+                                            noBubble={
+                                                !shouldShowBackground &&
+                                                attachment.file_type !==
+                                                    'document'
+                                            }
                                             isOwn={isOwn}
                                         />
                                     ))}
                                 </div>
                             );
-                        })()
-                    )}
+                        })()}
 
                     {/* Timestamp and edited indicator */}
-                    <div className={cn(
-                        (shouldShowBackground ? 'mt-1' : 'mt-0') + ' flex items-center gap-1 text-[10px]',
-                        isOwn && shouldShowBackground ? 'text-primary-foreground/70' : 'text-muted-foreground'
-                    )}>
-                        <span>{format(new Date(message.created_at), 'h:mm a')}</span>
+                    <div
+                        className={cn(
+                            (shouldShowBackground ? 'mt-1' : 'mt-0') +
+                                ' flex items-center gap-1 text-[10px]',
+                            isOwn && shouldShowBackground
+                                ? 'text-primary-foreground/70'
+                                : 'text-muted-foreground',
+                        )}
+                    >
+                        <span>
+                            {format(new Date(message.created_at), 'h:mm a')}
+                        </span>
                         {message.is_edited && <span>(edited)</span>}
                     </div>
                 </div>
 
                 {/* Message status indicator - only visible to sender */}
                 {isOwn && message._status && (
-                    <div className={cn(
-                        'flex items-center gap-1 text-[10px] mt-0.5',
-                        message._status === 'sending' && 'text-muted-foreground',
-                        message._status === 'sent' && 'text-green-600 dark:text-green-400',
-                        message._status === 'failed' && 'text-destructive'
-                    )}>
+                    <div
+                        className={cn(
+                            'mt-0.5 flex items-center gap-1 text-[10px]',
+                            message._status === 'sending' &&
+                                'text-muted-foreground',
+                            message._status === 'sent' &&
+                                'text-green-600 dark:text-green-400',
+                            message._status === 'failed' && 'text-destructive',
+                        )}
+                    >
                         {message._status === 'sending' && (
                             <>
                                 <Loader2 className="!h-3 !w-3 animate-spin" />
@@ -487,15 +682,19 @@ function MessageBubble({
                     'opacity-100',
 
                     // On large screens: hidden by default, show on hover
-                    'xl:opacity-0 lg:group-hover:opacity-100',
+                    'lg:group-hover:opacity-100 xl:opacity-0',
 
                     // Transitions + layout rules
-                    'transition-opacity shrink-0 self-center'
+                    'shrink-0 self-center transition-opacity',
                 )}
             >
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="!h-6 !w-6">
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            className="!h-6 !w-6"
+                        >
                             <MoreVertical className="!h-4 !w-4" />
                         </Button>
                     </DropdownMenuTrigger>
@@ -504,20 +703,25 @@ function MessageBubble({
                             <Reply className="mr-2 !h-4 !w-4" />
                             Reply
                         </DropdownMenuItem>
-                        {message.content && (
-                            <DropdownMenuItem onClick={() => copy(message.content || '')}>
+                        {message.content && !isGifOnlyMessage(message.content) && (
+                            <DropdownMenuItem
+                                onClick={() => copy(message.content || '')}
+                            >
                                 <Copy className="mr-2 !h-4 !w-4" />
                                 Copy
                             </DropdownMenuItem>
                         )}
-                        {isOwn && message.content && (
+                        {isOwn && message.content && !isGifOnlyMessage(message.content) && (
                             <DropdownMenuItem onClick={onEdit}>
                                 <Pencil className="mr-2 !h-4 !w-4" />
                                 Edit
                             </DropdownMenuItem>
                         )}
                         {isOwn && (
-                            <DropdownMenuItem onClick={onDelete} className="text-destructive">
+                            <DropdownMenuItem
+                                onClick={onDelete}
+                                className="text-destructive"
+                            >
                                 <Trash2 className="mr-2 !h-4 !w-4" />
                                 Delete
                             </DropdownMenuItem>
@@ -570,23 +774,28 @@ export function MessageArea({
 
     // Preserve scroll position when loading older messages using scrollHeight difference
     React.useLayoutEffect(() => {
-        if (isLoadingOlderRef.current && containerRef.current && prevScrollHeightRef.current > 0) {
+        if (
+            isLoadingOlderRef.current &&
+            containerRef.current &&
+            prevScrollHeightRef.current > 0
+        ) {
             const newScrollHeight = containerRef.current.scrollHeight;
-            const heightDifference = newScrollHeight - prevScrollHeightRef.current;
+            const heightDifference =
+                newScrollHeight - prevScrollHeightRef.current;
             const newScrollTop = prevScrollTopRef.current + heightDifference;
-            
+
             // Set new scroll position to maintain the same content in view
             containerRef.current.scrollTop = newScrollTop;
-            
+
             // Mark that we just loaded older messages to prevent other effects from scrolling
             // This will be reset after a delay to allow async operations to complete
             justLoadedOlderRef.current = true;
-            
+
             // Reset the flag after a delay to allow image loading callbacks to also be blocked
             setTimeout(() => {
                 justLoadedOlderRef.current = false;
             }, 1500);
-            
+
             // Reset other flags
             isLoadingOlderRef.current = false;
             prevScrollHeightRef.current = 0;
@@ -597,67 +806,82 @@ export function MessageArea({
     }, [messages]);
 
     // Helper function to scroll to bottom - respects the justLoadedOlderRef flag
-    const scrollToBottom = React.useCallback((behavior: ScrollBehavior = 'instant') => {
-        // Don't scroll to bottom if we just loaded older messages
-        if (justLoadedOlderRef.current) return;
-        
-        if (containerRef.current) {
-            containerRef.current.scrollTop = containerRef.current.scrollHeight;
-        }
-    }, []);
+    const scrollToBottom = React.useCallback(
+        (behavior: ScrollBehavior = 'instant') => {
+            // Don't scroll to bottom if we just loaded older messages
+            if (justLoadedOlderRef.current) return;
+
+            if (containerRef.current) {
+                containerRef.current.scrollTop =
+                    containerRef.current.scrollHeight;
+            }
+        },
+        [],
+    );
 
     // Helper function to wait for all images in an element and then scroll
-    const waitForImagesAndScroll = React.useCallback((container: HTMLElement, immediate: boolean = false) => {
-        const images = container.querySelectorAll('img');
-        
-        // Immediate scroll first for instant feedback
-        if (immediate) {
-            requestAnimationFrame(() => scrollToBottom());
-        }
-        
-        if (images.length === 0) {
-            if (!immediate) {
+    const waitForImagesAndScroll = React.useCallback(
+        (container: HTMLElement, immediate: boolean = false) => {
+            const images = container.querySelectorAll('img');
+
+            // Immediate scroll first for instant feedback
+            if (immediate) {
                 requestAnimationFrame(() => scrollToBottom());
             }
-            return;
-        }
 
-        let loadedCount = 0;
-        const totalImages = images.length;
-        let hasScrolled = false;
-
-        const doScroll = () => {
-            if (hasScrolled) return;
-            hasScrolled = true;
-            requestAnimationFrame(() => scrollToBottom());
-        };
-
-        images.forEach((img) => {
-            const imgElement = img as HTMLImageElement;
-            if (imgElement.complete && imgElement.naturalHeight > 0) {
-                loadedCount++;
-                if (loadedCount === totalImages) {
-                    doScroll();
+            if (images.length === 0) {
+                if (!immediate) {
+                    requestAnimationFrame(() => scrollToBottom());
                 }
-            } else {
-                imgElement.addEventListener('load', () => {
-                    loadedCount++;
-                    if (loadedCount === totalImages) {
-                        doScroll();
-                    }
-                }, { once: true });
-                imgElement.addEventListener('error', () => {
-                    loadedCount++;
-                    if (loadedCount === totalImages) {
-                        doScroll();
-                    }
-                }, { once: true });
+                return;
             }
-        });
 
-        // Fallback: scroll after timeout in case images don't load
-        setTimeout(doScroll, 1000);
-    }, [scrollToBottom]);
+            let loadedCount = 0;
+            const totalImages = images.length;
+            let hasScrolled = false;
+
+            const doScroll = () => {
+                if (hasScrolled) return;
+                hasScrolled = true;
+                requestAnimationFrame(() => scrollToBottom());
+            };
+
+            images.forEach((img) => {
+                const imgElement = img as HTMLImageElement;
+                if (imgElement.complete && imgElement.naturalHeight > 0) {
+                    loadedCount++;
+                    if (loadedCount === totalImages) {
+                        doScroll();
+                    }
+                } else {
+                    imgElement.addEventListener(
+                        'load',
+                        () => {
+                            loadedCount++;
+                            if (loadedCount === totalImages) {
+                                doScroll();
+                            }
+                        },
+                        { once: true },
+                    );
+                    imgElement.addEventListener(
+                        'error',
+                        () => {
+                            loadedCount++;
+                            if (loadedCount === totalImages) {
+                                doScroll();
+                            }
+                        },
+                        { once: true },
+                    );
+                }
+            });
+
+            // Fallback: scroll after timeout in case images don't load
+            setTimeout(doScroll, 1000);
+        },
+        [scrollToBottom],
+    );
 
     // Use MutationObserver to detect when new images are added to the DOM
     // This handles optimistic updates with blob URLs
@@ -666,10 +890,18 @@ export function MessageArea({
 
         const observer = new MutationObserver((mutations) => {
             // Don't scroll to bottom if we're loading older messages or navigating to a specific message
-            if (isLoadingOlderRef.current || justLoadedOlderRef.current || isNavigatingToMessage) return;
-            
+            if (
+                isLoadingOlderRef.current ||
+                justLoadedOlderRef.current ||
+                isNavigatingToMessage
+            )
+                return;
+
             for (const mutation of mutations) {
-                if (mutation.type === 'childList' && mutation.addedNodes.length > 0) {
+                if (
+                    mutation.type === 'childList' &&
+                    mutation.addedNodes.length > 0
+                ) {
                     // Check if any added nodes contain images
                     mutation.addedNodes.forEach((node) => {
                         if (node instanceof HTMLElement) {
@@ -714,16 +946,16 @@ export function MessageArea({
             });
         });
     }, [messages, waitForImagesAndScroll, isNavigatingToMessage]);
-    
+
     // Auto-scroll when new messages arrive (not on initial load - handled above)
     React.useEffect(() => {
         if (messages.length === 0) return;
-        
+
         // Skip if we're loading older messages - the layoutEffect handles scroll preservation
         if (isLoadingOlderRef.current) {
             return;
         }
-        
+
         // Skip if we just finished loading older messages - don't scroll or do anything
         // The justLoadedOlderRef flag is managed by the layoutEffect with a timeout
         if (justLoadedOlderRef.current) {
@@ -736,23 +968,26 @@ export function MessageArea({
             prevMessageCountRef.current = messages.length;
             return;
         }
-        
+
         const prevCount = prevMessageCountRef.current;
         const currentCount = messages.length;
-        
+
         // Skip if this is the first load (handled by layoutEffect above)
         if (!hasScrolledRef.current) return;
-        
+
         // Check if this is a new message (not older messages loaded at top)
         // A new message is when count increases by a small amount (1-3 usually)
         // Loading older messages typically adds many more messages at once
-        const wasNewMessage = prevCount > 0 && currentCount > prevCount && (currentCount - prevCount) <= 5;
-        
+        const wasNewMessage =
+            prevCount > 0 &&
+            currentCount > prevCount &&
+            currentCount - prevCount <= 5;
+
         // Scroll when new messages arrive (not older messages)
         if (wasNewMessage && containerRef.current) {
             // Scroll immediately for instant feedback
             requestAnimationFrame(() => scrollToBottom());
-            
+
             // The MutationObserver will handle scrolling again after images load
             // Also add a fallback scroll after a short delay
             setTimeout(() => scrollToBottom(), 300);
@@ -765,32 +1000,48 @@ export function MessageArea({
     // Scroll to bottom when typing indicator appears
     React.useEffect(() => {
         if (typingUsers.length > 0 && bottomRef.current) {
-            bottomRef.current.scrollIntoView({ behavior: 'smooth', block: 'end' });
+            bottomRef.current.scrollIntoView({
+                behavior: 'smooth',
+                block: 'end',
+            });
         }
     }, [typingUsers]);
 
     // Infinite scroll handler
-    const handleScroll = React.useCallback((e: React.UIEvent<HTMLDivElement>) => {
-        const target = e.currentTarget;
-        // Since messages are reversed (newest first displayed at bottom),
-        // we load more when scrolling up (near top)
-        if (target.scrollTop < 100 && hasMore && !isLoading && !isLoadingOlderRef.current) {
-            // Save scroll state for position preservation
-            isLoadingOlderRef.current = true;
-            prevScrollHeightRef.current = target.scrollHeight;
-            prevScrollTopRef.current = target.scrollTop;
-            onLoadMore();
-        }
-    }, [hasMore, isLoading, onLoadMore]);
+    const handleScroll = React.useCallback(
+        (e: React.UIEvent<HTMLDivElement>) => {
+            const target = e.currentTarget;
+            // Since messages are reversed (newest first displayed at bottom),
+            // we load more when scrolling up (near top)
+            if (
+                target.scrollTop < 100 &&
+                hasMore &&
+                !isLoading &&
+                !isLoadingOlderRef.current
+            ) {
+                // Save scroll state for position preservation
+                isLoadingOlderRef.current = true;
+                prevScrollHeightRef.current = target.scrollHeight;
+                prevScrollTopRef.current = target.scrollTop;
+                onLoadMore();
+            }
+        },
+        [hasMore, isLoading, onLoadMore],
+    );
 
     // Handler for the "Load earlier messages" button
     const handleLoadMoreClick = React.useCallback(() => {
-        if (hasMore && !isLoading && !isLoadingOlderRef.current && containerRef.current) {
+        if (
+            hasMore &&
+            !isLoading &&
+            !isLoadingOlderRef.current &&
+            containerRef.current
+        ) {
             // Save scroll state for position preservation
             isLoadingOlderRef.current = true;
             prevScrollHeightRef.current = containerRef.current.scrollHeight;
             prevScrollTopRef.current = containerRef.current.scrollTop;
-            
+
             onLoadMore();
         }
     }, [hasMore, isLoading, onLoadMore]);
@@ -805,9 +1056,9 @@ export function MessageArea({
         // We need to reverse for display but keep date grouping
         const sortedMessages = [...messages].reverse();
 
-        sortedMessages.forEach(message => {
+        sortedMessages.forEach((message) => {
             const messageDate = new Date(message.created_at);
-            
+
             if (!currentDate || !isSameDay(currentDate, messageDate)) {
                 if (currentGroup.length > 0 && currentDate) {
                     groups.push({ date: currentDate, messages: currentGroup });
@@ -834,7 +1085,7 @@ export function MessageArea({
 
     if (isLoading && messages.length === 0) {
         return (
-            <div className="flex-1 flex items-center justify-center">
+            <div className="flex flex-1 items-center justify-center">
                 <Loader2 className="!h-8 !w-8 animate-spin text-muted-foreground" />
             </div>
         );
@@ -844,7 +1095,7 @@ export function MessageArea({
         <>
             <div
                 ref={containerRef}
-                className="flex-1 overflow-y-auto overflow-x-hidden p-4 space-y-4"
+                className="flex-1 space-y-4 overflow-x-hidden overflow-y-auto p-4"
                 onScroll={handleScroll}
             >
                 <div className="space-y-4">
@@ -854,7 +1105,11 @@ export function MessageArea({
                             {isLoading ? (
                                 <Loader2 className="!h-5 !w-5 animate-spin text-muted-foreground" />
                             ) : (
-                                <Button variant="ghost" size="sm" onClick={handleLoadMoreClick}>
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={handleLoadMoreClick}
+                                >
                                     Load earlier messages
                                 </Button>
                             )}
@@ -862,31 +1117,45 @@ export function MessageArea({
                     )}
 
                     {/* Messages grouped by date */}
-                    {groupedMessages.map(({ date, messages: groupMessages }) => (
-                        <div key={date.toISOString()}>
-                            <DateSeparator date={date} />
-                            <div className="space-y-3">
-                                {groupMessages.map((message, index) => (
-                                    <div key={message.id} data-message-container data-message-id={message.id}>
-                                        <MessageBubble
-                                            message={message}
-                                            isOwn={message.user_id === currentUser.id}
-                                            showAvatar={shouldShowAvatar(groupMessages, index)}
-                                            currentUserId={currentUser.id}
-                                            onReply={() => onReply(message)}
-                                            onEdit={() => onEdit(message)}
-                                            onDelete={() => onDelete(message.id)}
-                                            onImageClick={setPreviewImage}
-                                        />
-                                    </div>
-                                ))}
+                    {groupedMessages.map(
+                        ({ date, messages: groupMessages }) => (
+                            <div key={date.toISOString()}>
+                                <DateSeparator date={date} />
+                                <div className="space-y-3">
+                                    {groupMessages.map((message, index) => (
+                                        <div
+                                            key={message.id}
+                                            data-message-container
+                                            data-message-id={message.id}
+                                        >
+                                            <MessageBubble
+                                                message={message}
+                                                isOwn={
+                                                    message.user_id ===
+                                                    currentUser.id
+                                                }
+                                                showAvatar={shouldShowAvatar(
+                                                    groupMessages,
+                                                    index,
+                                                )}
+                                                currentUserId={currentUser.id}
+                                                onReply={() => onReply(message)}
+                                                onEdit={() => onEdit(message)}
+                                                onDelete={() =>
+                                                    onDelete(message.id)
+                                                }
+                                                onImageClick={setPreviewImage}
+                                            />
+                                        </div>
+                                    ))}
+                                </div>
                             </div>
-                        </div>
-                    ))}
+                        ),
+                    )}
 
                     {/* Empty state */}
                     {messages.length === 0 && !isLoading && (
-                        <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground">
+                        <div className="flex h-full flex-col items-center justify-center text-center text-muted-foreground">
                             <p>No messages yet</p>
                             <p className="text-sm">Start the conversation!</p>
                         </div>
@@ -901,13 +1170,16 @@ export function MessageArea({
             </div>
 
             {/* Image preview dialog */}
-            <Dialog open={!!previewImage} onOpenChange={() => setPreviewImage(null)}>
-                <DialogContent className="max-w-4xl p-0 overflow-hidden">
+            <Dialog
+                open={!!previewImage}
+                onOpenChange={() => setPreviewImage(null)}
+            >
+                <DialogContent className="max-w-4xl overflow-hidden p-0">
                     {previewImage && (
                         <img
                             src={previewImage}
                             alt="Preview"
-                            className="w-full h-auto max-h-[90vh] object-contain"
+                            className="h-auto max-h-[90vh] w-full object-contain"
                         />
                     )}
                 </DialogContent>

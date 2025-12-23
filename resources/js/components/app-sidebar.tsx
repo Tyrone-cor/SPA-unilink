@@ -1,3 +1,4 @@
+import { followers } from '@/actions/App/Http/Controllers/ConnectionManagementController';
 import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
@@ -11,10 +12,15 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
-import { followers, following } from '@/actions/App/Http/Controllers/ConnectionManagementController';
 import { type NavItem } from '@/types';
 import { Link } from '@inertiajs/react';
-import { BookOpen, Folder, GraduationCap, LayoutGrid, Users } from 'lucide-react';
+import {
+    BookOpen,
+    Folder,
+    GraduationCap,
+    LayoutGrid,
+    Users,
+} from 'lucide-react';
 import AppLogo from './app-logo';
 
 const mainNavItems: NavItem[] = [

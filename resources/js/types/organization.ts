@@ -42,7 +42,13 @@ export interface Organization {
 }
 
 export interface OrganizationMembership {
-    role: 'member' | 'officer' | 'secretary' | 'treasurer' | 'vice_president' | 'president';
+    role:
+        | 'member'
+        | 'officer'
+        | 'secretary'
+        | 'treasurer'
+        | 'vice_president'
+        | 'president';
     custom_role_title: string | null;
     status: 'active' | 'pending' | 'inactive';
     joined_at: string | null;

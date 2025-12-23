@@ -236,7 +236,11 @@ export function AppHeader({ breadcrumbs = [] }: AppHeaderProps) {
                                             alt={auth.user.name}
                                         />
                                         <AvatarFallback className="rounded-lg">
-                                            <img src="/default-avatar.svg" alt={auth.user.name} className="size-full" />
+                                            <img
+                                                src="/default-avatar.svg"
+                                                alt={auth.user.name}
+                                                className="size-full"
+                                            />
                                         </AvatarFallback>
                                     </Avatar>
                                 </Button>

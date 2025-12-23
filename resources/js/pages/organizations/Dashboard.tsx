@@ -1,11 +1,26 @@
-import AppLayout from '@/layouts/app-layout';
-import { Head, Link } from '@inertiajs/react';
-import { ArrowLeft, Users, FileText, Heart, MessageSquare, UserPlus, TrendingUp, Calendar } from 'lucide-react';
-import { Organization } from '@/types/organization';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
+} from '@/components/ui/card';
+import AppLayout from '@/layouts/app-layout';
+import { Organization } from '@/types/organization';
+import { Head, Link } from '@inertiajs/react';
+import {
+    ArrowLeft,
+    Calendar,
+    FileText,
+    Heart,
+    MessageSquare,
+    TrendingUp,
+    UserPlus,
+    Users,
+} from 'lucide-react';
 
 const DEFAULT_AVATAR = '/default-avatar.svg';
 
@@ -79,61 +94,91 @@ export default function OrganizationDashboard({
     };
 
     const formatRoleName = (role: string) => {
-        return role.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+        return role.replace(/_/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase());
     };
 
     // Calculate max values for the simple bar chart
-    const maxNewMembers = Math.max(...monthlyGrowth.map(m => m.new_members), 1);
-    const maxNewPosts = Math.max(...monthlyGrowth.map(m => m.new_posts), 1);
+    const maxNewMembers = Math.max(
+        ...monthlyGrowth.map((m) => m.new_members),
+        1,
+    );
+    const maxNewPosts = Math.max(...monthlyGrowth.map((m) => m.new_posts), 1);
 
     return (
-        <AppLayout breadcrumbs={[
-            { title: 'Organizations', href: '/organizations' },
-            { title: organization.name, href: `/organizations/${organization.slug}` },
-            { title: 'Dashboard', href: `/organizations/${organization.slug}/dashboard` },
-        ]}>
+        <AppLayout
+            breadcrumbs={[
+                { title: 'Organizations', href: '/organizations' },
+                {
+                    title: organization.name,
+                    href: `/organizations/${organization.slug}`,
+                },
+                {
+                    title: 'Dashboard',
+                    href: `/organizations/${organization.slug}/dashboard`,
+                },
+            ]}
+        >
             <Head title={`${organization.name} Dashboard`} />
 
-            <div className="!px-0 p-4 sm:p-6 space-y-6">
+            <div className="space-y-6 p-4 !px-0 sm:p-6">
                 {/* Header */}
                 <div className="flex items-center justify-between">
                     <div>
-                        <Button asChild variant="ghost" size="sm" className="mb-2">
+                        <Button
+                            asChild
+                            variant="ghost"
+                            size="sm"
+                            className="mb-2"
+                        >
                             <Link href={`/organizations/${organization.slug}`}>
-                                <ArrowLeft className="w-4 h-4 mr-2" />
+                                <ArrowLeft className="mr-2 h-4 w-4" />
                                 Back to Organization
                             </Link>
                         </Button>
                         <div className="flex items-center gap-3">
                             <Avatar className="h-12 w-12 rounded-lg">
                                 <AvatarImage
-                                    src={organization.logo_url || DEFAULT_AVATAR}
+                                    src={
+                                        organization.logo_url || DEFAULT_AVATAR
+                                    }
                                     alt={organization.name}
                                     className="object-cover"
                                 />
-                                <AvatarFallback className="rounded-lg bg-primary/10 text-primary text-lg font-semibold">
-                                    <img src={DEFAULT_AVATAR} alt={organization.name} className="h-full w-full object-cover rounded-lg" />
+                                <AvatarFallback className="rounded-lg bg-primary/10 text-lg font-semibold text-primary">
+                                    <img
+                                        src={DEFAULT_AVATAR}
+                                        alt={organization.name}
+                                        className="h-full w-full rounded-lg object-cover"
+                                    />
                                 </AvatarFallback>
                             </Avatar>
                             <div>
-                                <h1 className="text-2xl font-bold text-foreground">Dashboard</h1>
-                                <p className="text-muted-foreground">{organization.name}</p>
+                                <h1 className="text-2xl font-bold text-foreground">
+                                    Dashboard
+                                </h1>
+                                <p className="text-muted-foreground">
+                                    {organization.name}
+                                </p>
                             </div>
                         </div>
                     </div>
                 </div>
 
                 {/* Stats Cards */}
-                <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+                <div className="grid grid-cols-2 gap-4 md:grid-cols-5">
                     <Card>
                         <CardContent className="p-4">
                             <div className="flex items-center gap-3">
-                                <div className="p-2 bg-primary/10 rounded-lg">
-                                    <Users className="w-5 h-5 text-primary" />
+                                <div className="rounded-lg bg-primary/10 p-2">
+                                    <Users className="h-5 w-5 text-primary" />
                                 </div>
                                 <div>
-                                    <p className="text-2xl font-bold">{stats.total_members}</p>
-                                    <p className="text-xs text-muted-foreground">Members</p>
+                                    <p className="text-2xl font-bold">
+                                        {stats.total_members}
+                                    </p>
+                                    <p className="text-xs text-muted-foreground">
+                                        Members
+                                    </p>
                                 </div>
                             </div>
                         </CardContent>
@@ -142,12 +187,16 @@ export default function OrganizationDashboard({
                     <Card>
                         <CardContent className="p-4">
                             <div className="flex items-center gap-3">
-                                <div className="p-2 bg-blue-500/10 rounded-lg">
-                                    <FileText className="w-5 h-5 text-blue-500" />
+                                <div className="rounded-lg bg-blue-500/10 p-2">
+                                    <FileText className="h-5 w-5 text-blue-500" />
                                 </div>
                                 <div>
-                                    <p className="text-2xl font-bold">{stats.total_posts}</p>
-                                    <p className="text-xs text-muted-foreground">Posts</p>
+                                    <p className="text-2xl font-bold">
+                                        {stats.total_posts}
+                                    </p>
+                                    <p className="text-xs text-muted-foreground">
+                                        Posts
+                                    </p>
                                 </div>
                             </div>
                         </CardContent>
@@ -156,12 +205,16 @@ export default function OrganizationDashboard({
                     <Card>
                         <CardContent className="p-4">
                             <div className="flex items-center gap-3">
-                                <div className="p-2 bg-rose-500/10 rounded-lg">
-                                    <Heart className="w-5 h-5 text-rose-500" />
+                                <div className="rounded-lg bg-rose-500/10 p-2">
+                                    <Heart className="h-5 w-5 text-rose-500" />
                                 </div>
                                 <div>
-                                    <p className="text-2xl font-bold">{stats.total_reactions}</p>
-                                    <p className="text-xs text-muted-foreground">Reactions</p>
+                                    <p className="text-2xl font-bold">
+                                        {stats.total_reactions}
+                                    </p>
+                                    <p className="text-xs text-muted-foreground">
+                                        Reactions
+                                    </p>
                                 </div>
                             </div>
                         </CardContent>
@@ -170,12 +223,16 @@ export default function OrganizationDashboard({
                     <Card>
                         <CardContent className="p-4">
                             <div className="flex items-center gap-3">
-                                <div className="p-2 bg-amber-500/10 rounded-lg">
-                                    <MessageSquare className="w-5 h-5 text-amber-500" />
+                                <div className="rounded-lg bg-amber-500/10 p-2">
+                                    <MessageSquare className="h-5 w-5 text-amber-500" />
                                 </div>
                                 <div>
-                                    <p className="text-2xl font-bold">{stats.total_comments}</p>
-                                    <p className="text-xs text-muted-foreground">Comments</p>
+                                    <p className="text-2xl font-bold">
+                                        {stats.total_comments}
+                                    </p>
+                                    <p className="text-xs text-muted-foreground">
+                                        Comments
+                                    </p>
                                 </div>
                             </div>
                         </CardContent>
@@ -184,12 +241,16 @@ export default function OrganizationDashboard({
                     <Card>
                         <CardContent className="p-4">
                             <div className="flex items-center gap-3">
-                                <div className="p-2 bg-violet-500/10 rounded-lg">
-                                    <UserPlus className="w-5 h-5 text-violet-500" />
+                                <div className="rounded-lg bg-violet-500/10 p-2">
+                                    <UserPlus className="h-5 w-5 text-violet-500" />
                                 </div>
                                 <div>
-                                    <p className="text-2xl font-bold">{stats.pending_members}</p>
-                                    <p className="text-xs text-muted-foreground">Pending</p>
+                                    <p className="text-2xl font-bold">
+                                        {stats.pending_members}
+                                    </p>
+                                    <p className="text-xs text-muted-foreground">
+                                        Pending
+                                    </p>
                                 </div>
                             </div>
                         </CardContent>
@@ -197,12 +258,12 @@ export default function OrganizationDashboard({
                 </div>
 
                 {/* Content Grid */}
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
                     {/* Monthly Growth Chart */}
                     <Card className="lg:col-span-2">
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2">
-                                <TrendingUp className="w-5 h-5" />
+                                <TrendingUp className="h-5 w-5" />
                                 Monthly Growth
                             </CardTitle>
                             <CardDescription>
@@ -213,14 +274,19 @@ export default function OrganizationDashboard({
                             <div className="space-y-6">
                                 {/* Members Growth */}
                                 <div>
-                                    <p className="text-sm font-medium text-muted-foreground mb-3">New Members</p>
+                                    <p className="mb-3 text-sm font-medium text-muted-foreground">
+                                        New Members
+                                    </p>
                                     <div className="space-y-2">
                                         {monthlyGrowth.map((month, index) => (
-                                            <div key={`members-${index}`} className="flex items-center gap-3">
-                                                <span className="text-xs text-muted-foreground w-16 shrink-0">
+                                            <div
+                                                key={`members-${index}`}
+                                                className="flex items-center gap-3"
+                                            >
+                                                <span className="w-16 shrink-0 text-xs text-muted-foreground">
                                                     {month.month}
                                                 </span>
-                                                <div className="flex-1 h-6 bg-muted rounded overflow-hidden">
+                                                <div className="h-6 flex-1 overflow-hidden rounded bg-muted">
                                                     <div
                                                         className="h-full bg-primary transition-all"
                                                         style={{
@@ -228,7 +294,7 @@ export default function OrganizationDashboard({
                                                         }}
                                                     />
                                                 </div>
-                                                <span className="text-sm font-medium w-8 text-right">
+                                                <span className="w-8 text-right text-sm font-medium">
                                                     {month.new_members}
                                                 </span>
                                             </div>
@@ -238,14 +304,19 @@ export default function OrganizationDashboard({
 
                                 {/* Posts Growth */}
                                 <div>
-                                    <p className="text-sm font-medium text-muted-foreground mb-3">New Posts</p>
+                                    <p className="mb-3 text-sm font-medium text-muted-foreground">
+                                        New Posts
+                                    </p>
                                     <div className="space-y-2">
                                         {monthlyGrowth.map((month, index) => (
-                                            <div key={`posts-${index}`} className="flex items-center gap-3">
-                                                <span className="text-xs text-muted-foreground w-16 shrink-0">
+                                            <div
+                                                key={`posts-${index}`}
+                                                className="flex items-center gap-3"
+                                            >
+                                                <span className="w-16 shrink-0 text-xs text-muted-foreground">
                                                     {month.month}
                                                 </span>
-                                                <div className="flex-1 h-6 bg-muted rounded overflow-hidden">
+                                                <div className="h-6 flex-1 overflow-hidden rounded bg-muted">
                                                     <div
                                                         className="h-full bg-blue-500 transition-all"
                                                         style={{
@@ -253,7 +324,7 @@ export default function OrganizationDashboard({
                                                         }}
                                                     />
                                                 </div>
-                                                <span className="text-sm font-medium w-8 text-right">
+                                                <span className="w-8 text-right text-sm font-medium">
                                                     {month.new_posts}
                                                 </span>
                                             </div>
@@ -268,7 +339,7 @@ export default function OrganizationDashboard({
                     <Card>
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2">
-                                <UserPlus className="w-5 h-5" />
+                                <UserPlus className="h-5 w-5" />
                                 Recent Members
                             </CardTitle>
                             <CardDescription>
@@ -279,29 +350,50 @@ export default function OrganizationDashboard({
                             {recentMembers.length > 0 ? (
                                 <div className="space-y-3">
                                     {recentMembers.map((member) => (
-                                        <div key={member.id} className="flex items-center gap-3">
+                                        <div
+                                            key={member.id}
+                                            className="flex items-center gap-3"
+                                        >
                                             <Avatar className="!h-8 !w-8">
-                                                <AvatarImage src={member.avatar || DEFAULT_AVATAR} />
+                                                <AvatarImage
+                                                    src={
+                                                        member.avatar ||
+                                                        DEFAULT_AVATAR
+                                                    }
+                                                />
                                                 <AvatarFallback className="text-xs">
-                                                    <img src={DEFAULT_AVATAR} alt={member.name} className="h-full w-full object-cover" />
+                                                    <img
+                                                        src={DEFAULT_AVATAR}
+                                                        alt={member.name}
+                                                        className="h-full w-full object-cover"
+                                                    />
                                                 </AvatarFallback>
                                             </Avatar>
-                                            <div className="flex-1 min-w-0">
-                                                <p className="text-sm font-medium truncate">{member.name}</p>
+                                            <div className="min-w-0 flex-1">
+                                                <p className="truncate text-sm font-medium">
+                                                    {member.name}
+                                                </p>
                                                 <div className="flex items-center gap-2">
-                                                    <Badge variant="secondary" className={`text-xs ${getRoleBadgeColor(member.role)}`}>
-                                                        {formatRoleName(member.role)}
+                                                    <Badge
+                                                        variant="secondary"
+                                                        className={`text-xs ${getRoleBadgeColor(member.role)}`}
+                                                    >
+                                                        {formatRoleName(
+                                                            member.role,
+                                                        )}
                                                     </Badge>
                                                 </div>
                                             </div>
                                             <span className="text-xs text-muted-foreground">
-                                                {new Date(member.joined_at).toLocaleDateString()}
+                                                {new Date(
+                                                    member.joined_at,
+                                                ).toLocaleDateString()}
                                             </span>
                                         </div>
                                     ))}
                                 </div>
                             ) : (
-                                <p className="text-sm text-muted-foreground text-center py-4">
+                                <p className="py-4 text-center text-sm text-muted-foreground">
                                     No new members in the last 30 days
                                 </p>
                             )}
@@ -313,7 +405,7 @@ export default function OrganizationDashboard({
                 <Card>
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2">
-                            <FileText className="w-5 h-5" />
+                            <FileText className="h-5 w-5" />
                             Recent Posts
                         </CardTitle>
                         <CardDescription>
@@ -324,26 +416,33 @@ export default function OrganizationDashboard({
                         {recentPosts.length > 0 ? (
                             <div className="space-y-4">
                                 {recentPosts.map((post) => (
-                                    <div key={post.id} className="flex items-start gap-4 p-3 rounded-lg hover:bg-muted/50 transition-colors">
-                                        <div className="flex-1 min-w-0">
+                                    <div
+                                        key={post.id}
+                                        className="flex items-start gap-4 rounded-lg p-3 transition-colors hover:bg-muted/50"
+                                    >
+                                        <div className="min-w-0 flex-1">
                                             {post.title && (
-                                                <h4 className="font-medium text-foreground truncate">{post.title}</h4>
+                                                <h4 className="truncate font-medium text-foreground">
+                                                    {post.title}
+                                                </h4>
                                             )}
-                                            <p className="text-sm text-muted-foreground line-clamp-2">
+                                            <p className="line-clamp-2 text-sm text-muted-foreground">
                                                 {post.content}
                                             </p>
-                                            <div className="flex items-center gap-4 mt-2 text-xs text-muted-foreground">
+                                            <div className="mt-2 flex items-center gap-4 text-xs text-muted-foreground">
                                                 <span>{post.user.name}</span>
                                                 <span className="flex items-center gap-1">
-                                                    <Calendar className="w-3 h-3" />
-                                                    {new Date(post.created_at).toLocaleDateString()}
+                                                    <Calendar className="h-3 w-3" />
+                                                    {new Date(
+                                                        post.created_at,
+                                                    ).toLocaleDateString()}
                                                 </span>
                                                 <span className="flex items-center gap-1">
-                                                    <Heart className="w-3 h-3" />
+                                                    <Heart className="h-3 w-3" />
                                                     {post.reactions_count}
                                                 </span>
                                                 <span className="flex items-center gap-1">
-                                                    <MessageSquare className="w-3 h-3" />
+                                                    <MessageSquare className="h-3 w-3" />
                                                     {post.comments_count}
                                                 </span>
                                             </div>
@@ -352,7 +451,7 @@ export default function OrganizationDashboard({
                                 ))}
                             </div>
                         ) : (
-                            <p className="text-sm text-muted-foreground text-center py-8">
+                            <p className="py-8 text-center text-sm text-muted-foreground">
                                 No posts yet
                             </p>
                         )}

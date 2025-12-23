@@ -31,7 +31,7 @@ export function getXsrfToken(): string {
  */
 export function getFetchHeaders(includeContentType = true): HeadersInit {
     const headers: HeadersInit = {
-        'Accept': 'application/json',
+        Accept: 'application/json',
         'X-Requested-With': 'XMLHttpRequest',
         'X-XSRF-TOKEN': getXsrfToken(),
     };

@@ -1,13 +1,16 @@
-import * as React from 'react';
-import { Head, usePage, router } from '@inertiajs/react';
-import AppLayout from '@/layouts/app-layout';
-import { ChatLayout } from '@/components/chat';
-import { getXsrfToken } from '@/lib/utils';
 import {
-    useConversations,
-    useChat,
-    useChatNotifications,
-} from '@/hooks/use-chat';
+    addParticipants,
+    index as chatIndex,
+    showPage as chatShowPage,
+    deleteGroup,
+    removeParticipant,
+    updateGroup,
+    updateParticipantRole,
+} from '@/actions/App/Http/Controllers/ChatController';
+import { ChatLayout } from '@/components/chat';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
     Dialog,
     DialogContent,
@@ -16,25 +19,32 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Search, Loader2 } from 'lucide-react';
 import {
-    index as chatIndex,
-    showPage as chatShowPage,
-    addParticipants,
-    removeParticipant,
-    updateParticipantRole,
-    updateGroup,
-    deleteGroup,
-} from '@/actions/App/Http/Controllers/ChatController';
+    Popover,
+    PopoverContent,
+    PopoverTrigger,
+} from '@/components/ui/popover';
+import { Textarea } from '@/components/ui/textarea';
+import { useAppearance } from '@/hooks/use-appearance';
+import {
+    useChat,
+    useChatNotifications,
+    useConversations,
+} from '@/hooks/use-chat';
+import AppLayout from '@/layouts/app-layout';
+import { getXsrfToken } from '@/lib/utils';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { type ChatConversation, type ChatMessage } from '@/types/chat';
+import { Head, router, usePage } from '@inertiajs/react';
+import EmojiPicker, {
+    EmojiClickData,
+    EmojiStyle,
+    Theme,
+} from 'emoji-picker-react';
+import { Loader2, Search, Smile } from 'lucide-react';
+import * as React from 'react';
 
 const DEFAULT_AVATAR = '/default-avatar.svg';
 
@@ -61,16 +71,20 @@ function NewConversationDialog({
     onStartConversation: (userId: number) => Promise<void>;
 }) {
     const [searchQuery, setSearchQuery] = React.useState('');
-    const [searchResults, setSearchResults] = React.useState<Array<{
-        id: number;
-        name: string;
-        username: string;
-        avatar?: string;
-        avatar_url?: string;
-        email: string;
-    }>>([]);
+    const [searchResults, setSearchResults] = React.useState<
+        Array<{
+            id: number;
+            name: string;
+            username: string;
+            avatar?: string;
+            avatar_url?: string;
+            email: string;
+        }>
+    >([]);
     const [isSearching, setIsSearching] = React.useState(false);
-    const [selectedUserId, setSelectedUserId] = React.useState<number | null>(null);
+    const [selectedUserId, setSelectedUserId] = React.useState<number | null>(
+        null,
+    );
     const [isStarting, setIsStarting] = React.useState(false);
 
     // Search users
@@ -83,7 +97,9 @@ function NewConversationDialog({
         const timeoutId = setTimeout(async () => {
             setIsSearching(true);
             try {
-                const response = await fetch(`/messages/users/search?q=${encodeURIComponent(searchQuery)}`);
+                const response = await fetch(
+                    `/messages/users/search?q=${encodeURIComponent(searchQuery)}`,
+                );
                 const data = await response.json();
                 setSearchResults(data.users);
             } catch (err) {
@@ -98,7 +114,7 @@ function NewConversationDialog({
 
     const handleStart = async () => {
         if (!selectedUserId) return;
-        
+
         setIsStarting(true);
         try {
             await onStartConversation(selectedUserId);
@@ -124,22 +140,22 @@ function NewConversationDialog({
 
                 <div className="space-y-4">
                     <div className="relative">
-                        <Search className="absolute left-3 top-1/2 !h-4 !w-4 -translate-y-1/2 text-muted-foreground" />
+                        <Search className="absolute top-1/2 left-3 !h-4 !w-4 -translate-y-1/2 text-muted-foreground" />
                         <Input
                             placeholder="Search by name, username, or email..."
                             value={searchQuery}
-                            onChange={e => setSearchQuery(e.target.value)}
+                            onChange={(e) => setSearchQuery(e.target.value)}
                             className="pl-9"
                         />
                     </div>
 
-                    <div className="max-h-64 overflow-y-auto space-y-1">
+                    <div className="max-h-64 space-y-1 overflow-y-auto">
                         {isSearching ? (
                             <div className="flex justify-center py-4">
                                 <Loader2 className="!h-6 !w-6 animate-spin" />
                             </div>
                         ) : searchResults.length > 0 ? (
-                            searchResults.map(user => (
+                            searchResults.map((user) => (
                                 <button
                                     key={user.id}
                                     onClick={() => setSelectedUserId(user.id)}
@@ -150,13 +166,27 @@ function NewConversationDialog({
                                     }`}
                                 >
                                     <Avatar className="h-10 w-10">
-                                        <AvatarImage src={user.avatar_url || user.avatar ? (user.avatar_url || `/storage/${user.avatar}`) : DEFAULT_AVATAR} alt={user.name} />
+                                        <AvatarImage
+                                            src={
+                                                user.avatar_url || user.avatar
+                                                    ? user.avatar_url ||
+                                                      `/storage/${user.avatar}`
+                                                    : DEFAULT_AVATAR
+                                            }
+                                            alt={user.name}
+                                        />
                                         <AvatarFallback>
-                                            <img src={DEFAULT_AVATAR} alt={user.name} className="h-full w-full object-cover" />
+                                            <img
+                                                src={DEFAULT_AVATAR}
+                                                alt={user.name}
+                                                className="h-full w-full object-cover"
+                                            />
                                         </AvatarFallback>
                                     </Avatar>
                                     <div className="text-left">
-                                        <p className="font-medium">{user.name}</p>
+                                        <p className="font-medium">
+                                            {user.name}
+                                        </p>
                                         <p className="text-sm text-muted-foreground">
                                             @{user.username}
                                         </p>
@@ -172,13 +202,19 @@ function NewConversationDialog({
                 </div>
 
                 <DialogFooter>
-                    <Button variant="outline" onClick={() => onOpenChange(false)}>
+                    <Button
+                        variant="outline"
+                        onClick={() => onOpenChange(false)}
+                    >
                         Cancel
                     </Button>
-                    <Button onClick={handleStart} disabled={!selectedUserId || isStarting}>
+                    <Button
+                        onClick={handleStart}
+                        disabled={!selectedUserId || isStarting}
+                    >
                         {isStarting ? (
                             <>
-                                <Loader2 className="!h-4 !w-4 mr-2 animate-spin" />
+                                <Loader2 className="mr-2 !h-4 !w-4 animate-spin" />
                                 Starting...
                             </>
                         ) : (
@@ -198,19 +234,25 @@ function CreateGroupDialog({
 }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    onCreateGroup: (name: string, members: number[], description?: string) => Promise<void>;
+    onCreateGroup: (
+        name: string,
+        members: number[],
+        description?: string,
+    ) => Promise<void>;
 }) {
     const [name, setName] = React.useState('');
     const [description, setDescription] = React.useState('');
     const [searchQuery, setSearchQuery] = React.useState('');
-    const [searchResults, setSearchResults] = React.useState<Array<{
-        id: number;
-        name: string;
-        username: string;
-        avatar?: string;
-        avatar_url?: string;
-        email: string;
-    }>>([]);
+    const [searchResults, setSearchResults] = React.useState<
+        Array<{
+            id: number;
+            name: string;
+            username: string;
+            avatar?: string;
+            avatar_url?: string;
+            email: string;
+        }>
+    >([]);
     const [selectedMembers, setSelectedMembers] = React.useState<number[]>([]);
     const [isSearching, setIsSearching] = React.useState(false);
     const [isCreating, setIsCreating] = React.useState(false);
@@ -225,7 +267,9 @@ function CreateGroupDialog({
         const timeoutId = setTimeout(async () => {
             setIsSearching(true);
             try {
-                const response = await fetch(`/messages/users/search?q=${encodeURIComponent(searchQuery)}`);
+                const response = await fetch(
+                    `/messages/users/search?q=${encodeURIComponent(searchQuery)}`,
+                );
                 const data = await response.json();
                 setSearchResults(data.users);
             } catch (err) {
@@ -239,10 +283,10 @@ function CreateGroupDialog({
     }, [searchQuery]);
 
     const toggleMember = (userId: number) => {
-        setSelectedMembers(prev =>
+        setSelectedMembers((prev) =>
             prev.includes(userId)
-                ? prev.filter(id => id !== userId)
-                : [...prev, userId]
+                ? prev.filter((id) => id !== userId)
+                : [...prev, userId],
         );
     };
 
@@ -251,7 +295,11 @@ function CreateGroupDialog({
 
         setIsCreating(true);
         try {
-            await onCreateGroup(name.trim(), selectedMembers, description.trim() || undefined);
+            await onCreateGroup(
+                name.trim(),
+                selectedMembers,
+                description.trim() || undefined,
+            );
             onOpenChange(false);
             setName('');
             setDescription('');
@@ -265,7 +313,7 @@ function CreateGroupDialog({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-md bg-background">
+            <DialogContent className="bg-background sm:max-w-md">
                 <DialogHeader>
                     <DialogTitle>Create Group</DialogTitle>
                     <DialogDescription>
@@ -280,17 +328,19 @@ function CreateGroupDialog({
                             id="group-name"
                             placeholder="Enter group name..."
                             value={name}
-                            onChange={e => setName(e.target.value)}
+                            onChange={(e) => setName(e.target.value)}
                         />
                     </div>
 
                     <div>
-                        <Label htmlFor="group-description">Description (optional)</Label>
+                        <Label htmlFor="group-description">
+                            Description (optional)
+                        </Label>
                         <Textarea
                             id="group-description"
                             placeholder="Enter group description..."
                             value={description}
-                            onChange={e => setDescription(e.target.value)}
+                            onChange={(e) => setDescription(e.target.value)}
                             rows={2}
                         />
                     </div>
@@ -298,37 +348,56 @@ function CreateGroupDialog({
                     <div>
                         <Label>Add Members</Label>
                         <div className="relative mt-1">
-                            <Search className="absolute left-3 top-1/2 !h-4 !w-4 -translate-y-1/2 text-muted-foreground" />
+                            <Search className="absolute top-1/2 left-3 !h-4 !w-4 -translate-y-1/2 text-muted-foreground" />
                             <Input
                                 placeholder="Search users..."
                                 value={searchQuery}
-                                onChange={e => setSearchQuery(e.target.value)}
+                                onChange={(e) => setSearchQuery(e.target.value)}
                                 className="pl-9"
                             />
                         </div>
 
-                        <div className="mt-2 max-h-40 overflow-y-auto space-y-1">
+                        <div className="mt-2 max-h-40 space-y-1 overflow-y-auto">
                             {isSearching ? (
                                 <div className="flex justify-center py-4">
                                     <Loader2 className="!h-6 !w-6 animate-spin" />
                                 </div>
                             ) : searchResults.length > 0 ? (
-                                searchResults.map(user => (
+                                searchResults.map((user) => (
                                     <label
                                         key={user.id}
-                                        className="flex items-center gap-3 rounded-lg p-2 cursor-pointer hover:bg-muted"
+                                        className="flex cursor-pointer items-center gap-3 rounded-lg p-2 hover:bg-muted"
                                     >
                                         <Checkbox
-                                            checked={selectedMembers.includes(user.id)}
-                                            onCheckedChange={() => toggleMember(user.id)}
+                                            checked={selectedMembers.includes(
+                                                user.id,
+                                            )}
+                                            onCheckedChange={() =>
+                                                toggleMember(user.id)
+                                            }
                                         />
                                         <Avatar className="!h-8 !w-8">
-                                            <AvatarImage src={user.avatar_url || user.avatar ? (user.avatar_url || `/storage/${user.avatar}`) : DEFAULT_AVATAR} alt={user.name} />
+                                            <AvatarImage
+                                                src={
+                                                    user.avatar_url ||
+                                                    user.avatar
+                                                        ? user.avatar_url ||
+                                                          `/storage/${user.avatar}`
+                                                        : DEFAULT_AVATAR
+                                                }
+                                                alt={user.name}
+                                            />
                                             <AvatarFallback>
-                                                <img src={DEFAULT_AVATAR} alt={user.name} className="h-full w-full object-cover" />
+                                                <img
+                                                    src={DEFAULT_AVATAR}
+                                                    alt={user.name}
+                                                    className="h-full w-full object-cover"
+                                                />
                                             </AvatarFallback>
                                         </Avatar>
-                                        <span className="text-sm">{user.name}</span>
+                                        <span className="text-sm">
+                                            {user.name}
+                                        </span>
                                     </label>
                                 ))
                             ) : null}
@@ -336,23 +405,31 @@ function CreateGroupDialog({
 
                         {selectedMembers.length > 0 && (
                             <p className="mt-2 text-sm text-muted-foreground">
-                                {selectedMembers.length} member{selectedMembers.length > 1 ? 's' : ''} selected
+                                {selectedMembers.length} member
+                                {selectedMembers.length > 1 ? 's' : ''} selected
                             </p>
                         )}
                     </div>
                 </div>
 
                 <DialogFooter>
-                    <Button variant="outline" onClick={() => onOpenChange(false)}>
+                    <Button
+                        variant="outline"
+                        onClick={() => onOpenChange(false)}
+                    >
                         Cancel
                     </Button>
                     <Button
                         onClick={handleCreate}
-                        disabled={!name.trim() || selectedMembers.length === 0 || isCreating}
+                        disabled={
+                            !name.trim() ||
+                            selectedMembers.length === 0 ||
+                            isCreating
+                        }
                     >
                         {isCreating ? (
                             <>
-                                <Loader2 className="!h-4 !w-4 mr-2 animate-spin" />
+                                <Loader2 className="mr-2 !h-4 !w-4 animate-spin" />
                                 Creating...
                             </>
                         ) : (
@@ -365,7 +442,11 @@ function CreateGroupDialog({
     );
 }
 
-export default function MessagesPage({ conversations: initialConversations, selectedConversationId, selectedConversationUuid }: MessagesPageProps) {
+export default function MessagesPage({
+    conversations: initialConversations,
+    selectedConversationId,
+    selectedConversationUuid,
+}: MessagesPageProps) {
     const { auth } = usePage<SharedData>().props;
     const currentUser = auth.user;
 
@@ -374,22 +455,27 @@ export default function MessagesPage({ conversations: initialConversations, sele
         if (Array.isArray(initialConversations)) return initialConversations;
         if (initialConversations && typeof initialConversations === 'object') {
             // Handle Laravel resource collection that may be wrapped in 'data'
-            const data = (initialConversations as { data?: ChatConversation[] }).data;
+            const data = (initialConversations as { data?: ChatConversation[] })
+                .data;
             if (Array.isArray(data)) return data;
         }
         return [];
     }, [initialConversations]);
 
     // State
-    const [selectedConversation, setSelectedConversation] = React.useState<ChatConversation | null>(null);
+    const [selectedConversation, setSelectedConversation] =
+        React.useState<ChatConversation | null>(null);
     const [replyTo, setReplyTo] = React.useState<ChatMessage | null>(null);
     const [showNewConversation, setShowNewConversation] = React.useState(false);
     const [showCreateGroup, setShowCreateGroup] = React.useState(false);
-    const [editingMessage, setEditingMessage] = React.useState<ChatMessage | null>(null);
+    const [editingMessage, setEditingMessage] =
+        React.useState<ChatMessage | null>(null);
     const [editContent, setEditContent] = React.useState('');
     const [isEditing, setIsEditing] = React.useState(false);
+    const [editEmojiOpen, setEditEmojiOpen] = React.useState(false);
 
     // Hooks
+    const { appearance } = useAppearance();
     const {
         conversations,
         isLoading: isLoadingConversations,
@@ -418,24 +504,31 @@ export default function MessagesPage({ conversations: initialConversations, sele
         toggleMute,
         searchInConversation,
         addMessage,
-    } = useChat(selectedConversation?.uuid || null, selectedConversation?.id || null, currentUser?.id, {
-        // Update sidebar when user sends a message
-        onMessageSent: updateConversationWithMessage,
-        // Pass current user for optimistic updates
-        currentUser: currentUser ? {
-            id: currentUser.id,
-            name: currentUser.name,
-            email: currentUser.email,
-            avatar: currentUser.avatar,
-        } : undefined,
-    });
+    } = useChat(
+        selectedConversation?.uuid || null,
+        selectedConversation?.id || null,
+        currentUser?.id,
+        {
+            // Update sidebar when user sends a message
+            onMessageSent: updateConversationWithMessage,
+            // Pass current user for optimistic updates
+            currentUser: currentUser
+                ? {
+                      id: currentUser.id,
+                      name: currentUser.name,
+                      email: currentUser.email,
+                      avatar: currentUser.avatar,
+                  }
+                : undefined,
+        },
+    );
 
     // Merge the full conversation details (with participants) into the selected conversation
     // This ensures group members are available even if the list didn't include them
     const enrichedSelectedConversation = React.useMemo(() => {
         if (!selectedConversation) return null;
         if (!fullConversation) return selectedConversation;
-        
+
         // Merge the full conversation data (especially participants) with selected conversation
         return {
             ...selectedConversation,
@@ -449,7 +542,10 @@ export default function MessagesPage({ conversations: initialConversations, sele
         if (selectedConversation?.id === conversationId) {
             setSelectedConversation(null);
             // Navigate back to messages index
-            router.visit(chatIndex().url, { preserveState: true, preserveScroll: true });
+            router.visit(chatIndex().url, {
+                preserveState: true,
+                preserveScroll: true,
+            });
         }
     });
 
@@ -457,8 +553,13 @@ export default function MessagesPage({ conversations: initialConversations, sele
     React.useEffect(() => {
         if (selectedConversationId) {
             // First try from hook conversations, then from initial server-provided conversations
-            const allConversations = conversations.length > 0 ? conversations : safeInitialConversations;
-            const conversation = allConversations.find(c => c.id === selectedConversationId);
+            const allConversations =
+                conversations.length > 0
+                    ? conversations
+                    : safeInitialConversations;
+            const conversation = allConversations.find(
+                (c) => c.id === selectedConversationId,
+            );
             if (conversation) {
                 setSelectedConversation(conversation);
             }
@@ -487,7 +588,11 @@ export default function MessagesPage({ conversations: initialConversations, sele
         // Note: unread count is cleared via the useEffect that watches selectedConversationId
     };
 
-    const handleSendMessage = async (content: string, attachments?: File[], replyToId?: number) => {
+    const handleSendMessage = async (
+        content: string,
+        attachments?: File[],
+        replyToId?: number,
+    ) => {
         await send(content, attachments, replyToId);
     };
 
@@ -500,7 +605,7 @@ export default function MessagesPage({ conversations: initialConversations, sele
     // Handle saving the edited message
     const handleSaveEdit = async () => {
         if (!editingMessage || !editContent.trim()) return;
-        
+
         setIsEditing(true);
         try {
             await edit(editingMessage.id, editContent.trim());
@@ -511,6 +616,44 @@ export default function MessagesPage({ conversations: initialConversations, sele
         } finally {
             setIsEditing(false);
         }
+    };
+
+    // Get the appropriate emoji picker theme based on the current appearance
+    const getEmojiPickerTheme = (): Theme => {
+        if (appearance === 'system') {
+            return window.matchMedia('(prefers-color-scheme: dark)').matches
+                ? Theme.DARK
+                : Theme.LIGHT;
+        }
+        return appearance === 'dark' ? Theme.DARK : Theme.LIGHT;
+    };
+
+    // Handle emoji selection in edit modal
+    const handleEditEmojiClick = (emojiData: EmojiClickData) => {
+        const textarea = document.getElementById(
+            'edit-message-textarea',
+        ) as HTMLTextAreaElement;
+        if (textarea) {
+            const start = textarea.selectionStart;
+            const end = textarea.selectionEnd;
+            const currentValue = textarea.value;
+            const emoji = emojiData.emoji;
+            const newValue =
+                currentValue.substring(0, start) +
+                emoji +
+                currentValue.substring(end);
+            setEditContent(newValue);
+
+            // Move cursor after emoji
+            setTimeout(() => {
+                textarea.setSelectionRange(
+                    start + emoji.length,
+                    start + emoji.length,
+                );
+                textarea.focus();
+            }, 0);
+        }
+        setEditEmojiOpen(false);
     };
 
     const handleStartConversation = async (userId: number) => {
@@ -525,7 +668,11 @@ export default function MessagesPage({ conversations: initialConversations, sele
         }
     };
 
-    const handleCreateGroup = async (name: string, members: number[], description?: string) => {
+    const handleCreateGroup = async (
+        name: string,
+        members: number[],
+        description?: string,
+    ) => {
         const conversation = await createGroupChat(name, members, description);
         setSelectedConversation(conversation);
         // Navigate to the new conversation URL
@@ -559,88 +706,118 @@ export default function MessagesPage({ conversations: initialConversations, sele
     };
 
     // Track when navigating to a specific message to prevent auto-scroll interference
-    const [isNavigatingToMessage, setIsNavigatingToMessage] = React.useState(false);
+    const [isNavigatingToMessage, setIsNavigatingToMessage] =
+        React.useState(false);
 
     // Handle scroll to a specific message (for search results)
-    const handleScrollToMessage = React.useCallback(async (messageId: number): Promise<void> => {
-        // Helper function to scroll to element and highlight it
-        const scrollToAndHighlight = (element: Element) => {
-            element.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            element.classList.add('ring-2', 'ring-primary', 'ring-offset-2', 'rounded-lg');
-            setTimeout(() => {
-                element.classList.remove('ring-2', 'ring-primary', 'ring-offset-2', 'rounded-lg');
-            }, 2000);
-        };
+    const handleScrollToMessage = React.useCallback(
+        async (messageId: number): Promise<void> => {
+            // Helper function to scroll to element and highlight it
+            const scrollToAndHighlight = (element: Element) => {
+                element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                element.classList.add(
+                    'ring-2',
+                    'ring-primary',
+                    'ring-offset-2',
+                    'rounded-lg',
+                );
+                setTimeout(() => {
+                    element.classList.remove(
+                        'ring-2',
+                        'ring-primary',
+                        'ring-offset-2',
+                        'rounded-lg',
+                    );
+                }, 2000);
+            };
 
-        // Helper function to wait for element to appear in DOM with retries
-        const waitForElement = (selector: string, maxAttempts: number = 30, interval: number = 100): Promise<Element | null> => {
-            return new Promise((resolve) => {
-                let attempts = 0;
-                const check = () => {
-                    const element = document.querySelector(selector);
-                    if (element) {
-                        resolve(element);
-                        return;
-                    }
-                    attempts++;
-                    if (attempts >= maxAttempts) {
-                        resolve(null);
-                        return;
-                    }
-                    setTimeout(check, interval);
-                };
-                check();
-            });
-        };
+            // Helper function to wait for element to appear in DOM with retries
+            const waitForElement = (
+                selector: string,
+                maxAttempts: number = 30,
+                interval: number = 100,
+            ): Promise<Element | null> => {
+                return new Promise((resolve) => {
+                    let attempts = 0;
+                    const check = () => {
+                        const element = document.querySelector(selector);
+                        if (element) {
+                            resolve(element);
+                            return;
+                        }
+                        attempts++;
+                        if (attempts >= maxAttempts) {
+                            resolve(null);
+                            return;
+                        }
+                        setTimeout(check, interval);
+                    };
+                    check();
+                });
+            };
 
-        // First, check if the message is already in the DOM
-        const messageElement = document.querySelector(`[data-message-id="${messageId}"]`);
-        if (messageElement) {
-            scrollToAndHighlight(messageElement);
-            return;
-        }
-
-        // Set flag BEFORE loading to prevent auto-scroll from firing
-        setIsNavigatingToMessage(true);
-
-        try {
-            // Message not in DOM - need to load messages until we have it
-            const result = await loadMessagesUntil(messageId);
-            
-            if (result.success) {
-                // Wait for React to render the new messages with retry mechanism
-                const element = await waitForElement(`[data-message-id="${messageId}"]`);
-                if (element) {
-                    // Small delay to let React finish rendering, then scroll
-                    await new Promise(resolve => setTimeout(resolve, 50));
-                    scrollToAndHighlight(element);
-                    // Final scroll after a short delay to ensure correct position
-                    await new Promise(resolve => setTimeout(resolve, 500));
-                    element.scrollIntoView({ behavior: 'instant', block: 'center' });
-                }
+            // First, check if the message is already in the DOM
+            const messageElement = document.querySelector(
+                `[data-message-id="${messageId}"]`,
+            );
+            if (messageElement) {
+                scrollToAndHighlight(messageElement);
+                return;
             }
-        } finally {
-            // Clear the flag after navigation completes
-            // Use timeout to ensure React has finished all re-renders
-            setTimeout(() => {
-                setIsNavigatingToMessage(false);
-            }, 1000);
-        }
-    }, [loadMessagesUntil]);
+
+            // Set flag BEFORE loading to prevent auto-scroll from firing
+            setIsNavigatingToMessage(true);
+
+            try {
+                // Message not in DOM - need to load messages until we have it
+                const result = await loadMessagesUntil(messageId);
+
+                if (result.success) {
+                    // Wait for React to render the new messages with retry mechanism
+                    const element = await waitForElement(
+                        `[data-message-id="${messageId}"]`,
+                    );
+                    if (element) {
+                        // Small delay to let React finish rendering, then scroll
+                        await new Promise((resolve) => setTimeout(resolve, 50));
+                        scrollToAndHighlight(element);
+                        // Final scroll after a short delay to ensure correct position
+                        await new Promise((resolve) =>
+                            setTimeout(resolve, 500),
+                        );
+                        element.scrollIntoView({
+                            behavior: 'instant',
+                            block: 'center',
+                        });
+                    }
+                }
+            } finally {
+                // Clear the flag after navigation completes
+                // Use timeout to ensure React has finished all re-renders
+                setTimeout(() => {
+                    setIsNavigatingToMessage(false);
+                }, 1000);
+            }
+        },
+        [loadMessagesUntil],
+    );
 
     // Handle adding members to group
     const handleAddMembers = async (userIds: number[]) => {
         if (!selectedConversation?.uuid) return;
-        
-        const response = await fetch(addParticipants(selectedConversation.uuid).url, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-XSRF-TOKEN': getXsrfToken(),
-                'Accept': 'application/json',
+
+        const response = await fetch(
+            addParticipants(selectedConversation.uuid).url,
+            {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-XSRF-TOKEN': getXsrfToken(),
+                    Accept: 'application/json',
+                },
+                body: JSON.stringify({ user_ids: userIds }),
             },
-            body: JSON.stringify({ user_ids: userIds }),
-        });
+        );
 
         if (!response.ok) {
             throw new Error('Failed to add members');
@@ -662,15 +839,21 @@ export default function MessagesPage({ conversations: initialConversations, sele
     // Handle removing a member from group
     const handleRemoveMember = async (userId: number) => {
         if (!selectedConversation?.uuid) return;
-        
-        const response = await fetch(removeParticipant({ conversation: selectedConversation.uuid, userToRemove: userId }).url, {
-            method: 'DELETE',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-XSRF-TOKEN': getXsrfToken(),
-                'Accept': 'application/json',
+
+        const response = await fetch(
+            removeParticipant({
+                conversation: selectedConversation.uuid,
+                userToRemove: userId,
+            }).url,
+            {
+                method: 'DELETE',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-XSRF-TOKEN': getXsrfToken(),
+                    Accept: 'application/json',
+                },
             },
-        });
+        );
 
         if (!response.ok) {
             throw new Error('Failed to remove member');
@@ -685,18 +868,27 @@ export default function MessagesPage({ conversations: initialConversations, sele
     };
 
     // Handle updating participant role
-    const handleUpdateRole = async (userId: number, role: 'member' | 'admin') => {
+    const handleUpdateRole = async (
+        userId: number,
+        role: 'member' | 'admin',
+    ) => {
         if (!selectedConversation?.uuid) return;
-        
-        const response = await fetch(updateParticipantRole({ conversation: selectedConversation.uuid, targetUser: userId }).url, {
-            method: 'PUT',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-XSRF-TOKEN': getXsrfToken(),
-                'Accept': 'application/json',
+
+        const response = await fetch(
+            updateParticipantRole({
+                conversation: selectedConversation.uuid,
+                targetUser: userId,
+            }).url,
+            {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-XSRF-TOKEN': getXsrfToken(),
+                    Accept: 'application/json',
+                },
+                body: JSON.stringify({ role }),
             },
-            body: JSON.stringify({ role }),
-        });
+        );
 
         if (!response.ok) {
             throw new Error('Failed to update role');
@@ -715,24 +907,32 @@ export default function MessagesPage({ conversations: initialConversations, sele
     };
 
     // Handle updating group info (name, description, avatar)
-    const handleUpdateGroup = async (data: { name?: string; description?: string; avatar?: File }) => {
+    const handleUpdateGroup = async (data: {
+        name?: string;
+        description?: string;
+        avatar?: File;
+    }) => {
         if (!selectedConversation?.uuid) return;
-        
+
         const formData = new FormData();
         if (data.name) formData.append('name', data.name);
-        if (data.description !== undefined) formData.append('description', data.description || '');
+        if (data.description !== undefined)
+            formData.append('description', data.description || '');
         if (data.avatar) formData.append('avatar', data.avatar);
         // Laravel needs PUT method for this route - use POST with _method for file uploads
         formData.append('_method', 'PUT');
 
-        const response = await fetch(updateGroup(selectedConversation.uuid).url, {
-            method: 'POST', // Use POST with _method for file uploads (Laravel handles this)
-            headers: {
-                'X-XSRF-TOKEN': getXsrfToken(),
-                'Accept': 'application/json',
+        const response = await fetch(
+            updateGroup(selectedConversation.uuid).url,
+            {
+                method: 'POST', // Use POST with _method for file uploads (Laravel handles this)
+                headers: {
+                    'X-XSRF-TOKEN': getXsrfToken(),
+                    Accept: 'application/json',
+                },
+                body: formData,
             },
-            body: formData,
-        });
+        );
 
         if (!response.ok) {
             throw new Error('Failed to update group');
@@ -755,14 +955,17 @@ export default function MessagesPage({ conversations: initialConversations, sele
     const handleDeleteGroup = async () => {
         if (!selectedConversation?.uuid) return;
 
-        const response = await fetch(deleteGroup(selectedConversation.uuid).url, {
-            method: 'DELETE',
-            headers: {
-                'X-XSRF-TOKEN': getXsrfToken(),
-                'Accept': 'application/json',
-                'Content-Type': 'application/json',
+        const response = await fetch(
+            deleteGroup(selectedConversation.uuid).url,
+            {
+                method: 'DELETE',
+                headers: {
+                    'X-XSRF-TOKEN': getXsrfToken(),
+                    Accept: 'application/json',
+                    'Content-Type': 'application/json',
+                },
             },
-        });
+        );
 
         if (!response.ok) {
             const error = await response.json();
@@ -771,7 +974,10 @@ export default function MessagesPage({ conversations: initialConversations, sele
 
         // Navigate back to conversations list after deletion
         setSelectedConversation(null);
-        router.visit(chatIndex().url, { preserveState: true, preserveScroll: true });
+        router.visit(chatIndex().url, {
+            preserveState: true,
+            preserveScroll: true,
+        });
     };
 
     return (
@@ -780,7 +986,11 @@ export default function MessagesPage({ conversations: initialConversations, sele
 
             <div className="h-full w-full overflow-hidden">
                 <ChatLayout
-                    conversations={conversations.length > 0 ? conversations : safeInitialConversations}
+                    conversations={
+                        conversations.length > 0
+                            ? conversations
+                            : safeInitialConversations
+                    }
                     selectedConversation={enrichedSelectedConversation}
                     messages={messages}
                     currentUser={currentUser}
@@ -811,7 +1021,10 @@ export default function MessagesPage({ conversations: initialConversations, sele
                     onDeleteGroup={handleDeleteGroup}
                     onBack={() => {
                         setSelectedConversation(null);
-                        router.visit(chatIndex().url, { preserveState: true, preserveScroll: true });
+                        router.visit(chatIndex().url, {
+                            preserveState: true,
+                            preserveScroll: true,
+                        });
                     }}
                 />
             </div>
@@ -831,7 +1044,10 @@ export default function MessagesPage({ conversations: initialConversations, sele
             />
 
             {/* Edit Message Dialog */}
-            <Dialog open={!!editingMessage} onOpenChange={(open) => !open && setEditingMessage(null)}>
+            <Dialog
+                open={!!editingMessage}
+                onOpenChange={(open) => !open && setEditingMessage(null)}
+            >
                 <DialogContent className="sm:max-w-md">
                     <DialogHeader>
                         <DialogTitle>Edit Message</DialogTitle>
@@ -840,12 +1056,47 @@ export default function MessagesPage({ conversations: initialConversations, sele
                         </DialogDescription>
                     </DialogHeader>
                     <div className="space-y-4 py-4">
-                        <Textarea
-                            value={editContent}
-                            onChange={(e) => setEditContent(e.target.value)}
-                            placeholder="Enter your message..."
-                            className="min-h-[100px]"
-                        />
+                        <div className="relative">
+                            <Textarea
+                                id="edit-message-textarea"
+                                value={editContent}
+                                onChange={(e) => setEditContent(e.target.value)}
+                                placeholder="Enter your message..."
+                                className="min-h-[100px]"
+                            />
+                            <Popover
+                                open={editEmojiOpen}
+                                onOpenChange={setEditEmojiOpen}
+                            >
+                                <PopoverTrigger asChild>
+                                    <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        className="absolute right-1 bottom-1 !h-8 !w-8"
+                                    >
+                                        <Smile className="!h-5 !w-5" />
+                                    </Button>
+                                </PopoverTrigger>
+                                <PopoverContent
+                                    side="top"
+                                    align="end"
+                                    className="w-auto border-0 p-0 [&_.epr-body]:touch-pan-y"
+                                >
+                                    <EmojiPicker
+                                        onEmojiClick={handleEditEmojiClick}
+                                        theme={getEmojiPickerTheme()}
+                                        emojiStyle={EmojiStyle.APPLE}
+                                        height={400}
+                                        width={350}
+                                        searchPlaceHolder="Search emoji..."
+                                        previewConfig={{
+                                            showPreview: false,
+                                        }}
+                                        lazyLoadEmojis={true}
+                                    />
+                                </PopoverContent>
+                            </Popover>
+                        </div>
                     </div>
                     <DialogFooter>
                         <Button

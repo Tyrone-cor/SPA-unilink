@@ -1,10 +1,12 @@
+import {
+    PostComposerOptions,
+    PostResponsePayload,
+} from '@/components/feed/types';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { store as storePost } from '@/routes/posts';
-import { PostComposerOptions, PostResponsePayload } from '@/components/feed/types';
 import { router, useForm } from '@inertiajs/react';
 import {
     Camera,
-    Facebook,
     FileText,
     Loader2,
     LucideIcon,
@@ -42,7 +44,14 @@ const INITIAL_SECTIONS: SectionState = {
     facebook: false,
 };
 
-export function PersonalPostModal({ open, onOpenChange, avatar, name, options, onPostCreated }: PersonalPostModalProps) {
+export function PersonalPostModal({
+    open,
+    onOpenChange,
+    avatar,
+    name,
+    options,
+    onPostCreated,
+}: PersonalPostModalProps) {
     const [sections, setSections] = useState<SectionState>(INITIAL_SECTIONS);
     const [submitting, setSubmitting] = useState(false);
     const form = useForm({
@@ -62,19 +71,36 @@ export function PersonalPostModal({ open, onOpenChange, avatar, name, options, o
             Object.entries(options?.visibility_options ?? []).length
                 ? (options?.visibility_options ?? [])
                 : [
-                      { value: 'connections_only', label: 'Connections only', description: '' },
+                      {
+                          value: 'connections_only',
+                          label: 'Connections only',
+                          description: '',
+                      },
                       { value: 'public', label: 'Public', description: '' },
-                      { value: 'same_school_only', label: 'Same school only', description: '' },
-                      { value: 'same_campus_only', label: 'Same campus only', description: '' },
+                      {
+                          value: 'same_school_only',
+                          label: 'Same school only',
+                          description: '',
+                      },
+                      {
+                          value: 'same_campus_only',
+                          label: 'Same campus only',
+                          description: '',
+                      },
                       { value: 'private', label: 'Only me', description: '' },
                   ],
         [options?.visibility_options],
     );
 
-    const visibilityOptions = options?.visibility_options?.length ? options.visibility_options : fallbackVisibilityOptions;
+    const visibilityOptions = options?.visibility_options?.length
+        ? options.visibility_options
+        : fallbackVisibilityOptions;
 
     useEffect(() => {
-        form.setData('visibility', options?.default_visibility ?? 'connections_only');
+        form.setData(
+            'visibility',
+            options?.default_visibility ?? 'connections_only',
+        );
     }, [options?.default_visibility]);
 
     useEffect(() => {
@@ -89,13 +115,18 @@ export function PersonalPostModal({ open, onOpenChange, avatar, name, options, o
 
     const resetForm = () => {
         form.reset();
-        form.setData('visibility', options?.default_visibility ?? 'connections_only');
+        form.setData(
+            'visibility',
+            options?.default_visibility ?? 'connections_only',
+        );
         setSections(INITIAL_SECTIONS);
     };
 
-    const handleFileInput = (field: 'images' | 'attachments') => (event: ChangeEvent<HTMLInputElement>) => {
-        form.setData(field, Array.from(event.target.files ?? []));
-    };
+    const handleFileInput =
+        (field: 'images' | 'attachments') =>
+        (event: ChangeEvent<HTMLInputElement>) => {
+            form.setData(field, Array.from(event.target.files ?? []));
+        };
 
     const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -108,7 +139,9 @@ export function PersonalPostModal({ open, onOpenChange, avatar, name, options, o
 
         const payload = {
             ...form.data,
-            organization_id: form.data.organization_id ? Number(form.data.organization_id) : null,
+            organization_id: form.data.organization_id
+                ? Number(form.data.organization_id)
+                : null,
         };
 
         const formData = new FormData();
@@ -153,12 +186,15 @@ export function PersonalPostModal({ open, onOpenChange, avatar, name, options, o
             onSuccess: (page) => {
                 console.log('[Post Creation] Success:', page);
                 const data = page.props as any;
-                
+
                 if (data?.post) {
-                    console.log('[Post Creation] Calling onPostCreated with:', data.post);
+                    console.log(
+                        '[Post Creation] Calling onPostCreated with:',
+                        data.post,
+                    );
                     onPostCreated?.(data.post);
                 }
-                
+
                 resetForm();
                 onOpenChange(false);
             },
@@ -175,42 +211,61 @@ export function PersonalPostModal({ open, onOpenChange, avatar, name, options, o
             <DialogContent className="flex h-full max-h-[90vh] flex-col overflow-hidden border-0 p-0 sm:h-auto sm:max-h-[70vh] sm:max-w-lg">
                 <div className="flex min-h-0 flex-1 flex-col bg-card">
                     <div className="flex items-center justify-between border-b p-4">
-                        <DialogTitle className="text-lg font-semibold text-darkest">Create Post</DialogTitle>
+                        <DialogTitle className="text-lg font-semibold text-darkest">
+                            Create Post
+                        </DialogTitle>
                         <button
                             type="button"
                             onClick={closeModal}
-                            className="rounded-full p-1 text-third-darkest transition hover:bg-secondary-hover hover:text-second-darkest cursor-pointer"
+                            className="cursor-pointer rounded-full p-1 text-third-darkest transition hover:bg-secondary-hover hover:text-second-darkest"
                         >
                             <X className="!h-5 !w-5" />
                         </button>
                     </div>
 
-                    <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+                    <form
+                        onSubmit={handleSubmit}
+                        className="flex min-h-0 flex-1 flex-col"
+                    >
                         <div className="flex-1 space-y-4 overflow-y-auto p-4">
                             <div className="flex items-center gap-3">
                                 <AvatarDisplay avatar={avatar} name={name} />
                                 <div className="flex-1">
-                                    <p className="text-sm font-medium text-darkest">{name}</p>
+                                    <p className="text-sm font-medium text-darkest">
+                                        {name}
+                                    </p>
                                     <select
-                                        className="mt-0.5 w-full border-0 bg-transparent text-xs text-second-darkest focus:outline-none focus:ring-0"
+                                        className="mt-0.5 w-full border-0 bg-transparent text-xs text-second-darkest focus:ring-0 focus:outline-none"
                                         value={form.data.organization_id}
-                                        onChange={(event) => form.setData('organization_id', event.target.value)}
+                                        onChange={(event) =>
+                                            form.setData(
+                                                'organization_id',
+                                                event.target.value,
+                                            )
+                                        }
                                     >
                                         <option value="">Personal</option>
-                                        {(options?.organizations ?? []).map((organization) => (
-                                            <option key={organization.id} value={organization.id}>
-                                                {organization.name}
-                                            </option>
-                                        ))}
+                                        {(options?.organizations ?? []).map(
+                                            (organization) => (
+                                                <option
+                                                    key={organization.id}
+                                                    value={organization.id}
+                                                >
+                                                    {organization.name}
+                                                </option>
+                                            ),
+                                        )}
                                     </select>
                                 </div>
                             </div>
 
                             {Object.keys(form.errors).length > 0 && (
                                 <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-                                    {Object.entries(form.errors).map(([field, message]) => (
-                                        <p key={field}>{message}</p>
-                                    ))}
+                                    {Object.entries(form.errors).map(
+                                        ([field, message]) => (
+                                            <p key={field}>{message}</p>
+                                        ),
+                                    )}
                                 </div>
                             )}
 
@@ -219,48 +274,78 @@ export function PersonalPostModal({ open, onOpenChange, avatar, name, options, o
                                 rows={4}
                                 placeholder="Any updates from school?"
                                 value={form.data.content}
-                                onChange={(event) => form.setData('content', event.target.value)}
+                                onChange={(event) =>
+                                    form.setData('content', event.target.value)
+                                }
                                 required
                             />
 
                             {sections.title && (
                                 <input
                                     type="text"
-                                    className="w-full rounded-md border px-3 py-2 text-sm text-darkest shadow-sm focus:border-primary focus:outline-none bg-secondary"
+                                    className="w-full rounded-md border bg-secondary px-3 py-2 text-sm text-darkest shadow-sm focus:border-primary focus:outline-none"
                                     placeholder="Post title"
                                     value={form.data.title}
-                                    onChange={(event) => form.setData('title', event.target.value)}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'title',
+                                            event.target.value,
+                                        )
+                                    }
                                 />
                             )}
 
                             {sections.visibility && (
-                                <div className="rounded-lg border border bg-secondary p-3">
-                                    <label className="text-sm font-semibold text-second-darkest">Who can see this?</label>
+                                <div className="rounded-lg border bg-secondary p-3">
+                                    <label className="text-sm font-semibold text-second-darkest">
+                                        Who can see this?
+                                    </label>
                                     <select
-                                        className="mt-2 w-full rounded-md border px-3 py-2 text-sm font-medium text-second-darkest focus:border-primary focus:outline-none bg-secondary"
+                                        className="mt-2 w-full rounded-md border bg-secondary px-3 py-2 text-sm font-medium text-second-darkest focus:border-primary focus:outline-none"
                                         value={form.data.visibility}
-                                        onChange={(event) => form.setData('visibility', event.target.value)}
+                                        onChange={(event) =>
+                                            form.setData(
+                                                'visibility',
+                                                event.target.value,
+                                            )
+                                        }
                                     >
                                         {visibilityOptions.map((option) => (
-                                            <option value={option.value} key={option.value}>
+                                            <option
+                                                value={option.value}
+                                                key={option.value}
+                                            >
                                                 {option.label}
                                             </option>
                                         ))}
                                     </select>
-                                    {visibilityOptions.find((entry) => entry.value === form.data.visibility)?.description && (
+                                    {visibilityOptions.find(
+                                        (entry) =>
+                                            entry.value ===
+                                            form.data.visibility,
+                                    )?.description && (
                                         <p className="mt-1 text-xs text-second-darkest">
-                                            {visibilityOptions.find((entry) => entry.value === form.data.visibility)?.description}
+                                            {
+                                                visibilityOptions.find(
+                                                    (entry) =>
+                                                        entry.value ===
+                                                        form.data.visibility,
+                                                )?.description
+                                            }
                                         </p>
                                     )}
                                 </div>
                             )}
 
                             {sections.tags && options?.tags?.length ? (
-                                <div className="rounded-lg border border bg-secondary p-3">
-                                    <label className="text-sm font-semibold text-second-darkest">Post tags</label>
-                                    <div className="mt-3 grid grid-cols-2 gap-2 max-h-48 overflow-y-auto">
+                                <div className="rounded-lg border bg-secondary p-3">
+                                    <label className="text-sm font-semibold text-second-darkest">
+                                        Post tags
+                                    </label>
+                                    <div className="mt-3 grid max-h-48 grid-cols-2 gap-2 overflow-y-auto">
                                         {options.tags.map((tag) => {
-                                            const active = form.data.tags.includes(tag.id);
+                                            const active =
+                                                form.data.tags.includes(tag.id);
                                             return (
                                                 <label
                                                     key={tag.id}
@@ -273,18 +358,35 @@ export function PersonalPostModal({ open, onOpenChange, avatar, name, options, o
                                                             form.setData(
                                                                 'tags',
                                                                 active
-                                                                    ? form.data.tags.filter((id) => id !== tag.id)
-                                                                    : [...form.data.tags, tag.id],
+                                                                    ? form.data.tags.filter(
+                                                                          (
+                                                                              id,
+                                                                          ) =>
+                                                                              id !==
+                                                                              tag.id,
+                                                                      )
+                                                                    : [
+                                                                          ...form
+                                                                              .data
+                                                                              .tags,
+                                                                          tag.id,
+                                                                      ],
                                                             )
                                                         }
                                                         className="!h-4 !w-4 rounded border text-blue-600 focus:ring-blue-500 dark:text-blue-500"
                                                     />
                                                     <div className="ml-3 flex items-center">
                                                         <span
-                                                            className="inline-block !h-3 !w-3 rounded-full mr-2"
-                                                            style={{ backgroundColor: tag.color || '#7BC74D' }}
+                                                            className="mr-2 inline-block !h-3 !w-3 rounded-full"
+                                                            style={{
+                                                                backgroundColor:
+                                                                    tag.color ||
+                                                                    '#7BC74D',
+                                                            }}
                                                         />
-                                                        <span className="text-sm text-second-darkest">{tag.name}</span>
+                                                        <span className="text-sm text-second-darkest">
+                                                            {tag.name}
+                                                        </span>
                                                     </div>
                                                 </label>
                                             );
@@ -294,8 +396,10 @@ export function PersonalPostModal({ open, onOpenChange, avatar, name, options, o
                             ) : null}
 
                             {sections.images && (
-                                <div className="rounded-lg border border bg-secondary p-3">
-                                    <label className="text-sm font-semibold text-second-darkest">Add images</label>
+                                <div className="rounded-lg border bg-secondary p-3">
+                                    <label className="text-sm font-semibold text-second-darkest">
+                                        Add images
+                                    </label>
                                     <input
                                         type="file"
                                         multiple
@@ -305,28 +409,44 @@ export function PersonalPostModal({ open, onOpenChange, avatar, name, options, o
                                     />
                                     {form.data.images.length > 0 && (
                                         <ul className="mt-2 space-y-1 text-xs text-second-darkest">
-                                            {form.data.images.map((file, index) => (
-                                                <li key={`${file.name}-${index}`}>{file.name}</li>
-                                            ))}
+                                            {form.data.images.map(
+                                                (file, index) => (
+                                                    <li
+                                                        key={`${file.name}-${index}`}
+                                                    >
+                                                        {file.name}
+                                                    </li>
+                                                ),
+                                            )}
                                         </ul>
                                     )}
                                 </div>
                             )}
 
                             {sections.files && (
-                                <div className="rounded-lg border border bg-secondary p-3">
-                                    <label className="text-sm font-semibold text-second-darkest">Attach files</label>
+                                <div className="rounded-lg border bg-secondary p-3">
+                                    <label className="text-sm font-semibold text-second-darkest">
+                                        Attach files
+                                    </label>
                                     <input
                                         type="file"
                                         multiple
                                         className="mt-2 w-full cursor-pointer text-sm text-second-darkest file:mr-3 file:rounded-full file:border-0 file:bg-secondary file:px-4 file:py-2 file:text-sm file:font-semibold file:text-second-darkest hover:file:bg-secondary-hover"
-                                        onChange={handleFileInput('attachments')}
+                                        onChange={handleFileInput(
+                                            'attachments',
+                                        )}
                                     />
                                     {form.data.attachments.length > 0 && (
                                         <ul className="mt-2 space-y-1 text-xs text-second-darkest">
-                                            {form.data.attachments.map((file, index) => (
-                                                <li key={`${file.name}-${index}`}>{file.name}</li>
-                                            ))}
+                                            {form.data.attachments.map(
+                                                (file, index) => (
+                                                    <li
+                                                        key={`${file.name}-${index}`}
+                                                    >
+                                                        {file.name}
+                                                    </li>
+                                                ),
+                                            )}
                                         </ul>
                                     )}
                                 </div>
@@ -348,25 +468,56 @@ export function PersonalPostModal({ open, onOpenChange, avatar, name, options, o
 
                         <div className="border-t p-4">
                             <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-                                <p className="text-sm font-semibold text-second-darkest">Add to your post</p>
-                                <div className="flex flex-wrap items-center gap-5 justify-between">
-                                    <SectionButton icon={Sparkles} label="Title" active={sections.title} onClick={() => toggleSection('title')} />
-                                    <SectionButton icon={Users2} label="Audience" active={sections.visibility} onClick={() => toggleSection('visibility')} />
-                                    <SectionButton icon={Tag} label="Tags" active={sections.tags} onClick={() => toggleSection('tags')} disabled={!options?.tags?.length} />
-                                    <SectionButton icon={Camera} label="Photos" active={sections.images} onClick={() => toggleSection('images')} />
-                                    <SectionButton icon={FileText} label="Files" active={sections.files} onClick={() => toggleSection('files')} />
+                                <p className="text-sm font-semibold text-second-darkest">
+                                    Add to your post
+                                </p>
+                                <div className="flex flex-wrap items-center justify-between gap-5">
+                                    <SectionButton
+                                        icon={Sparkles}
+                                        label="Title"
+                                        active={sections.title}
+                                        onClick={() => toggleSection('title')}
+                                    />
+                                    <SectionButton
+                                        icon={Users2}
+                                        label="Audience"
+                                        active={sections.visibility}
+                                        onClick={() =>
+                                            toggleSection('visibility')
+                                        }
+                                    />
+                                    <SectionButton
+                                        icon={Tag}
+                                        label="Tags"
+                                        active={sections.tags}
+                                        onClick={() => toggleSection('tags')}
+                                        disabled={!options?.tags?.length}
+                                    />
+                                    <SectionButton
+                                        icon={Camera}
+                                        label="Photos"
+                                        active={sections.images}
+                                        onClick={() => toggleSection('images')}
+                                    />
+                                    <SectionButton
+                                        icon={FileText}
+                                        label="Files"
+                                        active={sections.files}
+                                        onClick={() => toggleSection('files')}
+                                    />
                                     {/* <SectionButton icon={Facebook} label="Facebook" active={sections.facebook} onClick={() => toggleSection('facebook')} /> */}
                                 </div>
                             </div>
 
                             <button
                                 type="submit"
-                                className="inline-flex w-full items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-lightest cursor-pointer disabled:opacity-60"
+                                className="inline-flex w-full cursor-pointer items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-lightest disabled:opacity-60"
                                 disabled={submitting}
                             >
                                 {submitting ? (
                                     <span className="inline-flex items-center gap-2">
-                                        <Loader2 className="!h-4 !w-4 animate-spin" /> Posting...
+                                        <Loader2 className="!h-4 !w-4 animate-spin" />{' '}
+                                        Posting...
                                     </span>
                                 ) : (
                                     'Post'
@@ -398,7 +549,7 @@ function SectionButton({
             type="button"
             onClick={onClick}
             disabled={disabled}
-            className={`inline-flex items-center gap-1 cursor-pointer rounded-full px-3 py-1 text-xs font-semibold transition ${
+            className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold transition ${
                 active
                     ? 'bg-primary/15 text-primary'
                     : 'text-second-darkest hover:bg-secondary'
@@ -412,5 +563,11 @@ function SectionButton({
 
 function AvatarDisplay({ avatar, name }: { avatar?: string; name: string }) {
     const DEFAULT_AVATAR = '/default-avatar.svg';
-    return <img src={avatar || DEFAULT_AVATAR} alt={name} className="h-10 w-10 rounded-full object-cover" />;
+    return (
+        <img
+            src={avatar || DEFAULT_AVATAR}
+            alt={name}
+            className="h-10 w-10 rounded-full object-cover"
+        />
+    );
 }

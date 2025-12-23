@@ -1,50 +1,65 @@
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { SharedPostCard } from '@/components/feed/shared-post-card';
-import { useState } from 'react';
-import { Globe, Users, Lock, Building2, MapPin } from 'lucide-react';
-import { cn } from '@/lib/utils';
 import type { NormalizedFeedItem } from '@/components/feed/types';
+import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
+import { Building2, Globe, Lock, MapPin, Users } from 'lucide-react';
+import { useState } from 'react';
 
 interface EditShareModalProps {
     isOpen: boolean;
     onClose: () => void;
     share: NormalizedFeedItem;
-    onShareUpdated?: (updatedShare: { id: string; message: string; visibility: string }) => void;
+    onShareUpdated?: (updatedShare: {
+        id: string;
+        message: string;
+        visibility: string;
+    }) => void;
 }
 
 const VISIBILITY_OPTIONS = [
-    { 
-        value: 'connections_only', 
+    {
+        value: 'connections_only',
         label: 'Connections Only',
         icon: Users,
-        description: 'Only people connected with you can see this'
+        description: 'Only people connected with you can see this',
     },
-    { 
-        value: 'public', 
+    {
+        value: 'public',
         label: 'Public',
         icon: Globe,
-        description: 'Anyone on or off UniLink can see this'
+        description: 'Anyone on or off UniLink can see this',
     },
-    { 
-        value: 'same_school_only', 
+    {
+        value: 'same_school_only',
         label: 'Same school only',
         icon: Building2,
-        description: 'Only people from your school can see this'
+        description: 'Only people from your school can see this',
     },
-    { 
-        value: 'same_campus_only', 
+    {
+        value: 'same_campus_only',
         label: 'Same campus only',
         icon: MapPin,
-        description: 'Only people from your campus can see this'
+        description: 'Only people from your campus can see this',
     },
-    { 
-        value: 'private', 
+    {
+        value: 'private',
         label: 'Only Me / Private',
         icon: Lock,
-        description: 'Only you can see this'
+        description: 'Only you can see this',
     },
 ];
 
@@ -56,26 +71,37 @@ const PRIVACY_SCOPE_MAPPING: Record<string, string> = {
     private: 'only_me',
 };
 
-export function EditShareModal({ isOpen, onClose, share, onShareUpdated }: EditShareModalProps) {
+export function EditShareModal({
+    isOpen,
+    onClose,
+    share,
+    onShareUpdated,
+}: EditShareModalProps) {
     const shareId = share.id.replace(/^share_/, '');
     const [message, setMessage] = useState(share.body || '');
-    const [visibility, setVisibility] = useState(share.visibility || 'connections_only');
+    const [visibility, setVisibility] = useState(
+        share.visibility || 'connections_only',
+    );
     const [isSaving, setIsSaving] = useState(false);
 
     const handleSave = async () => {
         setIsSaving(true);
-        
+
         try {
             const response = await fetch(`/shares/${shareId}`, {
                 method: 'PUT',
                 headers: {
                     'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+                    'X-CSRF-TOKEN':
+                        document
+                            .querySelector('meta[name="csrf-token"]')
+                            ?.getAttribute('content') || '',
                 },
                 body: JSON.stringify({
                     message,
                     visibility,
-                    privacy_scope: PRIVACY_SCOPE_MAPPING[visibility] || 'friends',
+                    privacy_scope:
+                        PRIVACY_SCOPE_MAPPING[visibility] || 'friends',
                 }),
             });
 
@@ -99,7 +125,9 @@ export function EditShareModal({ isOpen, onClose, share, onShareUpdated }: EditS
         }
     };
 
-    const selectedOption = VISIBILITY_OPTIONS.find(opt => opt.value === visibility);
+    const selectedOption = VISIBILITY_OPTIONS.find(
+        (opt) => opt.value === visibility,
+    );
 
     return (
         <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
@@ -111,13 +139,16 @@ export function EditShareModal({ isOpen, onClose, share, onShareUpdated }: EditS
                     </DialogDescription>
                 </DialogHeader>
 
-                <div className="space-y-4 mt-4">
+                <div className="mt-4 space-y-4">
                     {/* Visibility Selector */}
                     <div>
-                        <label className="text-sm font-medium text-foreground mb-2 block">
+                        <label className="mb-2 block text-sm font-medium text-foreground">
                             Who can see this?
                         </label>
-                        <Select value={visibility} onValueChange={setVisibility}>
+                        <Select
+                            value={visibility}
+                            onValueChange={setVisibility}
+                        >
                             <SelectTrigger className="w-full">
                                 <SelectValue>
                                     {selectedOption && (
@@ -130,12 +161,19 @@ export function EditShareModal({ isOpen, onClose, share, onShareUpdated }: EditS
                             </SelectTrigger>
                             <SelectContent>
                                 {VISIBILITY_OPTIONS.map((option) => (
-                                    <SelectItem key={option.value} value={option.value}>
+                                    <SelectItem
+                                        key={option.value}
+                                        value={option.value}
+                                    >
                                         <div className="flex items-center gap-2">
                                             <option.icon className="h-4 w-4" />
                                             <div>
-                                                <p className="font-medium">{option.label}</p>
-                                                <p className="text-xs text-muted-foreground">{option.description}</p>
+                                                <p className="font-medium">
+                                                    {option.label}
+                                                </p>
+                                                <p className="text-xs text-muted-foreground">
+                                                    {option.description}
+                                                </p>
                                             </div>
                                         </div>
                                     </SelectItem>
@@ -146,7 +184,7 @@ export function EditShareModal({ isOpen, onClose, share, onShareUpdated }: EditS
 
                     {/* Message Input */}
                     <div>
-                        <label className="text-sm font-medium text-foreground mb-2 block">
+                        <label className="mb-2 block text-sm font-medium text-foreground">
                             Your message (optional)
                         </label>
                         <Textarea
@@ -156,7 +194,7 @@ export function EditShareModal({ isOpen, onClose, share, onShareUpdated }: EditS
                             className="min-h-[80px] resize-none"
                             maxLength={500}
                         />
-                        <p className="text-xs text-muted-foreground mt-1 text-right">
+                        <p className="mt-1 text-right text-xs text-muted-foreground">
                             {message.length}/500
                         </p>
                     </div>
@@ -164,7 +202,7 @@ export function EditShareModal({ isOpen, onClose, share, onShareUpdated }: EditS
                     {/* Preview of the shared post */}
                     {share.share && (
                         <div>
-                            <label className="text-sm font-medium text-foreground mb-2 block">
+                            <label className="mb-2 block text-sm font-medium text-foreground">
                                 Shared post preview
                             </label>
                             <SharedPostCard
@@ -182,7 +220,7 @@ export function EditShareModal({ isOpen, onClose, share, onShareUpdated }: EditS
                 </div>
 
                 {/* Action Buttons */}
-                <div className="flex justify-end gap-2 mt-6">
+                <div className="mt-6 flex justify-end gap-2">
                     <Button
                         variant="outline"
                         onClick={onClose}
@@ -190,10 +228,7 @@ export function EditShareModal({ isOpen, onClose, share, onShareUpdated }: EditS
                     >
                         Cancel
                     </Button>
-                    <Button
-                        onClick={handleSave}
-                        disabled={isSaving}
-                    >
+                    <Button onClick={handleSave} disabled={isSaving}>
                         {isSaving ? 'Saving...' : 'Save Changes'}
                     </Button>
                 </div>

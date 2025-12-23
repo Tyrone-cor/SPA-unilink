@@ -1,8 +1,8 @@
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Organization } from '@/types/organization';
 import { Link, router } from '@inertiajs/react';
 import { Building2, Users } from 'lucide-react';
-import { Organization } from '@/types/organization';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 
 interface OrgCardProps {
     organization: Organization;
@@ -13,46 +13,56 @@ export function OrgCard({ organization, showActions = true }: OrgCardProps) {
     const handleJoin = (e: React.MouseEvent) => {
         e.preventDefault();
         e.stopPropagation();
-        router.post(`/organizations/${organization.slug}/join`, {}, {
-            preserveScroll: true,
-        });
+        router.post(
+            `/organizations/${organization.slug}/join`,
+            {},
+            {
+                preserveScroll: true,
+            },
+        );
     };
 
     const handleFollow = (e: React.MouseEvent) => {
         e.preventDefault();
         e.stopPropagation();
-        router.post(`/organizations/${organization.slug}/follow`, {}, {
-            preserveScroll: true,
-        });
+        router.post(
+            `/organizations/${organization.slug}/follow`,
+            {},
+            {
+                preserveScroll: true,
+            },
+        );
     };
 
     return (
-        <div className="group bg-card rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+        <div className="group overflow-hidden rounded-xl bg-card shadow-sm transition-shadow hover:shadow-md">
             {/* Cover Image */}
-            <div className="h-32 bg-gradient-to-r from-primary/60 to-primary/40 relative">
+            <div className="relative h-32 bg-gradient-to-r from-primary/60 to-primary/40">
                 {organization.cover_image_url && (
                     <img
                         src={organization.cover_image_url}
                         alt={organization.name}
-                        className="w-full h-full object-cover"
+                        className="h-full w-full object-cover"
                         loading="lazy"
                     />
                 )}
 
                 {/* Logo */}
                 <div className="absolute -bottom-6 left-4">
-                    <div className="w-14 h-14 bg-card rounded-xl shadow-md flex items-center justify-center border-2 border-border">
+                    <div className="flex h-14 w-14 items-center justify-center rounded-xl border-2 border-border bg-card shadow-md">
                         {organization.logo_url ? (
                             <img
                                 src={organization.logo_url}
                                 alt={organization.name}
-                                className="w-12 h-12 rounded-lg object-cover"
+                                className="h-12 w-12 rounded-lg object-cover"
                                 loading="lazy"
                             />
                         ) : (
-                            <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center">
-                                <span className="text-primary font-semibold text-lg">
-                                    {organization.name.substring(0, 2).toUpperCase()}
+                            <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-primary/10">
+                                <span className="text-lg font-semibold text-primary">
+                                    {organization.name
+                                        .substring(0, 2)
+                                        .toUpperCase()}
                                 </span>
                             </div>
                         )}
@@ -61,7 +71,10 @@ export function OrgCard({ organization, showActions = true }: OrgCardProps) {
 
                 {/* Page Mode Badge */}
                 {organization.is_page_mode && (
-                    <Badge variant="secondary" className="absolute top-2 right-2">
+                    <Badge
+                        variant="secondary"
+                        className="absolute top-2 right-2"
+                    >
                         Page
                     </Badge>
                 )}
@@ -69,38 +82,41 @@ export function OrgCard({ organization, showActions = true }: OrgCardProps) {
 
             {/* Content */}
             <div className="p-4 pt-10">
-                <div className="flex justify-between items-start mb-2">
-                    <Link 
+                <div className="mb-2 flex items-start justify-between">
+                    <Link
                         href={`/organizations/${organization.slug}`}
-                        className="text-lg font-semibold text-foreground truncate hover:text-primary transition-colors"
+                        className="truncate text-lg font-semibold text-foreground transition-colors hover:text-primary"
                     >
                         {organization.name}
                     </Link>
-                    <div className="flex items-center gap-1 text-sm text-muted-foreground shrink-0 ml-2">
-                        <Users className="w-4 h-4" />
+                    <div className="ml-2 flex shrink-0 items-center gap-1 text-sm text-muted-foreground">
+                        <Users className="h-4 w-4" />
                         <span>{organization.active_members_count ?? 0}</span>
                     </div>
                 </div>
 
-                <p className="text-muted-foreground text-sm mb-4 line-clamp-2">
+                <p className="mb-4 line-clamp-2 text-sm text-muted-foreground">
                     {organization.description || 'No description available'}
                 </p>
 
                 {/* Organization Info */}
-                <div className="space-y-1.5 mb-4">
+                <div className="mb-4 space-y-1.5">
                     {(organization.school || organization.campus) && (
                         <div className="flex items-center text-xs text-muted-foreground">
-                            <Building2 className="w-3.5 h-3.5 mr-1.5 shrink-0" />
+                            <Building2 className="mr-1.5 h-3.5 w-3.5 shrink-0" />
                             <span className="truncate">
                                 {organization.school?.name}
-                                {organization.campus && ` - ${organization.campus.name}`}
+                                {organization.campus &&
+                                    ` - ${organization.campus.name}`}
                             </span>
                         </div>
                     )}
                     {organization.creator && (
                         <div className="flex items-center text-xs text-muted-foreground">
-                            <Users className="w-3.5 h-3.5 mr-1.5 shrink-0" />
-                            <span className="truncate">Created by {organization.creator.name}</span>
+                            <Users className="mr-1.5 h-3.5 w-3.5 shrink-0" />
+                            <span className="truncate">
+                                Created by {organization.creator.name}
+                            </span>
                         </div>
                     )}
                 </div>
@@ -108,28 +124,53 @@ export function OrgCard({ organization, showActions = true }: OrgCardProps) {
                 {/* Actions */}
                 {showActions && (
                     <div className="flex gap-2">
-                        <Button asChild variant="default" size="sm" className="flex-1">
+                        <Button
+                            asChild
+                            variant="default"
+                            size="sm"
+                            className="flex-1"
+                        >
                             <Link href={`/organizations/${organization.slug}`}>
                                 View
                             </Link>
                         </Button>
 
                         {organization.is_member ? (
-                            <Button variant="secondary" size="sm" className="flex-1" disabled>
+                            <Button
+                                variant="secondary"
+                                size="sm"
+                                className="flex-1"
+                                disabled
+                            >
                                 Member
                             </Button>
                         ) : organization.is_page_mode ? (
                             organization.is_following ? (
-                                <Button variant="secondary" size="sm" className="flex-1" disabled>
+                                <Button
+                                    variant="secondary"
+                                    size="sm"
+                                    className="flex-1"
+                                    disabled
+                                >
                                     Following
                                 </Button>
                             ) : (
-                                <Button variant="outline" size="sm" className="flex-1" onClick={handleFollow}>
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    className="flex-1"
+                                    onClick={handleFollow}
+                                >
                                     Follow
                                 </Button>
                             )
                         ) : (
-                            <Button variant="outline" size="sm" className="flex-1" onClick={handleJoin}>
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                className="flex-1"
+                                onClick={handleJoin}
+                            >
                                 Join
                             </Button>
                         )}

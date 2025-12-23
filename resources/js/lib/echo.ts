@@ -12,36 +12,43 @@ configureEcho({
     enabledTransports: ['ws', 'wss'],
     authEndpoint: '/broadcasting/auth',
     authorizer: (channel: { name: string }) => ({
-        authorize: (socketId: string, callback: (error: boolean, data: unknown) => void) => {
+        authorize: (
+            socketId: string,
+            callback: (error: boolean, data: unknown) => void,
+        ) => {
             // Skip auth for empty or invalid channels
-            if (!channel.name || channel.name === 'private-' || channel.name === 'presence-') {
+            if (
+                !channel.name ||
+                channel.name === 'private-' ||
+                channel.name === 'presence-'
+            ) {
                 callback(true, null);
                 return;
             }
-            
+
             // Use URLSearchParams for form-urlencoded format (required by Laravel)
             const formData = new URLSearchParams();
             formData.append('socket_id', socketId);
             formData.append('channel_name', channel.name);
-            
+
             fetch('/broadcasting/auth', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/x-www-form-urlencoded',
-                    'Accept': 'application/json',
+                    Accept: 'application/json',
                     'X-XSRF-TOKEN': getXsrfToken(),
                     'X-Requested-With': 'XMLHttpRequest',
                 },
                 credentials: 'include',
                 body: formData.toString(),
             })
-                .then(async response => {
+                .then(async (response) => {
                     if (!response.ok) {
                         throw new Error('Unauthorized');
                     }
                     return response.json();
                 })
-                .then(data => {
+                .then((data) => {
                     callback(false, data);
                 })
                 .catch(() => {

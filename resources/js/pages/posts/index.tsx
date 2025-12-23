@@ -64,12 +64,16 @@ interface PostsIndexProps {
 
 export default function PostsIndex({ feed, meta }: PostsIndexProps) {
     return (
-        <AppLayout breadcrumbs={[{ title: 'Posts', href: '#' }]}> 
+        <AppLayout breadcrumbs={[{ title: 'Posts', href: '#' }]}>
             <Head title="Posts" />
             <section className="space-y-6 p-4">
                 <header className="space-y-1">
-                    <p className="text-xs uppercase tracking-wide text-muted-foreground">Community</p>
-                    <h1 className="text-2xl font-semibold text-foreground">Latest posts & shares</h1>
+                    <p className="text-xs tracking-wide text-muted-foreground uppercase">
+                        Community
+                    </p>
+                    <h1 className="text-2xl font-semibold text-foreground">
+                        Latest posts & shares
+                    </h1>
                     <p className="text-sm text-muted-foreground">
                         Showing {feed.length} of {meta.total} items
                     </p>
@@ -77,16 +81,35 @@ export default function PostsIndex({ feed, meta }: PostsIndexProps) {
 
                 <div className="space-y-4">
                     {feed.map((item) => (
-                        <article key={(item.type === 'post' ? item.post.id : item.share.id) + String(item.created_at)}
+                        <article
+                            key={
+                                (item.type === 'post'
+                                    ? item.post.id
+                                    : item.share.id) + String(item.created_at)
+                            }
                             className="rounded-xl border border-sidebar-border/70 bg-card p-4 shadow-sm dark:border-sidebar-border"
                         >
-                            <div className="flex items-center justify-between text-xs uppercase tracking-wide text-muted-foreground">
-                                <span>{item.type === 'post' ? 'Post' : 'Share'}</span>
-                                <span>{item.created_at ? new Date(item.created_at).toLocaleString() : '—'}</span>
+                            <div className="flex items-center justify-between text-xs tracking-wide text-muted-foreground uppercase">
+                                <span>
+                                    {item.type === 'post' ? 'Post' : 'Share'}
+                                </span>
+                                <span>
+                                    {item.created_at
+                                        ? new Date(
+                                              item.created_at,
+                                          ).toLocaleString()
+                                        : '—'}
+                                </span>
                             </div>
                             <div className="mt-3 space-y-2 text-sm text-foreground">
                                 <pre className="overflow-x-auto rounded-lg bg-muted/30 p-3 text-xs text-muted-foreground">
-                                    {JSON.stringify(item.type === 'post' ? item.post : item.share, null, 2)}
+                                    {JSON.stringify(
+                                        item.type === 'post'
+                                            ? item.post
+                                            : item.share,
+                                        null,
+                                        2,
+                                    )}
                                 </pre>
                             </div>
                         </article>

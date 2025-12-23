@@ -1,5 +1,5 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { Play, Pause, Mic } from 'lucide-react';
+import { Mic, Pause, Play } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 interface VoiceMessageBubbleProps {
     src: string;
@@ -8,11 +8,11 @@ interface VoiceMessageBubbleProps {
     isPlayed?: boolean;
 }
 
-export function VoiceMessageBubble({ 
+export function VoiceMessageBubble({
     src,
-    duration: initialDuration = 0, 
+    duration: initialDuration = 0,
     isSent = false,
-    isPlayed = false 
+    isPlayed = false,
 }: VoiceMessageBubbleProps) {
     const [isPlaying, setIsPlaying] = useState(false);
     const [currentTime, setCurrentTime] = useState(0);
@@ -58,7 +58,7 @@ export function VoiceMessageBubble({
     useEffect(() => {
         const audio = new Audio();
         audioRef.current = audio;
-        
+
         // Set crossOrigin for CORS if needed
         audio.crossOrigin = 'anonymous';
         audio.preload = 'metadata';
@@ -160,18 +160,21 @@ export function VoiceMessageBubble({
     };
 
     // Calculate progress safely
-    const progress = isValidDuration(duration) 
+    const progress = isValidDuration(duration)
         ? Math.min((currentTime / duration) * 100, 100)
         : 0;
 
     // Show loading state or display time
-    const displayTime = isPlaying || currentTime > 0 
-        ? formatTime(currentTime)
-        : (isValidDuration(duration) ? formatTime(duration) : '0:00');
+    const displayTime =
+        isPlaying || currentTime > 0
+            ? formatTime(currentTime)
+            : isValidDuration(duration)
+              ? formatTime(duration)
+              : '0:00';
 
     return (
         <div
-            className={`relative flex items-center gap-3 px-4 py-3 rounded-3xl max-w-xs ${
+            className={`relative flex max-w-xs items-center gap-3 rounded-3xl px-4 py-3 ${
                 isSent
                     ? 'bg-primary text-primary-foreground'
                     : 'bg-tertiary/50 text-foreground'
@@ -180,24 +183,27 @@ export function VoiceMessageBubble({
             {/* Play/Pause Button */}
             <button
                 onClick={togglePlayback}
-                className={`flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center transition-colors ${
+                className={`flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full transition-colors ${
                     isSent
                         ? 'bg-white/20 hover:bg-white/30'
                         : 'bg-secondary hover:bg-secondary-hover'
                 }`}
             >
                 {isPlaying ? (
-                    <Pause className="w-5 h-5" fill="currentColor" />
+                    <Pause className="h-5 w-5" fill="currentColor" />
                 ) : (
-                    <Play className="w-5 h-5 ml-0.5" fill="currentColor" />
+                    <Play className="ml-0.5 h-5 w-5" fill="currentColor" />
                 )}
             </button>
 
             {/* Waveform and Duration */}
-            <div className="flex-1 flex items-center gap-2 min-w-0">
+            <div className="flex min-w-0 flex-1 items-center gap-2">
                 {/* Waveform Visualization */}
-                <div className="flex items-center gap-0.5 h-8">
-                    {[3, 6, 4, 8, 5, 7, 4, 6, 5, 7, 6, 4, 5, 8, 6, 5, 7, 4, 6, 5].map((height, i) => (
+                <div className="flex h-8 items-center gap-0.5">
+                    {[
+                        3, 6, 4, 8, 5, 7, 4, 6, 5, 7, 6, 4, 5, 8, 6, 5, 7, 4, 6,
+                        5,
+                    ].map((height, i) => (
                         <div
                             key={i}
                             className={`w-0.5 rounded-full transition-all duration-100 ${
@@ -206,8 +212,8 @@ export function VoiceMessageBubble({
                                         ? 'bg-white'
                                         : 'bg-primary'
                                     : isSent
-                                    ? 'bg-white/40'
-                                    : 'bg-muted-foreground/40'
+                                      ? 'bg-white/40'
+                                      : 'bg-muted-foreground/40'
                             }`}
                             style={{ height: `${height * 3}px` }}
                         />
@@ -215,16 +221,20 @@ export function VoiceMessageBubble({
                 </div>
 
                 {/* Duration */}
-                <span className={`text-xs font-medium whitespace-nowrap ${
-                    isSent ? 'text-primary-foreground' : 'text-muted-foreground'
-                }`}>
+                <span
+                    className={`text-xs font-medium whitespace-nowrap ${
+                        isSent
+                            ? 'text-primary-foreground'
+                            : 'text-muted-foreground'
+                    }`}
+                >
                     {displayTime}
                 </span>
             </div>
 
             {/* Microphone Icon (for received messages) */}
             {!isSent && (
-                <Mic className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+                <Mic className="h-4 w-4 flex-shrink-0 text-muted-foreground" />
             )}
         </div>
     );

@@ -59,7 +59,8 @@ const getInitialAppearance = (): Appearance => {
 };
 
 export function useAppearance() {
-    const [appearance, setAppearance] = useState<Appearance>(getInitialAppearance);
+    const [appearance, setAppearance] =
+        useState<Appearance>(getInitialAppearance);
 
     const updateAppearance = useCallback((mode: Appearance) => {
         setAppearance(mode);

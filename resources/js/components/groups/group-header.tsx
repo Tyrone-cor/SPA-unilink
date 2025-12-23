@@ -1,8 +1,8 @@
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Group, GroupMembership } from '@/types/group';
 import { Link, router } from '@inertiajs/react';
 import { Building2, Lock, Settings, Unlock, Users } from 'lucide-react';
-import { Group, GroupMembership } from '@/types/group';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 
 interface GroupHeaderProps {
     group: Group;
@@ -12,17 +12,21 @@ interface GroupHeaderProps {
     currentUserId?: number;
 }
 
-export function GroupHeader({ 
-    group, 
-    userMembership, 
+export function GroupHeader({
+    group,
+    userMembership,
     canManage = false,
     isPrivateGroupNonMember = false,
     currentUserId,
 }: GroupHeaderProps) {
     const handleJoin = () => {
-        router.post(`/groups/${group.slug}/join`, {}, {
-            preserveScroll: true,
-        });
+        router.post(
+            `/groups/${group.slug}/join`,
+            {},
+            {
+                preserveScroll: true,
+            },
+        );
     };
 
     const handleLeave = () => {
@@ -33,7 +37,7 @@ export function GroupHeader({
 
     const getRoleDisplay = () => {
         if (!userMembership) return null;
-        
+
         const roleLabels: Record<string, string> = {
             admin: 'Admin',
             moderator: 'Moderator',
@@ -45,20 +49,27 @@ export function GroupHeader({
     const getMembershipStatusDisplay = () => {
         if (!userMembership) return null;
         if (userMembership.status === 'pending') {
-            return <Badge variant="outline" className="bg-yellow-50 text-yellow-700 border-yellow-200">Pending Approval</Badge>;
+            return (
+                <Badge
+                    variant="outline"
+                    className="border-yellow-200 bg-yellow-50 text-yellow-700"
+                >
+                    Pending Approval
+                </Badge>
+            );
         }
         return <Badge variant="outline">{getRoleDisplay()}</Badge>;
     };
 
     return (
-        <div className="bg-card rounded-xl overflow-hidden shadow-sm">
+        <div className="overflow-hidden rounded-xl bg-card shadow-sm">
             {/* Cover Image */}
-            <div className="h-48 sm:h-64 bg-gradient-to-r from-primary/60 to-primary/40 relative">
+            <div className="relative h-48 bg-gradient-to-r from-primary/60 to-primary/40 sm:h-64">
                 {group.cover_image_url && (
                     <img
                         src={group.cover_image_url}
                         alt={group.name}
-                        className="w-full h-full object-cover"
+                        className="h-full w-full object-cover"
                     />
                 )}
 
@@ -67,7 +78,7 @@ export function GroupHeader({
                     <div className="absolute top-4 right-4 flex gap-2">
                         <Button asChild variant="secondary" size="sm">
                             <Link href={`/groups/${group.slug}/edit`}>
-                                <Settings className="w-4 h-4 mr-1" />
+                                <Settings className="mr-1 h-4 w-4" />
                                 Edit
                             </Link>
                         </Button>
@@ -76,48 +87,53 @@ export function GroupHeader({
             </div>
 
             {/* Profile Section */}
-            <div className="px-4 pt-6 sm:px-6 pb-6">
-                <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between -mt-12 sm:-mt-16">
+            <div className="px-4 pt-6 pb-6 sm:px-6">
+                <div className="-mt-12 flex flex-col sm:-mt-16 sm:flex-row sm:items-end sm:justify-between">
                     {/* Logo & Name */}
-                    <div className="flex items-end gap-4 relative">
-                        <div className="w-24 h-24 sm:w-32 sm:h-32 bg-card rounded-xl shadow-lg flex items-center justify-center border-4 border-card">
+                    <div className="relative flex items-end gap-4">
+                        <div className="flex h-24 w-24 items-center justify-center rounded-xl border-4 border-card bg-card shadow-lg sm:h-32 sm:w-32">
                             {group.logo_url ? (
                                 <img
                                     src={group.logo_url}
                                     alt={group.name}
-                                    className="w-full h-full rounded-lg object-cover"
+                                    className="h-full w-full rounded-lg object-cover"
                                 />
                             ) : (
-                                <div className="w-full h-full bg-primary/10 rounded-lg flex items-center justify-center">
-                                    <span className="text-primary font-bold text-3xl">
-                                        {group.name.substring(0, 2).toUpperCase()}
+                                <div className="flex h-full w-full items-center justify-center rounded-lg bg-primary/10">
+                                    <span className="text-3xl font-bold text-primary">
+                                        {group.name
+                                            .substring(0, 2)
+                                            .toUpperCase()}
                                     </span>
                                 </div>
                             )}
                         </div>
                         <div className="pb-2 sm:pb-4">
-                            <div className="flex items-center gap-2 flex-wrap">
-                                <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
+                            <div className="flex flex-wrap items-center gap-2">
+                                <h1 className="text-2xl font-bold text-foreground sm:text-3xl">
                                     {group.name}
                                 </h1>
-                                <Badge variant="secondary" className="flex items-center gap-1">
+                                <Badge
+                                    variant="secondary"
+                                    className="flex items-center gap-1"
+                                >
                                     {group.visibility === 'private' ? (
                                         <>
-                                            <Lock className="w-3 h-3" />
+                                            <Lock className="h-3 w-3" />
                                             Private
                                         </>
                                     ) : (
                                         <>
-                                            <Unlock className="w-3 h-3" />
+                                            <Unlock className="h-3 w-3" />
                                             Public
                                         </>
                                     )}
                                 </Badge>
                                 {getMembershipStatusDisplay()}
                             </div>
-                            <div className="flex items-center gap-4 mt-1 text-sm text-muted-foreground">
+                            <div className="mt-1 flex items-center gap-4 text-sm text-muted-foreground">
                                 <span className="flex items-center gap-1">
-                                    <Users className="w-4 h-4" />
+                                    <Users className="h-4 w-4" />
                                     {group.active_members_count ?? 0} members
                                 </span>
                             </div>
@@ -125,29 +141,46 @@ export function GroupHeader({
                     </div>
 
                     {/* Action Buttons */}
-                    <div className="flex sm:flex-col gap-2 mt-4 sm:mt-0">
+                    <div className="mt-4 flex gap-2 sm:mt-0 sm:flex-col">
                         {isPrivateGroupNonMember ? (
                             userMembership?.status === 'pending' ? (
                                 <Button variant="outline" size="sm" disabled>
                                     Request Pending
                                 </Button>
                             ) : (
-                                <Button variant="default" size="sm" onClick={handleJoin}>
+                                <Button
+                                    variant="default"
+                                    size="sm"
+                                    onClick={handleJoin}
+                                >
                                     Request to Join
                                 </Button>
                             )
                         ) : userMembership ? (
                             <>
                                 {/* Allow leave button unless user is the group creator */}
-                                {!(userMembership.role === 'admin' && currentUserId === group.created_by) && (
-                                    <Button variant="outline" size="sm" onClick={handleLeave}>
+                                {!(
+                                    userMembership.role === 'admin' &&
+                                    currentUserId === group.created_by
+                                ) && (
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={handleLeave}
+                                    >
                                         Leave
                                     </Button>
                                 )}
                                 {canManage && (
                                     <>
-                                        <Button asChild variant="default" size="sm">
-                                            <Link href={`/groups/${group.slug}/members`}>
+                                        <Button
+                                            asChild
+                                            variant="default"
+                                            size="sm"
+                                        >
+                                            <Link
+                                                href={`/groups/${group.slug}/members`}
+                                            >
                                                 Manage Members
                                             </Link>
                                         </Button>
@@ -162,7 +195,11 @@ export function GroupHeader({
                                 )}
                             </>
                         ) : (
-                            <Button variant="default" size="sm" onClick={handleJoin}>
+                            <Button
+                                variant="default"
+                                size="sm"
+                                onClick={handleJoin}
+                            >
                                 Join Group
                             </Button>
                         )}
@@ -177,11 +214,11 @@ export function GroupHeader({
                 )}
 
                 {/* Info Grid */}
-                <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                     {group.organization && (
                         <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                            <Building2 className="w-4 h-4 shrink-0" />
-                            <Link 
+                            <Building2 className="h-4 w-4 shrink-0" />
+                            <Link
                                 href={`/organizations/${group.organization.slug}`}
                                 className="truncate hover:text-primary"
                             >
@@ -191,7 +228,7 @@ export function GroupHeader({
                     )}
                     {(group.school || group.campus) && (
                         <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                            <Building2 className="w-4 h-4 shrink-0" />
+                            <Building2 className="h-4 w-4 shrink-0" />
                             <span className="truncate">
                                 {group.school?.name}
                                 {group.campus && ` - ${group.campus.name}`}

@@ -1,29 +1,47 @@
-import AppLayout from '@/layouts/app-layout';
-import { Head, Link, router, usePage } from '@inertiajs/react';
-import { Bell, BellOff, Settings, MessageSquare, Users, Calendar, MapPin, Mail, Building2, PenSquare, Crown, User } from 'lucide-react';
-import { Organization, OrganizationMembership, OrganizationMember } from '@/types/organization';
+import { toggle as toggleReaction } from '@/actions/App/Http/Controllers/ReactionController';
+import { ReactionType } from '@/components/feed/reactions';
+import {
+    FeedItem,
+    NormalizedFeedItem,
+    PostResponsePayload,
+} from '@/components/feed/types';
+import { PostCard } from '@/components/feed/unilink-feed';
 import { OrganizationPostModal } from '@/components/organizations';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { UserAvatar } from '@/components/ui/user-avatar';
+import AppLayout from '@/layouts/app-layout';
 import { getFetchHeaders } from '@/lib/utils';
-import { PostCard } from '@/components/feed/unilink-feed';
-import { CommentModal } from '@/components/feed/comment-modal';
-import { EditPostModal } from '@/components/feed/edit-post-modal';
-import { toggle as toggleReaction } from '@/actions/App/Http/Controllers/ReactionController';
-import { FeedItem, NormalizedFeedItem, PostResponsePayload } from '@/components/feed/types';
 import { SharedData } from '@/types';
+import { Organization, OrganizationMembership } from '@/types/organization';
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import {
+    Bell,
+    BellOff,
+    Building2,
+    Calendar,
+    Crown,
+    Mail,
+    MapPin,
+    PenSquare,
+    Settings,
+    User,
+    Users,
+} from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ReactionType } from '@/components/feed/reactions';
 
 interface OrganizationPostComposerOptions {
     organization_id: number;
     organization_name: string;
     default_visibility: string;
-    visibility_options: Array<{ value: string; label: string; description: string }>;
+    visibility_options: Array<{
+        value: string;
+        label: string;
+        description: string;
+    }>;
     tags: Array<{ id: number; name: string; slug: string; color: string }>;
     limits: {
         images: number;
@@ -58,13 +76,34 @@ interface OrganizationPageProps {
 
 // Visibility metadata
 const VISIBILITY_META: Record<string, { label: string; tone: string }> = {
-    public: { label: 'Public', tone: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-200' },
-    connections_only: { label: 'Connections', tone: 'bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-200' },
-    same_school_only: { label: 'Same school', tone: 'bg-purple-50 text-purple-600 dark:bg-purple-500/15 dark:text-purple-200' },
-    same_campus_only: { label: 'Same campus', tone: 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-200' },
-    organization_only: { label: 'Organization', tone: 'bg-orange-50 text-orange-600 dark:bg-orange-500/15 dark:text-orange-200' },
-    group_members_only: { label: 'Group members', tone: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-200' },
-    officers_only: { label: 'Officers', tone: 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-200' },
+    public: {
+        label: 'Public',
+        tone: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-200',
+    },
+    connections_only: {
+        label: 'Connections',
+        tone: 'bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-200',
+    },
+    same_school_only: {
+        label: 'Same school',
+        tone: 'bg-purple-50 text-purple-600 dark:bg-purple-500/15 dark:text-purple-200',
+    },
+    same_campus_only: {
+        label: 'Same campus',
+        tone: 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-200',
+    },
+    organization_only: {
+        label: 'Organization',
+        tone: 'bg-orange-50 text-orange-600 dark:bg-orange-500/15 dark:text-orange-200',
+    },
+    group_members_only: {
+        label: 'Group members',
+        tone: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-200',
+    },
+    officers_only: {
+        label: 'Officers',
+        tone: 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-200',
+    },
     private: { label: 'Private', tone: 'bg-card text-second-darkest' },
 };
 
@@ -78,13 +117,17 @@ export default function OrganizationPage({
     postComposer,
     canManage,
 }: OrganizationPageProps) {
-    const { props: { auth } } = usePage<SharedData>();
+    const {
+        props: { auth },
+    } = usePage<SharedData>();
     const officers = organization.officers || [];
 
     const [feedItems, setFeedItems] = useState(initialFeed);
     const [postModalOpen, setPostModalOpen] = useState(false);
     const [commentModalOpen, setCommentModalOpen] = useState(false);
-    const [selectedPost, setSelectedPost] = useState<NormalizedFeedItem | null>(null);
+    const [selectedPost, setSelectedPost] = useState<NormalizedFeedItem | null>(
+        null,
+    );
     const [editPost, setEditPost] = useState<NormalizedFeedItem | null>(null);
 
     useEffect(() => {
@@ -92,86 +135,116 @@ export default function OrganizationPage({
     }, [initialFeed]);
 
     // Normalize feed items
-    const normalized = useMemo(() => feedItems.map((item) => normalizeFeedItem(item)), [feedItems]);
+    const normalized = useMemo(
+        () => feedItems.map((item) => normalizeFeedItem(item)),
+        [feedItems],
+    );
 
     // Handle new post created
-    const handlePostCreated = useCallback((payload: PostResponsePayload) => {
-        const currentUserId = auth.user.id;
-        const feedItem = transformPostPayloadToFeedItem(payload, currentUserId, organization);
-        setFeedItems((prev) => [feedItem, ...prev]);
-        setPostModalOpen(false);
-    }, [auth.user.id, organization]);
+    const handlePostCreated = useCallback(
+        (payload: PostResponsePayload) => {
+            const currentUserId = auth.user.id;
+            const feedItem = transformPostPayloadToFeedItem(
+                payload,
+                currentUserId,
+                organization,
+            );
+            setFeedItems((prev) => [feedItem, ...prev]);
+            setPostModalOpen(false);
+        },
+        [auth.user.id, organization],
+    );
 
     // Handle reaction
-    const handleReaction = useCallback(async (postId: string, type: ReactionType, kind: 'post' | 'share') => {
-        setFeedItems((prev) => {
-            return prev.map((item) => {
-                const itemId = String(item.id ?? item.data?.id);
-                if (itemId !== postId) return item;
+    const handleReaction = useCallback(
+        async (postId: string, type: ReactionType, kind: 'post' | 'share') => {
+            setFeedItems((prev) => {
+                return prev.map((item) => {
+                    const itemId = String(item.id ?? item.data?.id);
+                    if (itemId !== postId) return item;
 
-                const data = { ...item.data };
-                const currentReaction = data.current_user_reaction as ReactionType | null;
-                const counts = { ...(data.reaction_counts as Record<ReactionType, number> ?? {}) };
-                let totalReactions = Number(data.reactions_count ?? 0);
+                    const data = { ...item.data };
+                    const currentReaction =
+                        data.current_user_reaction as ReactionType | null;
+                    const counts = {
+                        ...((data.reaction_counts as Record<
+                            ReactionType,
+                            number
+                        >) ?? {}),
+                    };
+                    let totalReactions = Number(data.reactions_count ?? 0);
 
-                if (currentReaction === type) {
-                    data.current_user_reaction = null;
-                    counts[type] = Math.max(0, (counts[type] ?? 0) - 1);
-                    totalReactions = Math.max(0, totalReactions - 1);
-                } else {
-                    if (currentReaction) {
-                        counts[currentReaction] = Math.max(0, (counts[currentReaction] ?? 0) - 1);
+                    if (currentReaction === type) {
+                        data.current_user_reaction = null;
+                        counts[type] = Math.max(0, (counts[type] ?? 0) - 1);
+                        totalReactions = Math.max(0, totalReactions - 1);
                     } else {
-                        totalReactions++;
+                        if (currentReaction) {
+                            counts[currentReaction] = Math.max(
+                                0,
+                                (counts[currentReaction] ?? 0) - 1,
+                            );
+                        } else {
+                            totalReactions++;
+                        }
+                        data.current_user_reaction = type;
+                        counts[type] = (counts[type] ?? 0) + 1;
                     }
-                    data.current_user_reaction = type;
-                    counts[type] = (counts[type] ?? 0) + 1;
-                }
 
-                data.reaction_counts = counts;
-                data.reactions_count = totalReactions;
-                return { ...item, data };
-            });
-        });
-
-        try {
-            const url = toggleReaction.url();
-            const response = await fetch(url, {
-                method: 'POST',
-                headers: getFetchHeaders(),
-                credentials: 'include',
-                body: JSON.stringify({
-                    reactable_id: postId,
-                    reactable_type: kind === 'share' ? 'share' : 'post',
-                    type,
-                }),
+                    data.reaction_counts = counts;
+                    data.reactions_count = totalReactions;
+                    return { ...item, data };
+                });
             });
 
-            if (!response.ok) throw new Error('Failed to toggle reaction');
+            try {
+                const url = toggleReaction.url();
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: getFetchHeaders(),
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        reactable_id: postId,
+                        reactable_type: kind === 'share' ? 'share' : 'post',
+                        type,
+                    }),
+                });
 
-            const result = await response.json();
-            setFeedItems((prev) => prev.map((item) => {
-                const itemId = String(item.id ?? item.data?.id);
-                if (itemId !== postId) return item;
-                const data = { ...item.data };
-                data.reaction_counts = result.counts;
-                data.current_user_reaction = result.current_reaction;
-                data.reactions_count = Object.values(result.counts as Record<string, number>).reduce((a, b) => a + b, 0);
-                return { ...item, data };
-            }));
-        } catch (error) {
-            console.error('Reaction error:', error);
-        }
-    }, []);
+                if (!response.ok) throw new Error('Failed to toggle reaction');
+
+                const result = await response.json();
+                setFeedItems((prev) =>
+                    prev.map((item) => {
+                        const itemId = String(item.id ?? item.data?.id);
+                        if (itemId !== postId) return item;
+                        const data = { ...item.data };
+                        data.reaction_counts = result.counts;
+                        data.current_user_reaction = result.current_reaction;
+                        data.reactions_count = Object.values(
+                            result.counts as Record<string, number>,
+                        ).reduce((a, b) => a + b, 0);
+                        return { ...item, data };
+                    }),
+                );
+            } catch (error) {
+                console.error('Reaction error:', error);
+            }
+        },
+        [],
+    );
 
     const handleDeletePost = useCallback(async (post: NormalizedFeedItem) => {
         const numericId = post.id.replace(/^(post|share)_/, '');
         if (!window.confirm('Delete this post? This cannot be undone.')) return;
 
-        setFeedItems((prev) => prev.filter((item) => {
-            const itemId = String(item.id ?? (item.data as Record<string, unknown>)?.id);
-            return itemId !== String(numericId);
-        }));
+        setFeedItems((prev) =>
+            prev.filter((item) => {
+                const itemId = String(
+                    item.id ?? (item.data as Record<string, unknown>)?.id,
+                );
+                return itemId !== String(numericId);
+            }),
+        );
 
         try {
             await fetch(`/posts/${numericId}`, {
@@ -184,35 +257,61 @@ export default function OrganizationPage({
         }
     }, []);
 
-    const handleToggleSavePost = useCallback(async (post: NormalizedFeedItem) => {
-        const numericId = post.id.replace(/^(post|share)_/, '');
-        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
-        if (!csrfToken) return;
+    const handleToggleSavePost = useCallback(
+        async (post: NormalizedFeedItem) => {
+            const numericId = post.id.replace(/^(post|share)_/, '');
+            const csrfToken = document
+                .querySelector('meta[name="csrf-token"]')
+                ?.getAttribute('content');
+            if (!csrfToken) return;
 
-        try {
-            const response = await fetch(`/posts/${numericId}/save`, {
-                method: 'POST',
-                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': csrfToken },
-                credentials: 'same-origin',
-            });
-            if (!response.ok) throw new Error('Failed to toggle save');
-            const data = (await response.json()) as { saved?: boolean };
-            setFeedItems((prev) => prev.map((item) => {
-                const itemId = String(item.id ?? (item.data as Record<string, unknown>)?.id);
-                if (itemId !== String(numericId)) return item;
-                return { ...item, data: { ...item.data, is_saved: Boolean(data.saved) } };
-            }));
-        } catch (error) {
-            console.error('[Post Save] Error:', error);
-        }
-    }, []);
+            try {
+                const response = await fetch(`/posts/${numericId}/save`, {
+                    method: 'POST',
+                    headers: {
+                        Accept: 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRF-TOKEN': csrfToken,
+                    },
+                    credentials: 'same-origin',
+                });
+                if (!response.ok) throw new Error('Failed to toggle save');
+                const data = (await response.json()) as { saved?: boolean };
+                setFeedItems((prev) =>
+                    prev.map((item) => {
+                        const itemId = String(
+                            item.id ??
+                                (item.data as Record<string, unknown>)?.id,
+                        );
+                        if (itemId !== String(numericId)) return item;
+                        return {
+                            ...item,
+                            data: {
+                                ...item.data,
+                                is_saved: Boolean(data.saved),
+                            },
+                        };
+                    }),
+                );
+            } catch (error) {
+                console.error('[Post Save] Error:', error);
+            }
+        },
+        [],
+    );
 
     const handleFollow = () => {
-        router.post(`/organizations/${organization.slug}/follow`, {}, { preserveScroll: true });
+        router.post(
+            `/organizations/${organization.slug}/follow`,
+            {},
+            { preserveScroll: true },
+        );
     };
 
     const handleUnfollow = () => {
-        router.delete(`/organizations/${organization.slug}/follow`, { preserveScroll: true });
+        router.delete(`/organizations/${organization.slug}/follow`, {
+            preserveScroll: true,
+        });
     };
 
     const getRoleBadgeColor = (role: string) => {
@@ -233,85 +332,102 @@ export default function OrganizationPage({
     };
 
     const formatRoleName = (role: string) => {
-        return role.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+        return role.replace(/_/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase());
     };
 
     return (
-        <AppLayout breadcrumbs={[
-            { title: 'Organizations', href: '/organizations' },
-            { title: organization.name, href: `/organizations/${organization.slug}` },
-        ]}>
+        <AppLayout
+            breadcrumbs={[
+                { title: 'Organizations', href: '/organizations' },
+                {
+                    title: organization.name,
+                    href: `/organizations/${organization.slug}`,
+                },
+            ]}
+        >
             <Head title={organization.name} />
 
             <div className="min-h-screen">
                 {/* Cover Image */}
-                <div className="relative h-48 md:h-64 lg:h-80 bg-gradient-to-r from-primary/20 to-primary/40">
+                <div className="relative h-48 bg-gradient-to-r from-primary/20 to-primary/40 md:h-64 lg:h-80">
                     {organization.cover_image_url && (
                         <img
                             src={organization.cover_image_url}
                             alt={`${organization.name} cover`}
-                            className="w-full h-full object-cover"
+                            className="h-full w-full object-cover"
                         />
                     )}
                     <div className="absolute inset-0 bg-gradient-to-t from-background/80 to-transparent" />
                 </div>
 
                 {/* Page Header */}
-                <div className="max-w-6xl mx-auto px-4 sm:px-6 -mt-16 relative z-10">
-                    <div className="flex flex-col sm:flex-row items-start sm:items-end gap-4">
+                <div className="relative z-10 mx-auto -mt-16 max-w-6xl px-4 sm:px-6">
+                    <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-end">
                         {/* Logo */}
-                        <div className="w-32 h-32 rounded-xl border-4 border-background bg-muted overflow-hidden shadow-lg">
+                        <div className="h-32 w-32 overflow-hidden rounded-xl border-4 border-background bg-muted shadow-lg">
                             {organization.logo_url ? (
                                 <img
                                     src={organization.logo_url}
                                     alt={organization.name}
-                                    className="w-full h-full object-cover"
+                                    className="h-full w-full object-cover"
                                 />
                             ) : (
-                                <div className="w-full h-full flex items-center justify-center bg-primary/10">
-                                    <Building2 className="w-12 h-12 text-primary" />
+                                <div className="flex h-full w-full items-center justify-center bg-primary/10">
+                                    <Building2 className="h-12 w-12 text-primary" />
                                 </div>
                             )}
                         </div>
 
                         {/* Info & Actions */}
                         <div className="flex-1 pb-4">
-                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                                 <div>
                                     <div className="flex items-center gap-2">
-                                        <h1 className="text-2xl md:text-3xl font-bold text-foreground">
+                                        <h1 className="text-2xl font-bold text-foreground md:text-3xl">
                                             {organization.name}
                                         </h1>
-                                        <Badge variant="secondary" className="bg-primary/10 text-primary">
+                                        <Badge
+                                            variant="secondary"
+                                            className="bg-primary/10 text-primary"
+                                        >
                                             Page
                                         </Badge>
                                     </div>
-                                    <p className="text-muted-foreground mt-1">
+                                    <p className="mt-1 text-muted-foreground">
                                         {organization.description}
                                     </p>
-                                    <p className="text-sm text-muted-foreground mt-2">
-                                        <Users className="w-4 h-4 inline mr-1" />
+                                    <p className="mt-2 text-sm text-muted-foreground">
+                                        <Users className="mr-1 inline h-4 w-4" />
                                         {followersCount} followers
                                     </p>
                                 </div>
 
                                 <div className="flex items-center gap-2">
                                     {userFollowing ? (
-                                        <Button variant="outline" onClick={handleUnfollow}>
-                                            <BellOff className="w-4 h-4 mr-2" />
+                                        <Button
+                                            variant="outline"
+                                            onClick={handleUnfollow}
+                                        >
+                                            <BellOff className="mr-2 h-4 w-4" />
                                             Following
                                         </Button>
                                     ) : (
                                         <Button onClick={handleFollow}>
-                                            <Bell className="w-4 h-4 mr-2" />
+                                            <Bell className="mr-2 h-4 w-4" />
                                             Follow
                                         </Button>
                                     )}
 
                                     {canManage && (
-                                        <Button asChild variant="outline" size="icon">
-                                            <Link href={`/organizations/${organization.slug}/edit`}>
-                                                <Settings className="w-4 h-4" />
+                                        <Button
+                                            asChild
+                                            variant="outline"
+                                            size="icon"
+                                        >
+                                            <Link
+                                                href={`/organizations/${organization.slug}/edit`}
+                                            >
+                                                <Settings className="h-4 w-4" />
                                             </Link>
                                         </Button>
                                     )}
@@ -322,38 +438,43 @@ export default function OrganizationPage({
                 </div>
 
                 {/* Content */}
-                <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6">
-                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+                    <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
                         {/* Main Content - Posts */}
-                        <div className="lg:col-span-2 space-y-6">
+                        <div className="space-y-6 lg:col-span-2">
                             <h2 className="text-xl font-semibold">Posts</h2>
-                            
+
                             {/* Post Composer */}
                             {canPost && postComposer && (
                                 <Card className="overflow-hidden">
                                     <CardContent className="p-4">
                                         <div className="flex items-center gap-3">
-                                            <UserAvatar 
-                                                avatar={auth.user.avatar} 
-                                                name={auth.user.name} 
+                                            <UserAvatar
+                                                avatar={auth.user.avatar}
+                                                name={auth.user.name}
                                                 size="lg"
                                             />
                                             <button
                                                 type="button"
-                                                onClick={() => setPostModalOpen(true)}
-                                                className="flex-1 rounded-full px-4 py-2 text-left text-sm cursor-pointer font-medium transition bg-secondary text-third-darkest hover:bg-secondary-hover"
+                                                onClick={() =>
+                                                    setPostModalOpen(true)
+                                                }
+                                                className="flex-1 cursor-pointer rounded-full bg-secondary px-4 py-2 text-left text-sm font-medium text-third-darkest transition hover:bg-secondary-hover"
                                             >
-                                                Share an update with your followers...
+                                                Share an update with your
+                                                followers...
                                             </button>
                                         </div>
                                         <div className="mt-3 flex items-center justify-center gap-2 border-t pt-3">
-                                            <Button 
-                                                variant="ghost" 
-                                                size="sm" 
-                                                onClick={() => setPostModalOpen(true)}
+                                            <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                onClick={() =>
+                                                    setPostModalOpen(true)
+                                                }
                                                 className="flex-1"
                                             >
-                                                <PenSquare className="w-4 h-4 mr-2 text-primary" />
+                                                <PenSquare className="mr-2 h-4 w-4 text-primary" />
                                                 Create Post
                                             </Button>
                                         </div>
@@ -364,31 +485,43 @@ export default function OrganizationPage({
                             {normalized.length > 0 ? (
                                 <div className="space-y-4">
                                     {normalized.map((post) => (
-                                        <PostCard 
-                                            key={post.id} 
-                                            post={post} 
-                                            onReact={(type) => handleReaction(post.id, type, post.kind)}
+                                        <PostCard
+                                            key={post.id}
+                                            post={post}
+                                            onReact={(type) =>
+                                                handleReaction(
+                                                    post.id,
+                                                    type,
+                                                    post.kind,
+                                                )
+                                            }
                                             onCommentClick={() => {
                                                 setSelectedPost(post);
                                                 setCommentModalOpen(true);
                                             }}
                                             onEdit={() => {
-                                                if (post.canEdit) setEditPost(post);
+                                                if (post.canEdit)
+                                                    setEditPost(post);
                                             }}
                                             onDelete={() => {
-                                                if (post.canDelete) handleDeletePost(post);
+                                                if (post.canDelete)
+                                                    handleDeletePost(post);
                                             }}
-                                            onToggleSave={() => handleToggleSavePost(post)}
+                                            onToggleSave={() =>
+                                                handleToggleSavePost(post)
+                                            }
                                         />
                                     ))}
                                 </div>
                             ) : (
                                 <Card>
                                     <CardContent className="p-8 text-center">
-                                        <Building2 className="w-12 h-12 mx-auto text-muted-foreground mb-4" />
-                                        <p className="text-muted-foreground">No posts yet</p>
+                                        <Building2 className="mx-auto mb-4 h-12 w-12 text-muted-foreground" />
+                                        <p className="text-muted-foreground">
+                                            No posts yet
+                                        </p>
                                         {canPost && (
-                                            <p className="text-sm text-muted-foreground mt-2">
+                                            <p className="mt-2 text-sm text-muted-foreground">
                                                 Be the first to share an update!
                                             </p>
                                         )}
@@ -402,16 +535,19 @@ export default function OrganizationPage({
                             {/* About */}
                             <Card>
                                 <CardHeader className="pb-3">
-                                    <CardTitle className="text-lg">About</CardTitle>
+                                    <CardTitle className="text-lg">
+                                        About
+                                    </CardTitle>
                                 </CardHeader>
                                 <CardContent className="space-y-4">
                                     {organization.about ? (
-                                        <p className="text-sm text-muted-foreground whitespace-pre-wrap">
+                                        <p className="text-sm whitespace-pre-wrap text-muted-foreground">
                                             {organization.about}
                                         </p>
                                     ) : (
                                         <p className="text-sm text-muted-foreground">
-                                            {organization.description || 'No information available'}
+                                            {organization.description ||
+                                                'No information available'}
                                         </p>
                                     )}
 
@@ -420,29 +556,40 @@ export default function OrganizationPage({
                                     <div className="space-y-3 text-sm">
                                         {organization.founded_date && (
                                             <div className="flex items-center gap-2 text-muted-foreground">
-                                                <Calendar className="w-4 h-4" />
-                                                <span>Founded {new Date(organization.founded_date).toLocaleDateString()}</span>
+                                                <Calendar className="h-4 w-4" />
+                                                <span>
+                                                    Founded{' '}
+                                                    {new Date(
+                                                        organization.founded_date,
+                                                    ).toLocaleDateString()}
+                                                </span>
                                             </div>
                                         )}
-                                        
+
                                         {organization.school && (
                                             <div className="flex items-center gap-2 text-muted-foreground">
-                                                <Building2 className="w-4 h-4" />
-                                                <span>{organization.school.name}</span>
+                                                <Building2 className="h-4 w-4" />
+                                                <span>
+                                                    {organization.school.name}
+                                                </span>
                                             </div>
                                         )}
 
                                         {organization.campus && (
                                             <div className="flex items-center gap-2 text-muted-foreground">
-                                                <MapPin className="w-4 h-4" />
-                                                <span>{organization.campus.name}</span>
+                                                <MapPin className="h-4 w-4" />
+                                                <span>
+                                                    {organization.campus.name}
+                                                </span>
                                             </div>
                                         )}
 
                                         {organization.contact_info && (
                                             <div className="flex items-center gap-2 text-muted-foreground">
-                                                <Mail className="w-4 h-4" />
-                                                <span>{organization.contact_info}</span>
+                                                <Mail className="h-4 w-4" />
+                                                <span>
+                                                    {organization.contact_info}
+                                                </span>
                                             </div>
                                         )}
                                     </div>
@@ -452,29 +599,55 @@ export default function OrganizationPage({
                             {/* Team */}
                             {officers.length > 0 && (
                                 <Card>
-                                    <CardHeader className="p-4 border-b">
-                                        <CardTitle className="text-lg font-semibold">Officers</CardTitle>
+                                    <CardHeader className="border-b p-4">
+                                        <CardTitle className="text-lg font-semibold">
+                                            Officers
+                                        </CardTitle>
                                     </CardHeader>
                                     <CardContent className="p-4">
                                         <div className="space-y-3">
                                             {officers.map((officer) => (
-                                                <div key={officer.id} className="flex items-center space-x-3">
+                                                <div
+                                                    key={officer.id}
+                                                    className="flex items-center space-x-3"
+                                                >
                                                     <Avatar className="h-10 w-10">
-                                                        <AvatarImage src={officer.avatar || '/default-avatar.svg'} />
+                                                        <AvatarImage
+                                                            src={
+                                                                officer.avatar ||
+                                                                '/default-avatar.svg'
+                                                            }
+                                                        />
                                                         <AvatarFallback>
-                                                            <img src="/default-avatar.svg" alt={officer.name} className="h-full w-full object-cover" />
+                                                            <img
+                                                                src="/default-avatar.svg"
+                                                                alt={
+                                                                    officer.name
+                                                                }
+                                                                className="h-full w-full object-cover"
+                                                            />
                                                         </AvatarFallback>
                                                     </Avatar>
-                                                    <div className="flex-1 min-w-0">
-                                                        <p className="text-sm font-medium text-foreground truncate">{officer.name}</p>
+                                                    <div className="min-w-0 flex-1">
+                                                        <p className="truncate text-sm font-medium text-foreground">
+                                                            {officer.name}
+                                                        </p>
                                                         <p className="text-xs text-muted-foreground">
-                                                            {officer.pivot?.custom_role_title || formatRoleName(officer.pivot?.role || 'officer')}
+                                                            {officer.pivot
+                                                                ?.custom_role_title ||
+                                                                formatRoleName(
+                                                                    officer
+                                                                        .pivot
+                                                                        ?.role ||
+                                                                        'officer',
+                                                                )}
                                                         </p>
                                                     </div>
-                                                    {officer.pivot?.role === 'president' ? (
-                                                        <Crown className="!h-5 !w-5 text-purple-500 dark:text-purple-400 flex-shrink-0" />
+                                                    {officer.pivot?.role ===
+                                                    'president' ? (
+                                                        <Crown className="!h-5 !w-5 flex-shrink-0 text-purple-500 dark:text-purple-400" />
                                                     ) : (
-                                                        <User className="!h-5 !w-5 text-blue-500 dark:text-blue-400 flex-shrink-0" />
+                                                        <User className="!h-5 !w-5 flex-shrink-0 text-blue-500 dark:text-blue-400" />
                                                     )}
                                                 </div>
                                             ))}
@@ -484,9 +657,15 @@ export default function OrganizationPage({
                             )}
 
                             {/* Followers Link */}
-                            <Button asChild variant="outline" className="w-full">
-                                <Link href={`/organizations/${organization.slug}/followers`}>
-                                    <Users className="w-4 h-4 mr-2" />
+                            <Button
+                                asChild
+                                variant="outline"
+                                className="w-full"
+                            >
+                                <Link
+                                    href={`/organizations/${organization.slug}/followers`}
+                                >
+                                    <Users className="mr-2 h-4 w-4" />
                                     View All Followers ({followersCount})
                                 </Link>
                             </Button>
@@ -512,19 +691,25 @@ export default function OrganizationPage({
 
 function normalizeFeedItem(item: FeedItem): NormalizedFeedItem {
     const data = item.data ?? {};
-    const getNested = (key: string) => data[key] as Record<string, unknown> | undefined;
-    const user = (data.user || data.author) as Record<string, unknown> | undefined;
+    const getNested = (key: string) =>
+        data[key] as Record<string, unknown> | undefined;
+    const user = (data.user || data.author) as
+        | Record<string, unknown>
+        | undefined;
     const organization = getNested('organization');
     const group = getNested('group');
     const visibility = String(data.visibility ?? 'public');
-    const visibilityMeta = VISIBILITY_META[visibility] ?? { label: 'Public', tone: 'bg-card text-second-darkest' };
+    const visibilityMeta = VISIBILITY_META[visibility] ?? {
+        label: 'Public',
+        tone: 'bg-card text-second-darkest',
+    };
     const body = (data.body as string) || (data.content as string) || '';
 
     const attachments = normalizeAttachments(data);
     const imageAttachments = attachments.filter((a) => a.type === 'image');
     const fileAttachments = attachments.filter((a) => a.type === 'file');
     const linkAttachments = attachments.filter((a) => a.type === 'link');
-    
+
     const stats = {
         reactions: Number(data.reactions_count ?? 0),
         comments: Number(data.comments_count ?? 0),
@@ -532,25 +717,43 @@ function normalizeFeedItem(item: FeedItem): NormalizedFeedItem {
     };
 
     const origin = group ? 'group' : organization ? 'organization' : 'user';
-    const publishedAt = (data.published_at as string) || (data.created_at as string) || item.created_at || undefined;
+    const publishedAt =
+        (data.published_at as string) ||
+        (data.created_at as string) ||
+        item.created_at ||
+        undefined;
     const rawTags = Array.isArray(data.tags) ? data.tags : [];
     const tags = normalizeTags(rawTags);
     const currentUserReaction = (data.current_user_reaction as string) || null;
-    const reactionCounts = (data.reaction_counts as Record<string, number>) || {};
+    const reactionCounts =
+        (data.reaction_counts as Record<string, number>) || {};
 
     return {
         id: String(item.id ?? data.id ?? crypto.randomUUID()),
         kind: item.type,
         origin,
-        primaryActor: resolvePrimaryActor({ user, organization, group, origin }),
-        secondaryActor: resolveSecondaryActor({ user, organization, group, origin }),
+        primaryActor: resolvePrimaryActor({
+            user,
+            organization,
+            group,
+            origin,
+        }),
+        secondaryActor: resolveSecondaryActor({
+            user,
+            organization,
+            group,
+            origin,
+        }),
         visibility,
         visibilityLabel: visibilityMeta.label,
         visibilityTone: visibilityMeta.tone,
         publishedAt,
-        publishedAtLabel: publishedAt ? formatRelativeTime(publishedAt) : undefined,
+        publishedAtLabel: publishedAt
+            ? formatRelativeTime(publishedAt)
+            : undefined,
         title: (data.title as string) ?? undefined,
-        methodLabel: (data.post_method as Record<string, unknown> | undefined)?.name as string | undefined,
+        methodLabel: (data.post_method as Record<string, unknown> | undefined)
+            ?.name as string | undefined,
         body,
         tags,
         attachments,
@@ -567,20 +770,32 @@ function normalizeFeedItem(item: FeedItem): NormalizedFeedItem {
         canDelete: Boolean(data.can_delete),
         isSaved: Boolean(data.is_saved),
         isReported: Boolean(data.is_reported),
-        rawImages: Array.isArray(data.raw_images) ? (data.raw_images as string[]) : undefined,
+        rawImages: Array.isArray(data.raw_images)
+            ? (data.raw_images as string[])
+            : undefined,
         status: (data.status as string) ?? undefined,
         facebookEmbedUrl: (data.facebook_embed_url as string) ?? undefined,
     };
 }
 
 function normalizeAttachments(data: Record<string, unknown>) {
-    const attachments: Array<{ id: string; type: 'image' | 'file' | 'link'; url: string; name?: string; previewUrl?: string }> = [];
+    const attachments: Array<{
+        id: string;
+        type: 'image' | 'file' | 'link';
+        url: string;
+        name?: string;
+        previewUrl?: string;
+    }> = [];
 
     if (Array.isArray(data.images)) {
         data.images.forEach((raw, index) => {
             if (!raw) return;
             if (typeof raw === 'string') {
-                attachments.push({ id: `img-${index}`, type: 'image', url: raw });
+                attachments.push({
+                    id: `img-${index}`,
+                    type: 'image',
+                    url: raw,
+                });
             } else {
                 const img = raw as Record<string, unknown>;
                 attachments.push({
@@ -632,12 +847,21 @@ function resolvePrimaryActor(args: {
 }) {
     const { user, organization, group, origin } = args;
     if (origin === 'organization' && organization) {
-        return { name: String(organization.name ?? 'Organization'), avatar: organization.logo as string | undefined };
+        return {
+            name: String(organization.name ?? 'Organization'),
+            avatar: organization.logo as string | undefined,
+        };
     }
     if (origin === 'group' && group) {
-        return { name: String(group.name ?? 'Group'), avatar: group.logo as string | undefined };
+        return {
+            name: String(group.name ?? 'Group'),
+            avatar: group.logo as string | undefined,
+        };
     }
-    return { name: String(user?.name ?? 'UniLink Member'), avatar: user?.avatar as string | undefined };
+    return {
+        name: String(user?.name ?? 'UniLink Member'),
+        avatar: user?.avatar as string | undefined,
+    };
 }
 
 function resolveSecondaryActor(args: {
@@ -648,10 +872,16 @@ function resolveSecondaryActor(args: {
 }) {
     const { user, organization, group, origin } = args;
     if ((origin === 'group' || origin === 'organization') && user) {
-        return { name: String(user.name ?? 'Member'), avatar: user.avatar as string | undefined };
+        return {
+            name: String(user.name ?? 'Member'),
+            avatar: user.avatar as string | undefined,
+        };
     }
     if (origin === 'user' && organization) {
-        return { name: String(organization.name ?? 'Organization'), avatar: organization.logo as string | undefined };
+        return {
+            name: String(organization.name ?? 'Organization'),
+            avatar: organization.logo as string | undefined,
+        };
     }
     return undefined;
 }
@@ -681,7 +911,11 @@ function formatRelativeTime(value: string) {
     return 'just now';
 }
 
-function transformPostPayloadToFeedItem(payload: PostResponsePayload, currentUserId: number | string, organization: { id: number; name: string; slug: string }): FeedItem {
+function transformPostPayloadToFeedItem(
+    payload: PostResponsePayload,
+    currentUserId: number | string,
+    organization: { id: number; name: string; slug: string },
+): FeedItem {
     const counts = payload.counts ?? { comments: 0, reactions: 0, shares: 0 };
     const publishedAt = payload.published_at ?? new Date().toISOString();
     const canEdit = String(payload.user?.id) === String(currentUserId);
@@ -704,14 +938,25 @@ function transformPostPayloadToFeedItem(payload: PostResponsePayload, currentUse
             files: payload.files ?? [],
             facebook_embed_url: payload.facebook_embed_url,
             user: payload.user ?? undefined,
-            organization: { id: organization.id, name: organization.name, slug: organization.slug },
+            organization: {
+                id: organization.id,
+                name: organization.name,
+                slug: organization.slug,
+            },
             post_method: payload.post_method ?? undefined,
             tags: payload.tags ?? [],
             comments_count: counts.comments ?? 0,
             reactions_count: counts.reactions ?? 0,
             shares_count: counts.shares ?? 0,
             current_user_reaction: payload.current_user_reaction ?? null,
-            reaction_counts: payload.reaction_counts ?? { like: 0, love: 0, haha: 0, wow: 0, sad: 0, angry: 0 },
+            reaction_counts: payload.reaction_counts ?? {
+                like: 0,
+                love: 0,
+                haha: 0,
+                wow: 0,
+                sad: 0,
+                angry: 0,
+            },
             can_edit: canEdit,
             can_delete: canEdit,
             is_saved: false,

@@ -176,7 +176,11 @@ export interface UserTypingEvent {
 // Component Props Types
 export interface MessageInputProps {
     conversationId: number;
-    onSendMessage: (content: string, attachments?: File[], replyToId?: number) => Promise<void>;
+    onSendMessage: (
+        content: string,
+        attachments?: File[],
+        replyToId?: number,
+    ) => Promise<void>;
     replyTo?: ChatMessage | null;
     onCancelReply?: () => void;
     disabled?: boolean;
@@ -203,7 +207,11 @@ export interface MessageAreaProps {
 
 export interface GroupSettingsProps {
     conversation: ChatConversation;
-    onUpdate: (data: { name?: string; description?: string; avatar?: File }) => Promise<void>;
+    onUpdate: (data: {
+        name?: string;
+        description?: string;
+        avatar?: File;
+    }) => Promise<void>;
     onAddMembers: (userIds: number[]) => Promise<void>;
     onRemoveMember: (userId: number) => Promise<void>;
     onUpdateRole: (userId: number, role: 'member' | 'admin') => Promise<void>;

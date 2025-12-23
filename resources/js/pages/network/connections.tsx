@@ -1,15 +1,21 @@
-import AppLayout from '@/layouts/app-layout';
-import { Head, Link, router } from '@inertiajs/react';
-import { Users, Search, ArrowRight } from 'lucide-react';
-import { useState, useCallback, useRef, useEffect } from 'react';
-import { ConnectionUser, PaginatedResponse, SearchResult } from '@/types/connection';
+import {
+    following,
+    searchFollowers,
+} from '@/actions/App/Http/Controllers/ConnectionManagementController';
 import { UserCard } from '@/components/network';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
-import { following, searchFollowers } from '@/actions/App/Http/Controllers/ConnectionManagementController';
-import { usePage } from '@inertiajs/react';
+import AppLayout from '@/layouts/app-layout';
 import { type SharedData } from '@/types';
+import {
+    ConnectionUser,
+    PaginatedResponse,
+    SearchResult,
+} from '@/types/connection';
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import { ArrowRight, Search, Users } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 interface ConnectionsProps {
     followers: PaginatedResponse<ConnectionUser>;
@@ -28,13 +34,17 @@ export default function Connections({ followers, search }: ConnectionsProps) {
     // Hide search results when clicking outside
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
-            if (searchContainerRef.current && !searchContainerRef.current.contains(event.target as Node)) {
+            if (
+                searchContainerRef.current &&
+                !searchContainerRef.current.contains(event.target as Node)
+            ) {
                 setShowResults(false);
             }
         };
 
         document.addEventListener('mousedown', handleClickOutside);
-        return () => document.removeEventListener('mousedown', handleClickOutside);
+        return () =>
+            document.removeEventListener('mousedown', handleClickOutside);
     }, []);
 
     const performSearch = useCallback(async (query: string) => {
@@ -48,7 +58,9 @@ export default function Connections({ followers, search }: ConnectionsProps) {
         setShowResults(true);
 
         try {
-            const response = await fetch(`${searchFollowers.url()}?q=${encodeURIComponent(query)}`);
+            const response = await fetch(
+                `${searchFollowers.url()}?q=${encodeURIComponent(query)}`,
+            );
             const data = await response.json();
 
             if (data.success) {
@@ -85,23 +97,32 @@ export default function Connections({ followers, search }: ConnectionsProps) {
     };
 
     return (
-        <AppLayout breadcrumbs={[{ title: 'My Network', href: '/my/connections' }, { title: 'Connections', href: '/my/connections' }]}>
+        <AppLayout
+            breadcrumbs={[
+                { title: 'My Network', href: '/my/connections' },
+                { title: 'Connections', href: '/my/connections' },
+            ]}
+        >
             <Head title="My Connections" />
 
-            <div className="max-w-6xl mx-auto space-y-4 sm:space-y-6 !px-0 p-4 sm:p-6">
+            <div className="mx-auto max-w-6xl space-y-4 p-4 !px-0 sm:space-y-6 sm:p-6">
                 {/* Header */}
-                <div className="bg-card shadow-sm rounded-xl p-4 sm:p-6">
-                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div className="rounded-xl bg-card p-4 shadow-sm sm:p-6">
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                         <div>
-                            <h1 className="text-2xl sm:text-3xl font-bold text-foreground">My Connections</h1>
-                            <p className="text-muted-foreground mt-1">
-                                {followers.total.toLocaleString()} {followers.total === 1 ? 'person' : 'people'} connected with you
+                            <h1 className="text-2xl font-bold text-foreground sm:text-3xl">
+                                My Connections
+                            </h1>
+                            <p className="mt-1 text-muted-foreground">
+                                {followers.total.toLocaleString()}{' '}
+                                {followers.total === 1 ? 'person' : 'people'}{' '}
+                                connected with you
                             </p>
                         </div>
-                        <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+                        <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center">
                             <Link
                                 href={following.url()}
-                                className="text-primary hover:text-primary/80 font-medium transition-colors flex items-center gap-1"
+                                className="flex items-center gap-1 font-medium text-primary transition-colors hover:text-primary/80"
                             >
                                 View Connected
                                 <ArrowRight className="!h-4 !w-4" />
@@ -114,29 +135,40 @@ export default function Connections({ followers, search }: ConnectionsProps) {
                 </div>
 
                 {/* Search */}
-                <div className="bg-card shadow-sm rounded-xl p-4 sm:p-6">
-                    <div className="flex items-center gap-4" ref={searchContainerRef}>
-                        <div className="flex-1 relative">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 !h-5 !w-5 text-muted-foreground" />
+                <div className="rounded-xl bg-card p-4 shadow-sm sm:p-6">
+                    <div
+                        className="flex items-center gap-4"
+                        ref={searchContainerRef}
+                    >
+                        <div className="relative flex-1">
+                            <Search className="absolute top-1/2 left-3 !h-5 !w-5 -translate-y-1/2 text-muted-foreground" />
                             <Input
                                 type="text"
                                 placeholder="Search connections by name or email..."
                                 value={searchQuery}
                                 onChange={handleSearchChange}
-                                onFocus={() => searchQuery.length > 0 && setShowResults(true)}
-                                onKeyDown={(e) => e.key === 'Escape' && setShowResults(false)}
+                                onFocus={() =>
+                                    searchQuery.length > 0 &&
+                                    setShowResults(true)
+                                }
+                                onKeyDown={(e) =>
+                                    e.key === 'Escape' && setShowResults(false)
+                                }
                                 className="pl-10"
                             />
 
                             {/* Search Results Dropdown */}
                             {showResults && (
-                                <div className="absolute top-full left-0 right-0 bg-card border rounded-lg shadow-lg mt-1 max-h-96 overflow-y-auto z-50">
+                                <div className="absolute top-full right-0 left-0 z-50 mt-1 max-h-96 overflow-y-auto rounded-lg border bg-card shadow-lg">
                                     {isSearching ? (
-                                        <div className="p-4 space-y-3">
+                                        <div className="space-y-3 p-4">
                                             {[1, 2, 3].map((i) => (
-                                                <div key={i} className="flex items-center gap-3">
+                                                <div
+                                                    key={i}
+                                                    className="flex items-center gap-3"
+                                                >
                                                     <Skeleton className="h-10 w-10 rounded-full" />
-                                                    <div className="space-y-2 flex-1">
+                                                    <div className="flex-1 space-y-2">
                                                         <Skeleton className="h-4 w-32" />
                                                         <Skeleton className="h-3 w-48" />
                                                     </div>
@@ -149,36 +181,55 @@ export default function Connections({ followers, search }: ConnectionsProps) {
                                                 <Link
                                                     key={result.id}
                                                     href={result.profile_url}
-                                                    className="p-4 flex items-center gap-3 hover:bg-muted/50 transition-colors"
+                                                    className="flex items-center gap-3 p-4 transition-colors hover:bg-muted/50"
                                                 >
                                                     <img
-                                                        src={result.avatar_url || '/default-avatar.svg'}
+                                                        src={
+                                                            result.avatar_url ||
+                                                            '/default-avatar.svg'
+                                                        }
                                                         alt={result.name}
                                                         className="h-10 w-10 rounded-full object-cover"
                                                     />
-                                                    <div className="flex-1 min-w-0">
-                                                        <p className="font-medium text-foreground truncate">
+                                                    <div className="min-w-0 flex-1">
+                                                        <p className="truncate font-medium text-foreground">
                                                             {result.name}
                                                         </p>
                                                         {result.has_complete_profile ? (
                                                             <>
-                                                                <p className="text-sm text-muted-foreground truncate">{result.email}</p>
+                                                                <p className="truncate text-sm text-muted-foreground">
+                                                                    {
+                                                                        result.email
+                                                                    }
+                                                                </p>
                                                                 {result.bio && (
-                                                                    <p className="text-sm text-muted-foreground/80 truncate mt-0.5">
-                                                                        {result.bio.substring(0, 40)}{result.bio.length > 40 ? '...' : ''}
+                                                                    <p className="mt-0.5 truncate text-sm text-muted-foreground/80">
+                                                                        {result.bio.substring(
+                                                                            0,
+                                                                            40,
+                                                                        )}
+                                                                        {result
+                                                                            .bio
+                                                                            .length >
+                                                                        40
+                                                                            ? '...'
+                                                                            : ''}
                                                                     </p>
                                                                 )}
                                                             </>
                                                         ) : (
-                                                            <p className="text-sm text-muted-foreground">Basic profile</p>
+                                                            <p className="text-sm text-muted-foreground">
+                                                                Basic profile
+                                                            </p>
                                                         )}
                                                     </div>
                                                 </Link>
                                             ))}
                                         </div>
                                     ) : (
-                                        <div className="p-4 bg-background text-center text-muted-foreground">
-                                            No connections found matching "{searchQuery}"
+                                        <div className="bg-background p-4 text-center text-muted-foreground">
+                                            No connections found matching "
+                                            {searchQuery}"
                                         </div>
                                     )}
                                 </div>
@@ -193,7 +244,7 @@ export default function Connections({ followers, search }: ConnectionsProps) {
                 </div>
 
                 {/* Connections List */}
-                <div className="bg-card shadow-sm rounded-xl">
+                <div className="rounded-xl bg-card shadow-sm">
                     {followers.data.length > 0 ? (
                         <>
                             <div className="divide-y divide-border">
@@ -209,30 +260,45 @@ export default function Connections({ followers, search }: ConnectionsProps) {
 
                             {/* Pagination */}
                             {followers.last_page > 1 && (
-                                <div className="px-4 sm:px-6 py-4 border-t flex justify-center gap-2 flex-wrap">
+                                <div className="flex flex-wrap justify-center gap-2 border-t px-4 py-4 sm:px-6">
                                     {followers.links.map((link, index) => (
                                         <Button
                                             key={index}
-                                            variant={link.active ? 'default' : 'outline'}
+                                            variant={
+                                                link.active
+                                                    ? 'default'
+                                                    : 'outline'
+                                            }
                                             size="sm"
                                             disabled={!link.url}
-                                            onClick={() => link.url && router.get(link.url, {}, { preserveState: true })}
-                                            dangerouslySetInnerHTML={{ __html: link.label }}
+                                            onClick={() =>
+                                                link.url &&
+                                                router.get(
+                                                    link.url,
+                                                    {},
+                                                    { preserveState: true },
+                                                )
+                                            }
+                                            dangerouslySetInnerHTML={{
+                                                __html: link.label,
+                                            }}
                                         />
                                     ))}
                                 </div>
                             )}
                         </>
                     ) : (
-                        <div className="p-8 sm:p-12 bg-background text-center">
-                            <Users className="h-16 w-16 text-muted-foreground/50 mx-auto mb-4" />
-                            <h3 className="text-lg font-medium text-foreground mb-2">
-                                {search ? 'No connections found' : 'No connections yet'}
+                        <div className="bg-background p-8 text-center sm:p-12">
+                            <Users className="mx-auto mb-4 h-16 w-16 text-muted-foreground/50" />
+                            <h3 className="mb-2 text-lg font-medium text-foreground">
+                                {search
+                                    ? 'No connections found'
+                                    : 'No connections yet'}
                             </h3>
                             <p className="text-muted-foreground">
                                 {search
                                     ? 'Try adjusting your search terms.'
-                                    : 'When people connect with you, they\'ll appear here.'}
+                                    : "When people connect with you, they'll appear here."}
                             </p>
                             {search && (
                                 <Button

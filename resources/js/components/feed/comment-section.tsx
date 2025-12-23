@@ -1,13 +1,21 @@
-import React, { useState, useEffect, useRef } from 'react';
 import { toggle as toggleReaction } from '@/actions/App/Http/Controllers/ReactionController';
 import { CommentData, CommentItem } from '@/components/feed/comment-item';
 import { ReactionType } from '@/components/feed/reactions';
+import {
+    Popover,
+    PopoverContent,
+    PopoverTrigger,
+} from '@/components/ui/popover';
 import { getFetchHeaders } from '@/lib/utils';
 import { type SharedData } from '@/types';
 import { usePage } from '@inertiajs/react';
+import EmojiPicker, {
+    EmojiClickData,
+    EmojiStyle,
+    Theme,
+} from 'emoji-picker-react';
 import { Send, Smile } from 'lucide-react';
-import EmojiPicker, { Theme, EmojiClickData, EmojiStyle } from 'emoji-picker-react';
-import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
+import React, { useEffect, useRef, useState } from 'react';
 
 const DEFAULT_AVATAR = '/default-avatar.svg';
 
@@ -87,7 +95,9 @@ const normalizeCommentTree = (comment: CommentData): CommentData => {
 
 const countCommentsDeep = (commentsList: CommentData[]): number => {
     return commentsList.reduce((total, comment) => {
-        const repliesCount = comment.replies ? countCommentsDeep(comment.replies) : 0;
+        const repliesCount = comment.replies
+            ? countCommentsDeep(comment.replies)
+            : 0;
 
         return total + 1 + repliesCount;
     }, 0);
@@ -104,7 +114,16 @@ interface CommentSectionProps {
     entityType?: 'post' | 'share'; // Determines which API to use
 }
 
-export function CommentSection({ postId, initialComments = [], commentsCount = 0, listOnly = false, formOnly = false, onCommentAdded, onCommentsCountChange, entityType = 'post' }: CommentSectionProps) {
+export function CommentSection({
+    postId,
+    initialComments = [],
+    commentsCount = 0,
+    listOnly = false,
+    formOnly = false,
+    onCommentAdded,
+    onCommentsCountChange,
+    entityType = 'post',
+}: CommentSectionProps) {
     const {
         props: { auth },
     } = usePage<SharedData>();
@@ -113,9 +132,13 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
     const [newComment, setNewComment] = useState('');
     const [replyingTo, setReplyingTo] = useState<number | null>(null);
     const [replyContent, setReplyContent] = useState('');
-    const [editingComment, setEditingComment] = useState<CommentData | null>(null);
+    const [editingComment, setEditingComment] = useState<CommentData | null>(
+        null,
+    );
     const [editContent, setEditContent] = useState('');
-    const [sortBy, setSortBy] = useState<'most_relevant' | 'newest' | 'oldest'>('most_relevant');
+    const [sortBy, setSortBy] = useState<'most_relevant' | 'newest' | 'oldest'>(
+        'most_relevant',
+    );
     const [isLoading, setIsLoading] = useState(false);
     const [totalComments, setTotalComments] = useState(commentsCount);
 
@@ -129,8 +152,13 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
     const [emojiOpenReply, setEmojiOpenReply] = useState(false);
 
     const getEmojiPickerTheme = (): Theme => {
-        const prefersDark = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-        const hasDarkClass = typeof document !== 'undefined' && document.documentElement.classList.contains('dark');
+        const prefersDark =
+            typeof window !== 'undefined' &&
+            window.matchMedia &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const hasDarkClass =
+            typeof document !== 'undefined' &&
+            document.documentElement.classList.contains('dark');
         return (prefersDark || hasDarkClass ? 'dark' : 'light') as Theme;
     };
 
@@ -170,10 +198,11 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
         setIsLoading(true);
         try {
             // Use different endpoint based on entity type
-            const endpoint = entityType === 'share' 
-                ? `/shares/${postId}/comments?sort=${sortBy}`
-                : `/posts/${postId}/comments?sort=${sortBy}`;
-                
+            const endpoint =
+                entityType === 'share'
+                    ? `/shares/${postId}/comments?sort=${sortBy}`
+                    : `/posts/${postId}/comments?sort=${sortBy}`;
+
             const response = await fetch(endpoint, {
                 headers: {
                     'X-Requested-With': 'XMLHttpRequest',
@@ -182,8 +211,15 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
             });
             const data = await response.json();
             if (data.success) {
-                const normalizedComments = (data.comments ?? []).map(normalizeCommentTree);
-                const nextCount = Number(data.total ?? countCommentsDeep(normalizedComments) ?? commentsCount ?? 0);
+                const normalizedComments = (data.comments ?? []).map(
+                    normalizeCommentTree,
+                );
+                const nextCount = Number(
+                    data.total ??
+                        countCommentsDeep(normalizedComments) ??
+                        commentsCount ??
+                        0,
+                );
 
                 setComments(normalizedComments);
                 setTotalComments(nextCount);
@@ -202,10 +238,11 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
 
         try {
             // Use different endpoint based on entity type
-            const endpoint = entityType === 'share'
-                ? `/shares/${postId}/comments`
-                : `/posts/${postId}/comments`;
-                
+            const endpoint =
+                entityType === 'share'
+                    ? `/shares/${postId}/comments`
+                    : `/posts/${postId}/comments`;
+
             const response = await fetch(endpoint, {
                 method: 'POST',
                 headers: getFetchHeaders(),
@@ -218,7 +255,10 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
             const data = await response.json();
             if (data.success) {
                 const updatedTotal = totalComments + 1;
-                setComments((prev) => [normalizeCommentTree(data.comment), ...prev]);
+                setComments((prev) => [
+                    normalizeCommentTree(data.comment),
+                    ...prev,
+                ]);
                 setNewComment('');
                 setTotalComments(updatedTotal);
                 onCommentsCountChange?.(updatedTotal);
@@ -237,10 +277,11 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
 
         try {
             // Use different endpoint based on entity type
-            const endpoint = entityType === 'share'
-                ? `/shares/${postId}/comments`
-                : `/posts/${postId}/comments`;
-                
+            const endpoint =
+                entityType === 'share'
+                    ? `/shares/${postId}/comments`
+                    : `/posts/${postId}/comments`;
+
             const response = await fetch(endpoint, {
                 method: 'POST',
                 headers: getFetchHeaders(),
@@ -256,7 +297,9 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
                 const normalizedReply = normalizeCommentTree(data.comment);
 
                 // Add reply to the parent comment anywhere in the tree
-                setComments((prev) => addReplyToTree(prev, parentId, normalizedReply));
+                setComments((prev) =>
+                    addReplyToTree(prev, parentId, normalizedReply),
+                );
                 const updatedTotal = totalComments + 1;
                 setReplyContent('');
                 setReplyingTo(null);
@@ -311,12 +354,16 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
             const data = await response.json();
             if (data.success) {
                 // Remove comment from the list
-                const removeComment = (commentsList: CommentData[]): CommentData[] => {
+                const removeComment = (
+                    commentsList: CommentData[],
+                ): CommentData[] => {
                     return commentsList
                         .filter((comment) => comment.id !== commentId)
                         .map((comment) => ({
                             ...comment,
-                            replies: comment.replies ? removeComment(comment.replies) : [],
+                            replies: comment.replies
+                                ? removeComment(comment.replies)
+                                : [],
                         }));
                 };
 
@@ -353,7 +400,10 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
                 }
 
                 if (currentReaction) {
-                    counts[currentReaction] = Math.max(0, counts[currentReaction] - 1);
+                    counts[currentReaction] = Math.max(
+                        0,
+                        counts[currentReaction] - 1,
+                    );
                 } else {
                     reactionsCount += 1;
                 }
@@ -387,8 +437,13 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
             }
 
             const result = await response.json();
-            const normalizedCounts = normalizeReactionCounts(result.counts as Partial<Record<ReactionType, number>>);
-            const reactionsCount = Object.values(normalizedCounts).reduce((total, count) => total + count, 0);
+            const normalizedCounts = normalizeReactionCounts(
+                result.counts as Partial<Record<ReactionType, number>>,
+            );
+            const reactionsCount = Object.values(normalizedCounts).reduce(
+                (total, count) => total + count,
+                0,
+            );
 
             setComments((prev) =>
                 updateCommentTree(prev, commentId, (comment) => ({
@@ -423,7 +478,7 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
                     <img
                         src={avatarUrl || DEFAULT_AVATAR}
                         alt={auth.user.name}
-                        className="!h-8 !w-8 rounded-full ring-1 ring-gray-300 dark:ring-gray-600 object-cover"
+                        className="!h-8 !w-8 rounded-full object-cover ring-1 ring-gray-300 dark:ring-gray-600"
                     />
                 </div>
                 <div className="flex-1">
@@ -441,45 +496,62 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
                                 }
                             }}
                             placeholder="Write a reply..."
-                            className="w-full min-w-[300px] px-3 py-2 pr-10 bg-secondary text-darkest border rounded-lg focus:ring-primary resize-none text-sm"
+                            className="w-full min-w-[300px] resize-none rounded-lg border bg-secondary px-3 py-2 pr-10 text-sm text-darkest focus:ring-primary"
                             rows={2}
                         />
                         {/* Reply Emoji Picker (inside input) */}
-                        <Popover open={emojiOpenReply} onOpenChange={setEmojiOpenReply}>
+                        <Popover
+                            open={emojiOpenReply}
+                            onOpenChange={setEmojiOpenReply}
+                        >
                             <PopoverTrigger asChild>
                                 <button
                                     type="button"
-                                    className="absolute right-2 top-2 p-1.5 rounded-full bg-transparent hover:bg-secondary-hover text-second-darkest hover:text-darkest cursor-pointer"
+                                    className="absolute top-2 right-2 cursor-pointer rounded-full bg-transparent p-1.5 text-second-darkest hover:bg-secondary-hover hover:text-darkest"
                                     aria-label="Add emoji"
                                 >
-                                    <Smile className="w-4 h-4" />
+                                    <Smile className="h-4 w-4" />
                                 </button>
                             </PopoverTrigger>
                             <PopoverContent
                                 side="top"
                                 align="end"
-                                className="p-0 w-auto border-0 [&_.epr-body]:touch-pan-y"
+                                className="w-auto border-0 p-0 [&_.epr-body]:touch-pan-y"
                                 onInteractOutside={(e) => {
                                     // Prevent closing when clicking on textarea
-                                    if (replyTextareaRef.current?.contains(e.target as Node)) {
+                                    if (
+                                        replyTextareaRef.current?.contains(
+                                            e.target as Node,
+                                        )
+                                    ) {
                                         e.preventDefault();
                                     }
                                 }}
                             >
                                 <EmojiPicker
-                                    onEmojiClick={(emojiData: EmojiClickData) => {
+                                    onEmojiClick={(
+                                        emojiData: EmojiClickData,
+                                    ) => {
                                         const el = replyTextareaRef.current;
                                         if (!el) return;
-                                        const start = el.selectionStart ?? replyContent.length;
+                                        const start =
+                                            el.selectionStart ??
+                                            replyContent.length;
                                         const end = el.selectionEnd ?? start;
                                         const emoji = emojiData.emoji;
                                         const currentValue = replyContent ?? '';
-                                        const newValue = currentValue.substring(0, start) + emoji + currentValue.substring(end);
+                                        const newValue =
+                                            currentValue.substring(0, start) +
+                                            emoji +
+                                            currentValue.substring(end);
                                         setReplyContent(newValue);
                                         // Move cursor after emoji without closing picker
                                         requestAnimationFrame(() => {
                                             const newPos = start + emoji.length;
-                                            el.setSelectionRange(newPos, newPos);
+                                            el.setSelectionRange(
+                                                newPos,
+                                                newPos,
+                                            );
                                         });
                                     }}
                                     theme={getEmojiPickerTheme()}
@@ -499,13 +571,13 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
                                 setReplyingTo(null);
                                 setReplyContent('');
                             }}
-                                className="px-3 py-1.5 text-sm text-second-darkest hover:text-darkest rounded-md hover:bg-secondary-hover cursor-pointer"
+                            className="cursor-pointer rounded-md px-3 py-1.5 text-sm text-second-darkest hover:bg-secondary-hover hover:text-darkest"
                         >
                             Cancel
                         </button>
                         <button
                             onClick={() => handleReply(comment.id)}
-                                className="px-3 py-1.5 bg-primary text-white text-sm font-medium rounded-md hover:bg-secondary-hover cursor-pointer"
+                            className="cursor-pointer rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-white hover:bg-secondary-hover"
                         >
                             Reply
                         </button>
@@ -529,7 +601,7 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
                         }
                     }
                 }}
-                className="w-full px-3 py-2 bg-secondary text-darkest border rounded-lg focus:ring-2 focus:ring-primary-lightest focus:border-primary resize-none text-sm"
+                className="w-full resize-none rounded-lg border bg-secondary px-3 py-2 text-sm text-darkest focus:border-primary focus:ring-2 focus:ring-primary-lightest"
                 rows={2}
             />
             <div className="mt-2 flex justify-end gap-2">
@@ -538,13 +610,13 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
                         setEditingComment(null);
                         setEditContent('');
                     }}
-                        className="px-3 py-1.5 text-sm text-second-darkest hover:text-darkest rounded-md hover:bg-secondary-hover cursor-pointer"
+                    className="cursor-pointer rounded-md px-3 py-1.5 text-sm text-second-darkest hover:bg-secondary-hover hover:text-darkest"
                 >
                     Cancel
                 </button>
                 <button
                     onClick={handleEditComment}
-                        className="px-3 py-1.5 bg-primary text-white text-sm font-medium rounded-md hover:bg-secondary-hover cursor-pointer"
+                    className="cursor-pointer rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-white hover:bg-secondary-hover"
                 >
                     Save
                 </button>
@@ -555,8 +627,11 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
     // If formOnly mode, render only the sticky form
     if (formOnly) {
         return (
-            <div className="flex-shrink-0 p-4 border-t theme-transition">
-                <form onSubmit={handleAddComment} className="flex items-center gap-3">
+            <div className="theme-transition flex-shrink-0 border-t p-4">
+                <form
+                    onSubmit={handleAddComment}
+                    className="flex items-center gap-3"
+                >
                     <div className="flex-shrink-0">
                         {avatarUrl ? (
                             <img
@@ -570,8 +645,8 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
                             </div>
                         )}
                     </div>
-                    <div className="flex items-center gap-2 w-full">
-                        <div className="flex-1 relative">
+                    <div className="flex w-full items-center gap-2">
+                        <div className="relative flex-1">
                             <textarea
                                 ref={newCommentRef}
                                 value={newComment}
@@ -585,7 +660,7 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
                                     }
                                 }}
                                 placeholder="Write a comment..."
-                                className="w-full px-4 py-3 pr-12 bg-secondary border rounded-full focus:rounded-2xl shadow-sm resize-none text-sm transition-all duration-300 placeholder-text-third-darkest text-darkest focus:outline-none focus:ring-2 focus:ring-primary-lightest focus:border-primary"
+                                className="placeholder-text-third-darkest w-full resize-none rounded-full border bg-secondary px-4 py-3 pr-12 text-sm text-darkest shadow-sm transition-all duration-300 focus:rounded-2xl focus:border-primary focus:ring-2 focus:ring-primary-lightest focus:outline-none"
                                 rows={1}
                                 onFocus={(e) => {
                                     e.target.style.minHeight = '100px';
@@ -599,46 +674,63 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
                             {newComment.trim() && (
                                 <button
                                     type="submit"
-                                    className="absolute right-2 top-1/2 -translate-y-1/2 p-2 bg-primary text-white rounded-full hover:bg-secondary-hover focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary shadow-sm transition-all duration-200 hover:scale-105 cursor-pointer"
+                                    className="absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer rounded-full bg-primary p-2 text-white shadow-sm transition-all duration-200 hover:scale-105 hover:bg-secondary-hover focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:outline-none"
                                 >
-                                    <Send className="w-4 h-4" />
+                                    <Send className="h-4 w-4" />
                                 </button>
                             )}
                         </div>
-                        <Popover open={emojiOpenNew} onOpenChange={setEmojiOpenNew}>
+                        <Popover
+                            open={emojiOpenNew}
+                            onOpenChange={setEmojiOpenNew}
+                        >
                             <PopoverTrigger asChild>
                                 <button
                                     type="button"
-                                    className="p-2 rounded-full bg-secondary hover:bg-secondary-hover text-second-darkest hover:text-darkest cursor-pointer"
+                                    className="cursor-pointer rounded-full bg-secondary p-2 text-second-darkest hover:bg-secondary-hover hover:text-darkest"
                                     aria-label="Add emoji"
                                 >
-                                    <Smile className="w-4 h-4" />
+                                    <Smile className="h-4 w-4" />
                                 </button>
                             </PopoverTrigger>
                             <PopoverContent
                                 side="top"
                                 align="end"
-                                className="p-0 w-auto border-0 [&_.epr-body]:touch-pan-y"
+                                className="w-auto border-0 p-0 [&_.epr-body]:touch-pan-y"
                                 onInteractOutside={(e) => {
                                     // Prevent closing when clicking on textarea
-                                    if (newCommentRef.current?.contains(e.target as Node)) {
+                                    if (
+                                        newCommentRef.current?.contains(
+                                            e.target as Node,
+                                        )
+                                    ) {
                                         e.preventDefault();
                                     }
                                 }}
                             >
                                 <EmojiPicker
-                                    onEmojiClick={(emojiData: EmojiClickData) => {
+                                    onEmojiClick={(
+                                        emojiData: EmojiClickData,
+                                    ) => {
                                         const el = newCommentRef.current;
                                         if (!el) return;
-                                        const start = el.selectionStart ?? newComment.length;
+                                        const start =
+                                            el.selectionStart ??
+                                            newComment.length;
                                         const end = el.selectionEnd ?? start;
                                         const emoji = emojiData.emoji;
                                         const currentValue = newComment ?? '';
-                                        const newValue = currentValue.substring(0, start) + emoji + currentValue.substring(end);
+                                        const newValue =
+                                            currentValue.substring(0, start) +
+                                            emoji +
+                                            currentValue.substring(end);
                                         setNewComment(newValue);
                                         requestAnimationFrame(() => {
                                             const newPos = start + emoji.length;
-                                            el.setSelectionRange(newPos, newPos);
+                                            el.setSelectionRange(
+                                                newPos,
+                                                newPos,
+                                            );
                                         });
                                     }}
                                     theme={getEmojiPickerTheme()}
@@ -664,7 +756,7 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
                 <select
                     value={sortBy}
                     onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-                    className="text-sm bg-transparent border-none text-darkest focus:ring-0 cursor-pointer"
+                    className="cursor-pointer border-none bg-transparent text-sm text-darkest focus:ring-0"
                 >
                     <option value="most_relevant">Most relevant</option>
                     <option value="newest">Newest</option>
@@ -673,16 +765,16 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
             </div>
 
             {/* Comments list */}
-            <div className="overflow-y-auto overflow-x-auto">
+            <div className="overflow-x-auto overflow-y-auto">
                 {isLoading ? (
                     <div className="flex items-center justify-center py-8">
-                        <div className="animate-spin rounded-full !h-8 !w-8 border-b-2 border-primary"></div>
+                        <div className="!h-8 !w-8 animate-spin rounded-full border-b-2 border-primary"></div>
                     </div>
                 ) : comments.length === 0 ? (
-                    <div className="text-center py-12 px-4">
-                        <div className="w-16 h-16 mx-auto mb-4 bg-secondary rounded-full flex items-center justify-center">
+                    <div className="px-4 py-12 text-center">
+                        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-secondary">
                             <svg
-                                className="w-8 h-8 text-third-darkest"
+                                className="h-8 w-8 text-third-darkest"
                                 fill="none"
                                 stroke="currentColor"
                                 viewBox="0 0 24 24"
@@ -695,8 +787,12 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
                                 />
                             </svg>
                         </div>
-                        <h3 className="text-lg font-medium text-second-darkest mb-2">No comments yet</h3>
-                        <p className="text-second-darkest">Be the first to share what you think!</p>
+                        <h3 className="mb-2 text-lg font-medium text-second-darkest">
+                            No comments yet
+                        </h3>
+                        <p className="text-second-darkest">
+                            Be the first to share what you think!
+                        </p>
                     </div>
                 ) : (
                     comments.map((comment) => (
@@ -721,99 +817,127 @@ export function CommentSection({ postId, initialComments = [], commentsCount = 0
 
             {/* Add comment form */}
             {!listOnly && (
-            <div className="p-4 border-t bg-card theme-transition">
-                <form onSubmit={handleAddComment} className="flex items-center gap-3">
-                    <div className="flex-shrink-0">
-                        <img
-                            src={avatarUrl || DEFAULT_AVATAR}
-                            alt={auth.user.name}
-                            className="!h-8 !w-8 rounded-full ring-1 ring-gray-300 dark:ring-gray-600 object-cover"
-                        />
-                    </div>
-                    <div className="flex items-center gap-2 w-full">
-                        <div className="flex-1 relative">
-                            <textarea
-                                ref={newCommentRef}
-                                value={newComment}
-                                onChange={(e) => setNewComment(e.target.value)}
-                                onKeyDown={(e) => {
-                                    if (e.key === 'Enter' && !e.shiftKey) {
-                                        e.preventDefault();
-                                        if (newComment.trim()) {
-                                            handleAddComment(e as any);
-                                        }
-                                    }
-                                }}
-                                placeholder="Write a comment..."
-                                className="w-full px-4 py-3 pr-12 bg-secondary border rounded-full focus:rounded-2xl shadow-sm resize-none text-sm transition-all duration-300 placeholder-text-third-darkest text-darkest focus:outline-none focus:ring-2 focus:ring-primary-lightest focus:border-primary"
-                                rows={1}
-                                onFocus={(e) => {
-                                    e.target.style.minHeight = '100px';
-                                }}
-                                onBlur={(e) => {
-                                    if (!newComment) {
-                                        e.target.style.minHeight = '40px';
-                                    }
-                                }}
+                <div className="theme-transition border-t bg-card p-4">
+                    <form
+                        onSubmit={handleAddComment}
+                        className="flex items-center gap-3"
+                    >
+                        <div className="flex-shrink-0">
+                            <img
+                                src={avatarUrl || DEFAULT_AVATAR}
+                                alt={auth.user.name}
+                                className="!h-8 !w-8 rounded-full object-cover ring-1 ring-gray-300 dark:ring-gray-600"
                             />
-                            {newComment.trim() && (
-                                <button
-                                    type="submit"
-                                    className="absolute right-2 top-1/2 -translate-y-1/2 p-2 bg-primary text-white rounded-full hover:bg-secondary-hover focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary shadow-sm transition-all duration-200 hover:scale-105 cursor-pointer"
-                                >
-                                    <Send className="w-4 h-4" />
-                                </button>
-                            )}
                         </div>
-                        <Popover open={emojiOpenNew} onOpenChange={setEmojiOpenNew}>
-                            <PopoverTrigger asChild>
-                                <button
-                                    type="button"
-                                    className="p-2 rounded-full bg-secondary hover:bg-secondary-hover text-second-darkest hover:text-darkest cursor-pointer"
-                                    aria-label="Add emoji"
-                                >
-                                    <Smile className="w-4 h-4" />
-                                </button>
-                            </PopoverTrigger>
-                            <PopoverContent
-                                side="top"
-                                align="end"
-                                className="p-0 w-auto border-0 [&_.epr-body]:touch-pan-y"
-                                onInteractOutside={(e) => {
-                                    // Prevent closing when clicking on textarea
-                                    if (newCommentRef.current?.contains(e.target as Node)) {
-                                        e.preventDefault();
+                        <div className="flex w-full items-center gap-2">
+                            <div className="relative flex-1">
+                                <textarea
+                                    ref={newCommentRef}
+                                    value={newComment}
+                                    onChange={(e) =>
+                                        setNewComment(e.target.value)
                                     }
-                                }}
-                            >
-                                <EmojiPicker
-                                    onEmojiClick={(emojiData: EmojiClickData) => {
-                                        const el = newCommentRef.current;
-                                        if (!el) return;
-                                        const start = el.selectionStart ?? newComment.length;
-                                        const end = el.selectionEnd ?? start;
-                                        const emoji = emojiData.emoji;
-                                        const currentValue = newComment ?? '';
-                                        const newValue = currentValue.substring(0, start) + emoji + currentValue.substring(end);
-                                        setNewComment(newValue);
-                                        requestAnimationFrame(() => {
-                                            const newPos = start + emoji.length;
-                                            el.setSelectionRange(newPos, newPos);
-                                        });
+                                    onKeyDown={(e) => {
+                                        if (e.key === 'Enter' && !e.shiftKey) {
+                                            e.preventDefault();
+                                            if (newComment.trim()) {
+                                                handleAddComment(e as any);
+                                            }
+                                        }
                                     }}
-                                    theme={getEmojiPickerTheme()}
-                                    emojiStyle={EmojiStyle.APPLE}
-                                    height={400}
-                                    width={350}
-                                    searchPlaceHolder="Search emoji..."
-                                    previewConfig={{ showPreview: false }}
-                                    lazyLoadEmojis={true}
+                                    placeholder="Write a comment..."
+                                    className="placeholder-text-third-darkest w-full resize-none rounded-full border bg-secondary px-4 py-3 pr-12 text-sm text-darkest shadow-sm transition-all duration-300 focus:rounded-2xl focus:border-primary focus:ring-2 focus:ring-primary-lightest focus:outline-none"
+                                    rows={1}
+                                    onFocus={(e) => {
+                                        e.target.style.minHeight = '100px';
+                                    }}
+                                    onBlur={(e) => {
+                                        if (!newComment) {
+                                            e.target.style.minHeight = '40px';
+                                        }
+                                    }}
                                 />
-                            </PopoverContent>
-                        </Popover>
-                    </div>
-                </form>
-            </div>
+                                {newComment.trim() && (
+                                    <button
+                                        type="submit"
+                                        className="absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer rounded-full bg-primary p-2 text-white shadow-sm transition-all duration-200 hover:scale-105 hover:bg-secondary-hover focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:outline-none"
+                                    >
+                                        <Send className="h-4 w-4" />
+                                    </button>
+                                )}
+                            </div>
+                            <Popover
+                                open={emojiOpenNew}
+                                onOpenChange={setEmojiOpenNew}
+                            >
+                                <PopoverTrigger asChild>
+                                    <button
+                                        type="button"
+                                        className="cursor-pointer rounded-full bg-secondary p-2 text-second-darkest hover:bg-secondary-hover hover:text-darkest"
+                                        aria-label="Add emoji"
+                                    >
+                                        <Smile className="h-4 w-4" />
+                                    </button>
+                                </PopoverTrigger>
+                                <PopoverContent
+                                    side="top"
+                                    align="end"
+                                    className="w-auto border-0 p-0 [&_.epr-body]:touch-pan-y"
+                                    onInteractOutside={(e) => {
+                                        // Prevent closing when clicking on textarea
+                                        if (
+                                            newCommentRef.current?.contains(
+                                                e.target as Node,
+                                            )
+                                        ) {
+                                            e.preventDefault();
+                                        }
+                                    }}
+                                >
+                                    <EmojiPicker
+                                        onEmojiClick={(
+                                            emojiData: EmojiClickData,
+                                        ) => {
+                                            const el = newCommentRef.current;
+                                            if (!el) return;
+                                            const start =
+                                                el.selectionStart ??
+                                                newComment.length;
+                                            const end =
+                                                el.selectionEnd ?? start;
+                                            const emoji = emojiData.emoji;
+                                            const currentValue =
+                                                newComment ?? '';
+                                            const newValue =
+                                                currentValue.substring(
+                                                    0,
+                                                    start,
+                                                ) +
+                                                emoji +
+                                                currentValue.substring(end);
+                                            setNewComment(newValue);
+                                            requestAnimationFrame(() => {
+                                                const newPos =
+                                                    start + emoji.length;
+                                                el.setSelectionRange(
+                                                    newPos,
+                                                    newPos,
+                                                );
+                                            });
+                                        }}
+                                        theme={getEmojiPickerTheme()}
+                                        emojiStyle={EmojiStyle.APPLE}
+                                        height={400}
+                                        width={350}
+                                        searchPlaceHolder="Search emoji..."
+                                        previewConfig={{ showPreview: false }}
+                                        lazyLoadEmojis={true}
+                                    />
+                                </PopoverContent>
+                            </Popover>
+                        </div>
+                    </form>
+                </div>
             )}
         </>
     );

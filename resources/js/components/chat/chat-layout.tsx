@@ -1,12 +1,16 @@
-import * as React from 'react';
-import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { cn } from '@/lib/utils';
+import { type User } from '@/types';
+import {
+    type ChatConversation,
+    type ChatMessage,
+    type TypingUser,
+} from '@/types/chat';
+import * as React from 'react';
+import { ChatHeader } from './chat-header';
 import { ConversationList } from './conversation-list';
 import { MessageArea } from './message-area';
 import { MessageInput } from './message-input';
-import { ChatHeader } from './chat-header';
-import { type ChatConversation, type ChatMessage, type TypingUser } from '@/types/chat';
-import { type User } from '@/types';
 
 interface ChatLayoutProps {
     conversations: ChatConversation[];
@@ -20,7 +24,11 @@ interface ChatLayoutProps {
     isNavigatingToMessage?: boolean;
     replyTo: ChatMessage | null;
     onSelectConversation: (conversation: ChatConversation) => void;
-    onSendMessage: (content: string, attachments?: File[], replyToId?: number) => Promise<void>;
+    onSendMessage: (
+        content: string,
+        attachments?: File[],
+        replyToId?: number,
+    ) => Promise<void>;
     onEditMessage: (message: ChatMessage) => void;
     onDeleteMessage: (messageId: number) => void;
     onReply: (message: ChatMessage) => void;
@@ -29,7 +37,11 @@ interface ChatLayoutProps {
     onTyping: (isTyping: boolean) => void;
     onCreateGroup: () => void;
     onStartConversation: () => void;
-    onUpdateGroup?: (data: { name?: string; description?: string; avatar?: File }) => Promise<void>;
+    onUpdateGroup?: (data: {
+        name?: string;
+        description?: string;
+        avatar?: File;
+    }) => Promise<void>;
     onAddMembers?: (userIds: number[]) => Promise<void>;
     onRemoveMember?: (userId: number) => Promise<void>;
     onUpdateRole?: (userId: number, role: 'member' | 'admin') => Promise<void>;
@@ -77,7 +89,8 @@ export function ChatLayout({
 }: ChatLayoutProps) {
     const isMobile = useIsMobile();
     // On mobile, if a conversation is already selected (e.g., from URL), show chat panel
-    const [showConversationList, setShowConversationList] = React.useState(!selectedConversation);
+    const [showConversationList, setShowConversationList] =
+        React.useState(!selectedConversation);
 
     // Update showConversationList when selectedConversation changes on mobile
     React.useEffect(() => {
@@ -106,11 +119,11 @@ export function ChatLayout({
     };
 
     return (
-        <div className="flex h-full w-full min-w-0 overflow-hidden bg-background sm:rounded-lg border">
+        <div className="flex h-full w-full min-w-0 overflow-hidden border bg-background sm:rounded-lg">
             {/* Conversation List Panel */}
             <div
                 className={cn(
-                    'flex flex-col border-r bg-card/30 overflow-hidden shrink-0',
+                    'flex shrink-0 flex-col overflow-hidden border-r bg-card/30',
                     isMobile ? 'w-full' : 'w-72 xl:w-80',
                     !showList && 'hidden',
                 )}
@@ -129,7 +142,7 @@ export function ChatLayout({
             {/* Chat Panel */}
             <div
                 className={cn(
-                    'flex flex-1 flex-col min-w-0 overflow-hidden',
+                    'flex min-w-0 flex-1 flex-col overflow-hidden',
                     !showChat && 'hidden',
                 )}
             >
@@ -177,8 +190,8 @@ export function ChatLayout({
                         />
                     </>
                 ) : (
-                    <div className="flex flex-1 flex-col items-center justify-center text-center text-muted-foreground p-8">
-                        <div className="rounded-full bg-muted p-4 mb-4">
+                    <div className="flex flex-1 flex-col items-center justify-center p-8 text-center text-muted-foreground">
+                        <div className="mb-4 rounded-full bg-muted p-4">
                             <svg
                                 xmlns="http://www.w3.org/2000/svg"
                                 fill="none"
@@ -194,9 +207,12 @@ export function ChatLayout({
                                 />
                             </svg>
                         </div>
-                        <h3 className="text-lg font-medium mb-1">Select a conversation</h3>
-                        <p className="text-sm max-w-xs">
-                            Choose a conversation from the list or start a new one to begin messaging
+                        <h3 className="mb-1 text-lg font-medium">
+                            Select a conversation
+                        </h3>
+                        <p className="max-w-xs text-sm">
+                            Choose a conversation from the list or start a new
+                            one to begin messaging
                         </p>
                     </div>
                 )}

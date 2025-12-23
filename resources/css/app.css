@@ -1,6 +1,6 @@
 @import 'tailwindcss';
 
-@import "tw-animate-css";
+@import 'tw-animate-css';
 
 @source '../views';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
@@ -60,10 +60,7 @@
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-ring: var(--sidebar-ring);
 
-
-
     /* ------------------------------------------------------------------------------------------- */
-
 
     /* Mapping custom variables to short form version */
 
@@ -86,12 +83,11 @@
     --color-second-darkest: var(--text-second-darkest);
     --color-third-darkest: var(--text-third-darkest);
 
- /* ------------------------------------------------------------------------------------------- */
+    /* ------------------------------------------------------------------------------------------- */
 }
 
 :root {
-
- /* ------------------------------------------------------------------------------------------- */
+    /* ------------------------------------------------------------------------------------------- */
 
     /* Custom Colors */
 
@@ -103,7 +99,7 @@
     /* Backgrounds */
     --background: oklch(0.97 0.005 255);
     --card: oklch(0.97 0.005 255);
-    --border: oklch(0.90 0.005 255);
+    --border: oklch(0.9 0.005 255);
     --secondary: oklch(0.96 0.005 255);
     --secondary-hover: oklch(0.94 0.005 255);
     --tertiary: oklch(0.92 0.005 255);
@@ -111,10 +107,10 @@
 
     /* Text light mode custom*/
     --text-darkest: oklch(0.1 0.005 255);
-    --text-second-darkest: oklch(0.30 0.005 255);
-    --text-third-darkest: oklch(0.50 0.005 255);
+    --text-second-darkest: oklch(0.3 0.005 255);
+    --text-third-darkest: oklch(0.5 0.005 255);
 
- /* ------------------------------------------------------------------------------------------- */
+    /* ------------------------------------------------------------------------------------------- */
 
     /* Default Colors */
     --foreground: oklch(0.145 0 0);
@@ -148,8 +144,7 @@
 }
 
 .dark {
-
- /* ------------------------------------------------------------------------------------------- */
+    /* ------------------------------------------------------------------------------------------- */
 
     /* Custom Colors */
 
@@ -159,10 +154,10 @@
     --primary-darkest: oklch(0.6711 0.1737 135.49);
 
     /* Backgrounds */
-    --background: oklch(0.20 0.005 255);
+    --background: oklch(0.2 0.005 255);
     --card: oklch(0.27 0.005 255);
     --border: oklch(0.32 0.005 255);
-    --secondary: oklch(0.30 0.005 255);
+    --secondary: oklch(0.3 0.005 255);
     --secondary-hover: oklch(0.34 0.005 255);
     --tertiary: oklch(0.38 0.005 255);
     --tertiary-hover: oklch(0.42 0.005 255);
@@ -172,7 +167,7 @@
     --text-second-darkest: oklch(0.9 0.005 255);
     --text-third-darkest: oklch(0.7 0.005 255);
 
- /* ------------------------------------------------------------------------------------------- */
+    /* ------------------------------------------------------------------------------------------- */
 
     /* Default Colors */
     --foreground: oklch(0.985 0 0);
@@ -265,7 +260,10 @@
 
     .theme-transition,
     html {
-        transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+        transition:
+            background-color 0.3s ease,
+            color 0.3s ease,
+            border-color 0.3s ease;
     }
 
     .layout-transition {
@@ -308,7 +306,7 @@
             overflow-x: hidden;
         }
 
-        div[class*="py-"] {
+        div[class*='py-'] {
             padding-bottom: 0.5rem !important;
         }
 
@@ -330,11 +328,11 @@
     .main-content-constrained {
         margin-left: max(320px, calc((100vw - 1536px) / 2 + 320px));
     }
-    
+
     .main-content-constrained.no-right-sidebar {
         margin-right: max(0px, calc((100vw - 1536px) / 2));
     }
-    
+
     .main-content-constrained.with-right-sidebar {
         margin-right: max(320px, calc((100vw - 1536px) / 2 + 320px));
     }

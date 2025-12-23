@@ -81,7 +81,11 @@ export interface NormalizedFeedItem {
 
 export interface PostComposerOptions {
     default_visibility: string;
-    visibility_options: Array<{ value: string; label: string; description: string }>;
+    visibility_options: Array<{
+        value: string;
+        label: string;
+        description: string;
+    }>;
     organizations: Array<{ id: number; name: string }>;
     tags: Array<{ id: number; name: string; slug: string; color: string }>;
     limits: {

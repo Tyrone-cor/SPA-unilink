@@ -1,10 +1,16 @@
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { UserAvatar } from '@/components/ui/user-avatar';
 import { SharedPostCard } from '@/components/feed/shared-post-card';
-import { useState, useEffect } from 'react';
-import { Loader2, Users, Check, X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogContent,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import { UserAvatar } from '@/components/ui/user-avatar';
 import { cn } from '@/lib/utils';
+import { Check, Loader2, Users, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
 
 interface Conversation {
     id: number;
@@ -47,11 +53,18 @@ interface ShareToChatModalProps {
     onShareSuccess?: () => void;
 }
 
-export function ShareToChatModal({ isOpen, onClose, post, onShareSuccess }: ShareToChatModalProps) {
+export function ShareToChatModal({
+    isOpen,
+    onClose,
+    post,
+    onShareSuccess,
+}: ShareToChatModalProps) {
     const [conversations, setConversations] = useState<Conversation[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
-    const [selectedConversations, setSelectedConversations] = useState<Set<string>>(new Set());
+    const [selectedConversations, setSelectedConversations] = useState<
+        Set<string>
+    >(new Set());
     const [sending, setSending] = useState(false);
 
     useEffect(() => {
@@ -70,42 +83,58 @@ export function ShareToChatModal({ isOpen, onClose, post, onShareSuccess }: Shar
         try {
             const response = await fetch('/messages/conversations', {
                 headers: {
-                    'Accept': 'application/json',
+                    Accept: 'application/json',
                     'X-Requested-With': 'XMLHttpRequest',
                 },
             });
             const data = await response.json();
             if (data.conversations) {
                 // Transform the data to match our Conversation interface
-                const transformedConversations = data.conversations.map((conv: any) => {
-                    // For private conversations, conv.name is already set to the OTHER user's name
-                    // We need to find the other participant (not the current user) for the avatar
-                    let receiverName = conv.name;
-                    let receiverAvatar = conv.avatar_url || conv.avatar;
-                    
-                    // If it's a private conversation and we have participants, find the OTHER user
-                    if (!conv.is_group && conv.participants && conv.participants.length > 1) {
-                        // The API sets conv.name to the other user's name
-                        // Find the participant whose name matches conv.name to get their avatar
-                        const otherParticipant = conv.participants.find(
-                            (p: any) => p.user?.name === conv.name
-                        );
-                        if (otherParticipant?.user) {
-                            receiverAvatar = otherParticipant.user.avatar_url || otherParticipant.user.avatar;
+                const transformedConversations = data.conversations.map(
+                    (conv: any) => {
+                        // For private conversations, conv.name is already set to the OTHER user's name
+                        // We need to find the other participant (not the current user) for the avatar
+                        let receiverName = conv.name;
+                        let receiverAvatar = conv.avatar_url || conv.avatar;
+
+                        // If it's a private conversation and we have participants, find the OTHER user
+                        if (
+                            !conv.is_group &&
+                            conv.participants &&
+                            conv.participants.length > 1
+                        ) {
+                            // The API sets conv.name to the other user's name
+                            // Find the participant whose name matches conv.name to get their avatar
+                            const otherParticipant = conv.participants.find(
+                                (p: any) => p.user?.name === conv.name,
+                            );
+                            if (otherParticipant?.user) {
+                                receiverAvatar =
+                                    otherParticipant.user.avatar_url ||
+                                    otherParticipant.user.avatar;
+                            }
                         }
-                    }
-                    
-                    return {
-                        id: conv.id,
-                        uuid: conv.uuid,
-                        is_group: conv.is_group || false,
-                        group_name: conv.is_group ? conv.name : undefined,
-                        group_avatar: conv.is_group ? (conv.avatar_url || conv.avatar) : undefined,
-                        receiver_name: !conv.is_group ? receiverName : undefined,
-                        receiver_avatar: !conv.is_group ? receiverAvatar : undefined,
-                        last_message: conv.latest_message?.content || conv.last_message,
-                    };
-                });
+
+                        return {
+                            id: conv.id,
+                            uuid: conv.uuid,
+                            is_group: conv.is_group || false,
+                            group_name: conv.is_group ? conv.name : undefined,
+                            group_avatar: conv.is_group
+                                ? conv.avatar_url || conv.avatar
+                                : undefined,
+                            receiver_name: !conv.is_group
+                                ? receiverName
+                                : undefined,
+                            receiver_avatar: !conv.is_group
+                                ? receiverAvatar
+                                : undefined,
+                            last_message:
+                                conv.latest_message?.content ||
+                                conv.last_message,
+                        };
+                    },
+                );
                 setConversations(transformedConversations);
             }
         } catch (err) {
@@ -117,7 +146,7 @@ export function ShareToChatModal({ isOpen, onClose, post, onShareSuccess }: Shar
     };
 
     const toggleConversation = (conversationUuid: string) => {
-        setSelectedConversations(prev => {
+        setSelectedConversations((prev) => {
             const newSet = new Set(prev);
             if (newSet.has(conversationUuid)) {
                 newSet.delete(conversationUuid);
@@ -134,22 +163,28 @@ export function ShareToChatModal({ isOpen, onClose, post, onShareSuccess }: Shar
         setSending(true);
         try {
             const conversationUuids = Array.from(selectedConversations);
-            
+
             // Send the post to each selected conversation
             const promises = conversationUuids.map(async (conversationUuid) => {
-                const response = await fetch(`/messages/conversations/${conversationUuid}/messages`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Accept': 'application/json',
-                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+                const response = await fetch(
+                    `/messages/conversations/${conversationUuid}/messages`,
+                    {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            Accept: 'application/json',
+                            'X-CSRF-TOKEN':
+                                document
+                                    .querySelector('meta[name="csrf-token"]')
+                                    ?.getAttribute('content') || '',
+                        },
+                        body: JSON.stringify({
+                            content: `Shared a post: ${post.title || 'Check this out!'}\n\n${window.location.origin}/posts/${post.id}`,
+                            type: 'text', // Use 'text' type, metadata will contain the shared post info
+                            shared_post_id: post.id,
+                        }),
                     },
-                    body: JSON.stringify({
-                        content: `Shared a post: ${post.title || 'Check this out!'}\n\n${window.location.origin}/posts/${post.id}`,
-                        type: 'text',  // Use 'text' type, metadata will contain the shared post info
-                        shared_post_id: post.id,
-                    }),
-                });
+                );
                 return response.json();
             });
 
@@ -176,28 +211,34 @@ export function ShareToChatModal({ isOpen, onClose, post, onShareSuccess }: Shar
         });
     }
     if (post.attachments) {
-        post.attachments.forEach(att => {
+        post.attachments.forEach((att) => {
             postAttachments.push(att);
         });
     }
 
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
-            <DialogContent className="sm:max-w-md max-h-[90vh] flex flex-col bg-background">
+            <DialogContent className="flex max-h-[90vh] flex-col bg-background sm:max-w-md">
                 <DialogHeader>
                     <DialogTitle>Share to Chat</DialogTitle>
                 </DialogHeader>
 
                 {/* Post Preview */}
-                <div className="p-3 border rounded-lg bg-muted/50">
+                <div className="rounded-lg border bg-muted/50 p-3">
                     <SharedPostCard
                         cardId={`chat-modal-${post.id}`}
                         author={
                             post.organization
-                                ? { name: post.organization.name, avatar: post.organization.logo }
+                                ? {
+                                      name: post.organization.name,
+                                      avatar: post.organization.logo,
+                                  }
                                 : post.user
-                                ? { name: post.user.name, avatar: post.user.avatar }
-                                : undefined
+                                  ? {
+                                        name: post.user.name,
+                                        avatar: post.user.avatar,
+                                    }
+                                  : undefined
                         }
                         body={post.content || post.title}
                         attachments={postAttachments}
@@ -206,31 +247,45 @@ export function ShareToChatModal({ isOpen, onClose, post, onShareSuccess }: Shar
                 </div>
 
                 {/* Conversation List */}
-                <div className="flex-1 overflow-y-auto min-h-[200px] max-h-[300px] space-y-2 py-2">
+                <div className="max-h-[300px] min-h-[200px] flex-1 space-y-2 overflow-y-auto py-2">
                     {loading ? (
                         <div className="flex flex-col items-center justify-center py-8">
                             <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                            <p className="text-sm text-muted-foreground mt-2">Loading conversations...</p>
+                            <p className="mt-2 text-sm text-muted-foreground">
+                                Loading conversations...
+                            </p>
                         </div>
                     ) : error ? (
                         <div className="flex flex-col items-center justify-center py-8">
                             <X className="h-12 w-12 text-destructive/50" />
-                            <p className="text-sm text-muted-foreground mt-2">{error}</p>
-                            <Button variant="link" onClick={loadConversations} className="mt-2">
+                            <p className="mt-2 text-sm text-muted-foreground">
+                                {error}
+                            </p>
+                            <Button
+                                variant="link"
+                                onClick={loadConversations}
+                                className="mt-2"
+                            >
                                 Try Again
                             </Button>
                         </div>
                     ) : conversations.length === 0 ? (
                         <div className="flex flex-col items-center justify-center py-8">
                             <Users className="h-12 w-12 text-muted-foreground/50" />
-                            <p className="text-sm text-muted-foreground mt-2">No conversations yet</p>
-                            <p className="text-xs text-muted-foreground">Start a chat to share posts!</p>
+                            <p className="mt-2 text-sm text-muted-foreground">
+                                No conversations yet
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                                Start a chat to share posts!
+                            </p>
                         </div>
                     ) : (
-                        conversations.map(conversation => {
-                            const isSelected = selectedConversations.has(conversation.uuid || '');
-                            const displayName = conversation.is_group 
-                                ? conversation.group_name 
+                        conversations.map((conversation) => {
+                            const isSelected = selectedConversations.has(
+                                conversation.uuid || '',
+                            );
+                            const displayName = conversation.is_group
+                                ? conversation.group_name
                                 : conversation.receiver_name;
                             const avatar = conversation.is_group
                                 ? conversation.group_avatar
@@ -239,21 +294,29 @@ export function ShareToChatModal({ isOpen, onClose, post, onShareSuccess }: Shar
                             return (
                                 <div
                                     key={`conversation-${conversation.uuid}`}
-                                    onClick={() => toggleConversation(conversation.uuid || '')}
+                                    onClick={() =>
+                                        toggleConversation(
+                                            conversation.uuid || '',
+                                        )
+                                    }
                                     className={cn(
-                                        'flex items-center p-3 border rounded-lg cursor-pointer transition-colors',
+                                        'flex cursor-pointer items-center rounded-lg border p-3 transition-colors',
                                         isSelected
                                             ? 'border-primary bg-primary/10'
-                                            : 'border-border hover:bg-muted'
+                                            : 'border-border hover:bg-muted',
                                     )}
                                 >
-                                    <div className={cn(
-                                        'flex items-center justify-center w-5 h-5 rounded border mr-3 transition-colors',
-                                        isSelected
-                                            ? 'bg-primary border-primary text-primary-foreground'
-                                            : 'border-muted-foreground'
-                                    )}>
-                                        {isSelected && <Check className="h-3 w-3" />}
+                                    <div
+                                        className={cn(
+                                            'mr-3 flex h-5 w-5 items-center justify-center rounded border transition-colors',
+                                            isSelected
+                                                ? 'border-primary bg-primary text-primary-foreground'
+                                                : 'border-muted-foreground',
+                                        )}
+                                    >
+                                        {isSelected && (
+                                            <Check className="h-3 w-3" />
+                                        )}
                                     </div>
                                     <UserAvatar
                                         avatar={avatar}
@@ -261,17 +324,17 @@ export function ShareToChatModal({ isOpen, onClose, post, onShareSuccess }: Shar
                                         size="sm"
                                     />
                                     <div className="ml-3 flex-1 overflow-hidden">
-                                        <p className="font-medium text-sm truncate">
+                                        <p className="truncate text-sm font-medium">
                                             {displayName || 'Unknown'}
                                         </p>
                                         {conversation.last_message && (
-                                            <p className="text-xs text-muted-foreground truncate">
+                                            <p className="truncate text-xs text-muted-foreground">
                                                 {conversation.last_message}
                                             </p>
                                         )}
                                     </div>
                                     {conversation.is_group && (
-                                        <Users className="h-4 w-4 text-muted-foreground ml-2 flex-shrink-0" />
+                                        <Users className="ml-2 h-4 w-4 flex-shrink-0 text-muted-foreground" />
                                     )}
                                 </div>
                             );
@@ -280,24 +343,25 @@ export function ShareToChatModal({ isOpen, onClose, post, onShareSuccess }: Shar
                 </div>
 
                 {/* Footer */}
-                <DialogFooter className="flex-col sm:flex-row gap-2 border-t pt-4">
+                <DialogFooter className="flex-col gap-2 border-t pt-4 sm:flex-row">
                     <div className="flex-1 text-sm text-muted-foreground">
-                        {selectedConversations.size > 0 
+                        {selectedConversations.size > 0
                             ? `${selectedConversations.size} chat${selectedConversations.size > 1 ? 's' : ''} selected`
-                            : 'No chats selected'
-                        }
+                            : 'No chats selected'}
                     </div>
                     <div className="flex gap-2">
                         <Button variant="outline" onClick={onClose}>
                             Cancel
                         </Button>
-                        <Button 
+                        <Button
                             onClick={handleShare}
-                            disabled={selectedConversations.size === 0 || sending}
+                            disabled={
+                                selectedConversations.size === 0 || sending
+                            }
                         >
                             {sending ? (
                                 <>
-                                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                                     Sharing...
                                 </>
                             ) : (

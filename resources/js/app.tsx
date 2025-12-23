@@ -1,11 +1,11 @@
 import '../css/app.css';
 
+import { TooltipProvider } from '@/components/ui/tooltip';
 import { createInertiaApp } from '@inertiajs/react';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { initializeTheme } from './hooks/use-appearance';
-import { TooltipProvider } from '@/components/ui/tooltip';
 
 // Initialize Echo for real-time features
 import './lib/echo';

@@ -1,62 +1,73 @@
-import React from 'react';
 import { toggle as toggleReaction } from '@/actions/App/Http/Controllers/ReactionController';
 import { CommentModal } from '@/components/feed/comment-modal';
-import { PersonalPostModal } from '@/components/feed/personal-post-modal';
 import { EditPostModal } from '@/components/feed/edit-post-modal';
 import { EditShareModal } from '@/components/feed/edit-share-modal';
+import { PersonalPostModal } from '@/components/feed/personal-post-modal';
+import { ReactionButton } from '@/components/feed/reaction-button';
+import {
+    REACTION_META,
+    ReactionIcon,
+    ReactionType,
+} from '@/components/feed/reactions';
 import { ShareModal } from '@/components/feed/share-modal';
 import { SharedPostCard } from '@/components/feed/shared-post-card';
-import { ReactionButton } from '@/components/feed/reaction-button';
-import { REACTION_META, ReactionIcon, ReactionType } from '@/components/feed/reactions';
-import { ExternalLink, Pencil, Trash2, BookmarkPlus, BookmarkMinus } from 'lucide-react';
-import { 
-    FeedItem, 
-    FeedItemType, 
-    PostComposerOptions, 
-    PostResponsePayload, 
-    NormalizedFeedItem,
-    NormalizedFeedActor,
+import {
+    FeedItem,
+    FeedItemType,
     NormalizedAttachment,
+    NormalizedFeedActor,
+    NormalizedFeedItem,
+    NormalizedSharePreview,
     NormalizedTag,
-    NormalizedSharePreview
+    PostComposerOptions,
+    PostResponsePayload,
 } from '@/components/feed/types';
-import { cn, getFetchHeaders } from '@/lib/utils';
-import { UserAvatar } from '@/components/ui/user-avatar';
 import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { UserAvatar } from '@/components/ui/user-avatar';
+import { cn, getFetchHeaders } from '@/lib/utils';
 import { type SharedData } from '@/types';
 import { usePage } from '@inertiajs/react';
 import {
+    BookmarkMinus,
+    BookmarkPlus,
     Building2,
     Camera,
     ChevronDown,
+    ExternalLink,
     FileDown,
     FileText,
     Globe,
-    ImageIcon,
-    Link2,
     Lock,
     LucideIcon,
     MapPin,
     MessageCircle,
     MoreHorizontal,
     Paperclip,
-    Shield,
+    Pencil,
     Search,
     Share2,
+    Shield,
     SlidersHorizontal,
     Sparkles,
     Tag,
     ThumbsUp,
+    Trash2,
     Users,
     Users2,
     X,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, {
+    useCallback,
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+} from 'react';
 
 interface UnilinkFeedProps {
     items: FeedItem[];
@@ -72,11 +83,11 @@ const ORIGIN_FILTERS = [
     { key: 'group', label: 'Group' },
 ] as const;
 
-const VISIBILITY_META: Record<
-    string,
-    { label: string; tone: string }
-> = {
-    public: { label: 'Public', tone: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-200' },
+const VISIBILITY_META: Record<string, { label: string; tone: string }> = {
+    public: {
+        label: 'Public',
+        tone: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-200',
+    },
     connections_only: {
         label: 'Connections',
         tone: 'bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-200',
@@ -115,33 +126,51 @@ const VISIBILITY_ICONS: Record<string, LucideIcon> = {
     private: Lock,
 };
 
-export function UnilinkFeed({ items, composer, showComposer = true, showFilters = true }: UnilinkFeedProps) {
+export function UnilinkFeed({
+    items,
+    composer,
+    showComposer = true,
+    showFilters = true,
+}: UnilinkFeedProps) {
     const {
         props: { auth },
     } = usePage<SharedData>();
     const [feedItems, setFeedItems] = useState(items);
     const [search, setSearch] = useState('');
-    const [origin, setOrigin] = useState<typeof ORIGIN_FILTERS[number]['key']>('all');
+    const [origin, setOrigin] =
+        useState<(typeof ORIGIN_FILTERS)[number]['key']>('all');
     const [visibility, setVisibility] = useState<string>('all');
     const [withMediaOnly, setWithMediaOnly] = useState(false);
     const [pinnedOnly, setPinnedOnly] = useState(false);
     const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
     const [commentModalOpen, setCommentModalOpen] = useState(false);
-    const [selectedPost, setSelectedPost] = useState<NormalizedFeedItem | null>(null);
+    const [selectedPost, setSelectedPost] = useState<NormalizedFeedItem | null>(
+        null,
+    );
     const [editPost, setEditPost] = useState<NormalizedFeedItem | null>(null);
     const [editShare, setEditShare] = useState<NormalizedFeedItem | null>(null);
     const [shareModalOpen, setShareModalOpen] = useState(false);
     const [sharePost, setSharePost] = useState<NormalizedFeedItem | null>(null);
 
     const updateFeedItemData = useCallback(
-        (targetId: string, mutator: (data: Record<string, unknown>) => Record<string, unknown>) => {
+        (
+            targetId: string,
+            mutator: (data: Record<string, unknown>) => Record<string, unknown>,
+        ) => {
             const normalizedId = targetId.replace(/^(post|share)_/, '');
-            const targetKind: FeedItemType = targetId.startsWith('share_') ? 'share' : 'post';
+            const targetKind: FeedItemType = targetId.startsWith('share_')
+                ? 'share'
+                : 'post';
 
             setFeedItems((prev) =>
                 prev.map((item) => {
-                    const itemNumericId = String(item.id ?? (item.data as any)?.id);
-                    if (item.type !== targetKind || itemNumericId !== normalizedId) {
+                    const itemNumericId = String(
+                        item.id ?? (item.data as any)?.id,
+                    );
+                    if (
+                        item.type !== targetKind ||
+                        itemNumericId !== normalizedId
+                    ) {
                         return item;
                     }
 
@@ -174,11 +203,14 @@ export function UnilinkFeed({ items, composer, showComposer = true, showFilters 
     // Fetch actual comment counts for all posts to keep card counts in sync
     useEffect(() => {
         const fetchCommentCounts = async () => {
-            const postsToFetch: Array<{ postId: string; postType: string }> = [];
+            const postsToFetch: Array<{ postId: string; postType: string }> =
+                [];
 
             for (const item of feedItems) {
                 const postType = item.type;
-                const postId = String(item.id ?? (item.data as any)?.id).replace(/^(post|share)_/, '');
+                const postId = String(
+                    item.id ?? (item.data as any)?.id,
+                ).replace(/^(post|share)_/, '');
                 const cacheKey = `${postType}_${postId}`;
 
                 // Only fetch if we haven't already fetched this post's comment count
@@ -190,7 +222,10 @@ export function UnilinkFeed({ items, composer, showComposer = true, showFilters 
 
             // Fetch all new posts in parallel for better performance
             const fetchPromises = postsToFetch.map(({ postId, postType }) => {
-                const endpoint = postType === 'share' ? `/shares/${postId}/comments` : `/posts/${postId}/comments`;
+                const endpoint =
+                    postType === 'share'
+                        ? `/shares/${postId}/comments`
+                        : `/posts/${postId}/comments`;
 
                 return fetch(endpoint, {
                     headers: {
@@ -201,11 +236,14 @@ export function UnilinkFeed({ items, composer, showComposer = true, showFilters 
                     .then((response) => response.json())
                     .then((data) => {
                         if (data.success && typeof data.total === 'number') {
-                            updateFeedItemData(`${postType}_${postId}`, (itemData) => ({
-                                ...itemData,
-                                comments_count: data.total,
-                                comments: data.total,
-                            }));
+                            updateFeedItemData(
+                                `${postType}_${postId}`,
+                                (itemData) => ({
+                                    ...itemData,
+                                    comments_count: data.total,
+                                    comments: data.total,
+                                }),
+                            );
                         }
                     })
                     .catch(() => {
@@ -222,7 +260,10 @@ export function UnilinkFeed({ items, composer, showComposer = true, showFilters 
         }
     }, [feedItems, updateFeedItemData]);
 
-    const normalized = useMemo(() => feedItems.map((item) => normalizeFeedItem(item)), [feedItems]);
+    const normalized = useMemo(
+        () => feedItems.map((item) => normalizeFeedItem(item)),
+        [feedItems],
+    );
 
     useEffect(() => {
         if (!selectedPost) {
@@ -248,83 +289,98 @@ export function UnilinkFeed({ items, composer, showComposer = true, showFilters 
         });
     }, []);
 
-    const handleReaction = useCallback(async (postId: string, type: ReactionType, kind: FeedItemType) => {
-        // Extract numeric ID from prefixed ID (e.g., "post_1" -> "1")
-        const numericId = postId.replace(/^(post|share)_/, '');
-        
-        // Optimistic update
-        setFeedItems((prev) => {
-            return prev.map((item) => {
-                const itemNumericId = String(item.id ?? item.data?.id).replace(/^(post|share)_/, '');
-                if (itemNumericId !== numericId || item.type !== kind) {
-                    return item;
-                }
+    const handleReaction = useCallback(
+        async (postId: string, type: ReactionType, kind: FeedItemType) => {
+            // Extract numeric ID from prefixed ID (e.g., "post_1" -> "1")
+            const numericId = postId.replace(/^(post|share)_/, '');
 
-                const data = { ...item.data };
-                const currentReaction = data.current_user_reaction as ReactionType | null;
-                const counts = { ...(data.reaction_counts as Record<ReactionType, number> ?? {}) };
-                let totalReactions = Number(data.reactions_count ?? 0);
-
-                if (currentReaction === type) {
-                    // Toggle off
-                    data.current_user_reaction = null;
-                    counts[type] = Math.max(0, (counts[type] ?? 0) - 1);
-                    totalReactions = Math.max(0, totalReactions - 1);
-                } else {
-                    // Toggle on or switch
-                    if (currentReaction) {
-                        counts[currentReaction] = Math.max(0, (counts[currentReaction] ?? 0) - 1);
-                    } else {
-                        totalReactions++;
+            // Optimistic update
+            setFeedItems((prev) => {
+                return prev.map((item) => {
+                    const itemNumericId = String(
+                        item.id ?? item.data?.id,
+                    ).replace(/^(post|share)_/, '');
+                    if (itemNumericId !== numericId || item.type !== kind) {
+                        return item;
                     }
-                    data.current_user_reaction = type;
-                    counts[type] = (counts[type] ?? 0) + 1;
+
+                    const data = { ...item.data };
+                    const currentReaction =
+                        data.current_user_reaction as ReactionType | null;
+                    const counts = {
+                        ...((data.reaction_counts as Record<
+                            ReactionType,
+                            number
+                        >) ?? {}),
+                    };
+                    let totalReactions = Number(data.reactions_count ?? 0);
+
+                    if (currentReaction === type) {
+                        // Toggle off
+                        data.current_user_reaction = null;
+                        counts[type] = Math.max(0, (counts[type] ?? 0) - 1);
+                        totalReactions = Math.max(0, totalReactions - 1);
+                    } else {
+                        // Toggle on or switch
+                        if (currentReaction) {
+                            counts[currentReaction] = Math.max(
+                                0,
+                                (counts[currentReaction] ?? 0) - 1,
+                            );
+                        } else {
+                            totalReactions++;
+                        }
+                        data.current_user_reaction = type;
+                        counts[type] = (counts[type] ?? 0) + 1;
+                    }
+
+                    data.reaction_counts = counts;
+                    data.reactions_count = totalReactions;
+
+                    return { ...item, data };
+                });
+            });
+
+            try {
+                const url = toggleReaction.url();
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: getFetchHeaders(),
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        reactable_id: numericId,
+                        reactable_type: kind === 'share' ? 'share' : 'post',
+                        type,
+                    }),
+                });
+
+                if (!response.ok) {
+                    throw new Error('Failed to toggle reaction');
                 }
 
-                data.reaction_counts = counts;
-                data.reactions_count = totalReactions;
+                const result = await response.json();
 
-                return { ...item, data };
-            });
-        });
+                // Update with server data to ensure consistency
+                updateFeedItemData(`${kind}_${numericId}`, (data) => {
+                    const totalReactions = Object.values(
+                        result.counts as Record<string, number>,
+                    ).reduce((a, b) => a + b, 0);
 
-        try {
-            const url = toggleReaction.url();
-            const response = await fetch(url, {
-                method: 'POST',
-                headers: getFetchHeaders(),
-                credentials: 'include',
-                body: JSON.stringify({
-                    reactable_id: numericId,
-                    reactable_type: kind === 'share' ? 'share' : 'post',
-                    type,
-                }),
-            });
-
-            if (!response.ok) {
-                throw new Error('Failed to toggle reaction');
+                    return {
+                        ...data,
+                        reaction_counts: result.counts,
+                        current_user_reaction: result.current_reaction,
+                        reactions_count: totalReactions,
+                        likes: totalReactions,
+                    };
+                });
+            } catch (error) {
+                console.error('Reaction error:', error);
+                // Revert logic could be added here, but for now we rely on the user retrying or page refresh
             }
-
-            const result = await response.json();
-            
-            // Update with server data to ensure consistency
-            updateFeedItemData(`${kind}_${numericId}`, (data) => {
-                const totalReactions = Object.values(result.counts as Record<string, number>).reduce((a, b) => a + b, 0);
-
-                return {
-                    ...data,
-                    reaction_counts: result.counts,
-                    current_user_reaction: result.current_reaction,
-                    reactions_count: totalReactions,
-                    likes: totalReactions,
-                };
-            });
-
-        } catch (error) {
-            console.error('Reaction error:', error);
-            // Revert logic could be added here, but for now we rely on the user retrying or page refresh
-        }
-    }, [updateFeedItemData]);
+        },
+        [updateFeedItemData],
+    );
 
     const handleDeletePost = useCallback(async (post: NormalizedFeedItem) => {
         const numericId = post.id.replace(/^(post|share)_/, '');
@@ -335,33 +391,49 @@ export function UnilinkFeed({ items, composer, showComposer = true, showFilters 
         }
 
         // Optimistic remove - only remove the specific item (post OR share)
-        setFeedItems((prev) =>
-            prev.map((item) => {
-                const itemNumericId = String(item.id ?? (item.data as any)?.id);
-                
-                // If deleting a post, mark shares of this post as having deleted original
-                if (itemType === 'post' && item.type === 'share') {
-                    const sharePostId = String((item.data as any)?.post?.id);
-                    if (sharePostId === numericId) {
-                        // Mark the nested post as deleted
-                        const shareData = { ...item.data } as Record<string, unknown>;
-                        shareData.post = null; // Set to null to indicate deleted
-                        shareData.original_deleted = true;
-                        return { ...item, data: shareData };
-                    }
-                }
-                
-                // Remove the specific item being deleted
-                if (item.type === itemType && itemNumericId === numericId) {
-                    return null; // Mark for removal
-                }
-                
-                return item;
-            }).filter(Boolean) as FeedItem[],
+        setFeedItems(
+            (prev) =>
+                prev
+                    .map((item) => {
+                        const itemNumericId = String(
+                            item.id ?? (item.data as any)?.id,
+                        );
+
+                        // If deleting a post, mark shares of this post as having deleted original
+                        if (itemType === 'post' && item.type === 'share') {
+                            const sharePostId = String(
+                                (item.data as any)?.post?.id,
+                            );
+                            if (sharePostId === numericId) {
+                                // Mark the nested post as deleted
+                                const shareData = { ...item.data } as Record<
+                                    string,
+                                    unknown
+                                >;
+                                shareData.post = null; // Set to null to indicate deleted
+                                shareData.original_deleted = true;
+                                return { ...item, data: shareData };
+                            }
+                        }
+
+                        // Remove the specific item being deleted
+                        if (
+                            item.type === itemType &&
+                            itemNumericId === numericId
+                        ) {
+                            return null; // Mark for removal
+                        }
+
+                        return item;
+                    })
+                    .filter(Boolean) as FeedItem[],
         );
 
         try {
-            const endpoint = itemType === 'share' ? `/shares/${numericId}` : `/posts/${numericId}`;
+            const endpoint =
+                itemType === 'share'
+                    ? `/shares/${numericId}`
+                    : `/posts/${numericId}`;
             const response = await fetch(endpoint, {
                 method: 'DELETE',
                 headers: getFetchHeaders(false),
@@ -377,43 +449,48 @@ export function UnilinkFeed({ items, composer, showComposer = true, showFilters 
         }
     }, []);
 
-    const handleToggleSavePost = useCallback(async (post: NormalizedFeedItem) => {
-        const numericId = post.id.replace(/^(post|share)_/, '');
+    const handleToggleSavePost = useCallback(
+        async (post: NormalizedFeedItem) => {
+            const numericId = post.id.replace(/^(post|share)_/, '');
 
-        try {
-            const response = await fetch(`/posts/${numericId}/save`, {
-                method: 'POST',
-                headers: getFetchHeaders(false),
-                credentials: 'include',
-            });
+            try {
+                const response = await fetch(`/posts/${numericId}/save`, {
+                    method: 'POST',
+                    headers: getFetchHeaders(false),
+                    credentials: 'include',
+                });
 
-            if (!response.ok) {
-                throw new Error('Failed to toggle save');
+                if (!response.ok) {
+                    throw new Error('Failed to toggle save');
+                }
+
+                const data = (await response.json()) as { saved?: boolean };
+                const saved = Boolean(data.saved);
+
+                setFeedItems((prev) =>
+                    prev.map((item) => {
+                        const itemNumericId = String(
+                            item.id ?? (item.data as any)?.id,
+                        ).replace(/^(post|share)_/, '');
+                        if (itemNumericId !== numericId) {
+                            return item;
+                        }
+
+                        return {
+                            ...item,
+                            data: {
+                                ...item.data,
+                                is_saved: saved,
+                            },
+                        };
+                    }),
+                );
+            } catch (error) {
+                console.error('[Post Save] Error:', error);
             }
-
-            const data = (await response.json()) as { saved?: boolean };
-            const saved = Boolean(data.saved);
-
-            setFeedItems((prev) =>
-                prev.map((item) => {
-                    const itemNumericId = String(item.id ?? (item.data as any)?.id).replace(/^(post|share)_/, '');
-                    if (itemNumericId !== numericId) {
-                        return item;
-                    }
-
-                    return {
-                        ...item,
-                        data: {
-                            ...item.data,
-                            is_saved: saved,
-                        },
-                    };
-                }),
-            );
-        } catch (error) {
-            console.error('[Post Save] Error:', error);
-        }
-    }, []);
+        },
+        [],
+    );
 
     const filtered = useMemo(() => {
         return normalized.filter((post) => {
@@ -453,7 +530,7 @@ export function UnilinkFeed({ items, composer, showComposer = true, showFilters 
     }, [normalized, origin, pinnedOnly, search, visibility, withMediaOnly]);
 
     return (
-        <section className="space-y-1 sm:space-y-3 theme-transition">
+        <section className="theme-transition space-y-1 sm:space-y-3">
             {showComposer && (
                 <CreatePostComposer
                     avatar={auth.user.avatar}
@@ -476,23 +553,25 @@ export function UnilinkFeed({ items, composer, showComposer = true, showFilters 
                     pinnedOnly={pinnedOnly}
                     onPinnedOnlyChange={setPinnedOnly}
                     showAdvanced={showAdvancedFilters}
-                    onToggleAdvanced={() => setShowAdvancedFilters((prev) => !prev)}
+                    onToggleAdvanced={() =>
+                        setShowAdvancedFilters((prev) => !prev)
+                    }
                 />
             )}
 
-            {showFilters && showAdvancedFilters && (
-                <AdvancedFilterHint />
-            )}
+            {showFilters && showAdvancedFilters && <AdvancedFilterHint />}
 
             <div className="space-y-1 sm:space-y-3">
                 {filtered.length === 0 ? (
                     <EmptyFeedState />
                 ) : (
                     filtered.map((post) => (
-                        <PostCard 
-                            key={post.id} 
-                            post={post} 
-                            onReact={(type) => handleReaction(post.id, type, post.kind)}
+                        <PostCard
+                            key={post.id}
+                            post={post}
+                            onReact={(type) =>
+                                handleReaction(post.id, type, post.kind)
+                            }
                             onCommentClick={() => {
                                 setSelectedPost(post);
                                 setCommentModalOpen(true);
@@ -521,13 +600,21 @@ export function UnilinkFeed({ items, composer, showComposer = true, showFilters 
                             }}
                             onViewOriginal={() => {
                                 // For shared posts, open the comment modal with the original post data
-                                if (post.kind === 'share' && post.share && post.share.postId) {
+                                if (
+                                    post.kind === 'share' &&
+                                    post.share &&
+                                    post.share.postId
+                                ) {
                                     // Fix avatar path - ensure it has /storage/ prefix if it's just a filename
                                     let avatarUrl = post.share.author?.avatar;
-                                    if (avatarUrl && !avatarUrl.startsWith('/') && !avatarUrl.startsWith('http')) {
+                                    if (
+                                        avatarUrl &&
+                                        !avatarUrl.startsWith('/') &&
+                                        !avatarUrl.startsWith('http')
+                                    ) {
                                         avatarUrl = `/storage/${avatarUrl}`;
                                     }
-                                    
+
                                     // Create a normalized feed item for the original post
                                     const originalPost: NormalizedFeedItem = {
                                         ...post,
@@ -536,14 +623,26 @@ export function UnilinkFeed({ items, composer, showComposer = true, showFilters 
                                         origin: 'user', // Original post is from a user
                                         title: post.share.title,
                                         body: post.share.body,
-                                        imageAttachments: post.share.attachments?.filter((a: NormalizedAttachment) => a.type === 'image') || [],
-                                        fileAttachments: post.share.attachments?.filter((a: NormalizedAttachment) => a.type === 'file') || [],
-                                        attachments: post.share.attachments || [],
+                                        imageAttachments:
+                                            post.share.attachments?.filter(
+                                                (a: NormalizedAttachment) =>
+                                                    a.type === 'image',
+                                            ) || [],
+                                        fileAttachments:
+                                            post.share.attachments?.filter(
+                                                (a: NormalizedAttachment) =>
+                                                    a.type === 'file',
+                                            ) || [],
+                                        attachments:
+                                            post.share.attachments || [],
                                         primaryActor: {
-                                            name: post.share.author?.name || 'Unknown',
+                                            name:
+                                                post.share.author?.name ||
+                                                'Unknown',
                                             avatar: avatarUrl,
                                         },
-                                        publishedAtLabel: post.share.publishedAt,
+                                        publishedAtLabel:
+                                            post.share.publishedAt,
                                         secondaryActor: undefined, // Remove secondary actor for original post
                                         share: undefined, // Remove share data when viewing original
                                         // Use the original post's stats if available, otherwise use empty stats
@@ -583,12 +682,19 @@ export function UnilinkFeed({ items, composer, showComposer = true, showFilters 
                     open={commentModalOpen}
                     onOpenChange={setCommentModalOpen}
                     post={selectedPost}
-                    onCommentsCountChange={(nextCount) => handleCommentCountChange(selectedPost.id, nextCount)}
+                    onCommentsCountChange={(nextCount) =>
+                        handleCommentCountChange(selectedPost.id, nextCount)
+                    }
                     onReact={
                         // Don't allow reactions on reconstructed "View Original" posts
-                        selectedPost.rawImages?.[0] === '__view_original__' 
-                            ? undefined 
-                            : (type) => handleReaction(selectedPost.id, type, selectedPost.kind)
+                        selectedPost.rawImages?.[0] === '__view_original__'
+                            ? undefined
+                            : (type) =>
+                                  handleReaction(
+                                      selectedPost.id,
+                                      type,
+                                      selectedPost.kind,
+                                  )
                     }
                 />
             )}
@@ -607,30 +713,51 @@ export function UnilinkFeed({ items, composer, showComposer = true, showFilters 
                     onPostUpdated={(updated) => {
                         setFeedItems((prev) =>
                             prev.map((item) => {
-                                const itemNumericId = String(item.id ?? (item.data as any)?.id);
+                                const itemNumericId = String(
+                                    item.id ?? (item.data as any)?.id,
+                                );
                                 const updatedIdStr = String(updated.id);
-                                
+
                                 // Only update posts, not shares
-                                if (item.type === 'post' && itemNumericId === updatedIdStr) {
-                                    return transformPostPayloadToFeedItem(updated, auth.user.id);
+                                if (
+                                    item.type === 'post' &&
+                                    itemNumericId === updatedIdStr
+                                ) {
+                                    return transformPostPayloadToFeedItem(
+                                        updated,
+                                        auth.user.id,
+                                    );
                                 }
-                                
+
                                 // For shares, update the nested post data if it references this post
                                 if (item.type === 'share') {
-                                    const sharePostId = String((item.data as any)?.post?.id);
+                                    const sharePostId = String(
+                                        (item.data as any)?.post?.id,
+                                    );
                                     if (sharePostId === updatedIdStr) {
                                         // Update the nested post within the share
-                                        const shareData = { ...item.data } as Record<string, unknown>;
-                                        const nestedPost = { ...(shareData.post as Record<string, unknown>) };
+                                        const shareData = {
+                                            ...item.data,
+                                        } as Record<string, unknown>;
+                                        const nestedPost = {
+                                            ...(shareData.post as Record<
+                                                string,
+                                                unknown
+                                            >),
+                                        };
                                         nestedPost.content = updated.content;
                                         nestedPost.title = updated.title;
-                                        nestedPost.images = updated.images ?? [];
-                                        nestedPost.files = updated.files ?? updated.attachments ?? [];
+                                        nestedPost.images =
+                                            updated.images ?? [];
+                                        nestedPost.files =
+                                            updated.files ??
+                                            updated.attachments ??
+                                            [];
                                         shareData.post = nestedPost;
                                         return { ...item, data: shareData };
                                     }
                                 }
-                                
+
                                 return item;
                             }),
                         );
@@ -652,8 +779,8 @@ export function UnilinkFeed({ items, composer, showComposer = true, showFilters 
                                 if (itemId !== id) {
                                     return item;
                                 }
-                                const data = { 
-                                    ...item.data, 
+                                const data = {
+                                    ...item.data,
                                     message,
                                     visibility,
                                 };
@@ -677,18 +804,22 @@ export function UnilinkFeed({ items, composer, showComposer = true, showFilters 
                         id: Number(sharePost.id.replace(/^(post|share)_/, '')),
                         title: sharePost.title,
                         content: sharePost.body,
-                        user: sharePost.primaryActor ? {
-                            id: Number(sharePost.primaryActor.name),
-                            name: sharePost.primaryActor.name,
-                            avatar: sharePost.primaryActor.avatar,
-                        } : undefined,
-                        organization: sharePost.secondaryActor ? {
-                            id: Number(sharePost.secondaryActor.name),
-                            name: sharePost.secondaryActor.name,
-                            logo: sharePost.secondaryActor.avatar,
-                        } : undefined,
-                        images: sharePost.imageAttachments.map(a => a.url),
-                        attachments: sharePost.attachments.map(a => ({
+                        user: sharePost.primaryActor
+                            ? {
+                                  id: Number(sharePost.primaryActor.name),
+                                  name: sharePost.primaryActor.name,
+                                  avatar: sharePost.primaryActor.avatar,
+                              }
+                            : undefined,
+                        organization: sharePost.secondaryActor
+                            ? {
+                                  id: Number(sharePost.secondaryActor.name),
+                                  name: sharePost.secondaryActor.name,
+                                  logo: sharePost.secondaryActor.avatar,
+                              }
+                            : undefined,
+                        images: sharePost.imageAttachments.map((a) => a.url),
+                        attachments: sharePost.attachments.map((a) => ({
                             id: a.id,
                             type: a.type,
                             url: a.url,
@@ -696,30 +827,41 @@ export function UnilinkFeed({ items, composer, showComposer = true, showFilters 
                             name: a.name,
                         })),
                     }}
-                    onShareSuccess={({ share, sharesCount, originalPostId }) => {
+                    onShareSuccess={({
+                        share,
+                        sharesCount,
+                        originalPostId,
+                    }) => {
                         // Add the new share to the feed
                         setFeedItems((prev) => {
                             // Check if share already exists to prevent duplicates
                             const existingShareIndex = prev.findIndex(
-                                (item) => item.type === 'share' && 
-                                    String(item.id ?? (item.data as any)?.id) === String(share.id)
+                                (item) =>
+                                    item.type === 'share' &&
+                                    String(
+                                        item.id ?? (item.data as any)?.id,
+                                    ) === String(share.id),
                             );
-                            
+
                             if (existingShareIndex !== -1) {
                                 // Share already exists, don't duplicate
                                 return prev;
                             }
-                            
+
                             // Add the new share at the top
                             return [share, ...prev];
                         });
-                        
-                        const targetPrefix = sharePost?.kind === 'share' ? 'share' : 'post';
-                        updateFeedItemData(`${targetPrefix}_${originalPostId}`, (data) => ({
-                            ...data,
-                            shares_count: sharesCount,
-                            shares: sharesCount,
-                        }));
+
+                        const targetPrefix =
+                            sharePost?.kind === 'share' ? 'share' : 'post';
+                        updateFeedItemData(
+                            `${targetPrefix}_${originalPostId}`,
+                            (data) => ({
+                                ...data,
+                                shares_count: sharesCount,
+                                shares: sharesCount,
+                            }),
+                        );
                     }}
                 />
             )}
@@ -745,23 +887,48 @@ function CreatePostComposer({
 
     return (
         <>
-            <article className="p-3 shadow-sm theme-transition bg-card sm:rounded-lg sm:p-4">
+            <article className="theme-transition bg-card p-3 shadow-sm sm:rounded-lg sm:p-4">
                 <div className="flex items-center gap-3">
                     <UserAvatar avatar={avatar} name={name} size="lg" />
                     <button
                         type="button"
                         onClick={handleOpen}
-                        className="flex-1 rounded-full px-4 py-2 text-left text-sm cursor-pointer font-medium transition bg-secondary text-third-darkest"
+                        className="flex-1 cursor-pointer rounded-full bg-secondary px-4 py-2 text-left text-sm font-medium text-third-darkest transition"
                     >
                         Any updates from school, {firstName}?
                     </button>
                 </div>
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-2 text-sm font-medium text-second-darkest">
-                    <ComposerAction icon={Sparkles} label="Title" tone="text-emerald-500" onClick={handleOpen} />
-                    <ComposerAction icon={Users2} label="Audience" tone="text-orange-500" onClick={handleOpen} />
-                    <ComposerAction icon={Tag} label="Tags" tone="text-sky-500" onClick={handleOpen} />
-                    <ComposerAction icon={Camera} label="Photos" tone="text-green-500" onClick={handleOpen} />
-                    <ComposerAction icon={FileText} label="Files" tone="text-purple-500" onClick={handleOpen} />
+                    <ComposerAction
+                        icon={Sparkles}
+                        label="Title"
+                        tone="text-emerald-500"
+                        onClick={handleOpen}
+                    />
+                    <ComposerAction
+                        icon={Users2}
+                        label="Audience"
+                        tone="text-orange-500"
+                        onClick={handleOpen}
+                    />
+                    <ComposerAction
+                        icon={Tag}
+                        label="Tags"
+                        tone="text-sky-500"
+                        onClick={handleOpen}
+                    />
+                    <ComposerAction
+                        icon={Camera}
+                        label="Photos"
+                        tone="text-green-500"
+                        onClick={handleOpen}
+                    />
+                    <ComposerAction
+                        icon={FileText}
+                        label="Files"
+                        tone="text-purple-500"
+                        onClick={handleOpen}
+                    />
                     {/* <ComposerAction icon={Link2} label="Facebook" tone="text-blue-500" onClick={handleOpen} /> */}
                 </div>
             </article>
@@ -793,9 +960,14 @@ function ComposerAction({
         <button
             type="button"
             onClick={onClick}
-            className="flex items-center cursor-pointer gap-2 rounded-full px-3 py-1.5 text-sm font-semibold text-second-darkest transition hover:bg-secondary-hover"
+            className="flex cursor-pointer items-center gap-2 rounded-full px-3 py-1.5 text-sm font-semibold text-second-darkest transition hover:bg-secondary-hover"
         >
-            <span className={cn('rounded-full p-1.5 text-second-darkest bg-secondary', tone)}>
+            <span
+                className={cn(
+                    'rounded-full bg-secondary p-1.5 text-second-darkest',
+                    tone,
+                )}
+            >
                 <Icon className="!h-4 !w-4" />
             </span>
             {label}
@@ -819,8 +991,8 @@ function FeedFilters({
 }: {
     search: string;
     onSearchChange: (value: string) => void;
-    origin: typeof ORIGIN_FILTERS[number]['key'];
-    onOriginChange: (value: typeof ORIGIN_FILTERS[number]['key']) => void;
+    origin: (typeof ORIGIN_FILTERS)[number]['key'];
+    onOriginChange: (value: (typeof ORIGIN_FILTERS)[number]['key']) => void;
     visibility: string;
     onVisibilityChange: (value: string) => void;
     withMediaOnly: boolean;
@@ -831,23 +1003,25 @@ function FeedFilters({
     onToggleAdvanced: () => void;
 }) {
     return (
-        <section className="bg-card sm:rounded-lg shadow-sm theme-transition">
+        <section className="theme-transition bg-card shadow-sm sm:rounded-lg">
             <div className="space-y-3 p-3 sm:space-y-0 sm:p-4 sm:px-5">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
                     <div className="relative flex-1">
-                        <Search className="pointer-events-none absolute left-4 top-1/2 !h-4 !w-4 -translate-y-1/2 text-third-darkest" />
+                        <Search className="pointer-events-none absolute top-1/2 left-4 !h-4 !w-4 -translate-y-1/2 text-third-darkest" />
                         <input
                             type="search"
                             value={search}
-                            onChange={(event) => onSearchChange(event.target.value)}
+                            onChange={(event) =>
+                                onSearchChange(event.target.value)
+                            }
                             placeholder="Search posts..."
-                            className="w-full rounded-lg border bg-secondary py-2 pl-10 pr-12 text-sm text-darkest placeholder:text-second-darkest focus:border--primary focus:outline-none focus:ring-2 focus:ring-primary-lightest"
+                            className="focus:border--primary w-full rounded-lg border bg-secondary py-2 pr-12 pl-10 text-sm text-darkest placeholder:text-second-darkest focus:ring-2 focus:ring-primary-lightest focus:outline-none"
                         />
                         {search && (
                             <button
                                 type="button"
                                 onClick={() => onSearchChange('')}
-                                className="absolute inset-y-0 right-3 flex items-center text-third-darkest transition hover:text-darkest cursor-pointer"
+                                className="absolute inset-y-0 right-3 flex cursor-pointer items-center text-third-darkest transition hover:text-darkest"
                                 aria-label="Clear search"
                             >
                                 <X className="!h-4 !w-4" />
@@ -857,7 +1031,7 @@ function FeedFilters({
                     <button
                         type="button"
                         onClick={onToggleAdvanced}
-                        className="inline-flex items-center justify-center gap-2 rounded-lg border bg-secondary px-4 py-2 text-sm font-semibold text-second-darkest shadow-sm transition hover:bg-secondary-hover cursor-pointer"
+                        className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg border bg-secondary px-4 py-2 text-sm font-semibold text-second-darkest shadow-sm transition hover:bg-secondary-hover"
                     >
                         <SlidersHorizontal className="!h-4 !w-4 text-third-darkest" />
                         {showAdvanced ? 'Hide filters' : 'Show filters'}
@@ -866,9 +1040,9 @@ function FeedFilters({
             </div>
 
             {showAdvanced && (
-                <div className="space-y-4 border-t px-3 pb-3 pt-3 sm:px-5 sm:pb-5">
+                <div className="space-y-4 border-t px-3 pt-3 pb-3 sm:px-5 sm:pb-5">
                     <div>
-                        <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-second-darkest">
+                        <p className="flex items-center gap-2 text-xs font-semibold tracking-wide text-second-darkest uppercase">
                             Origin
                         </p>
                         <div className="mt-2 flex flex-wrap gap-2">
@@ -881,7 +1055,7 @@ function FeedFilters({
                                         'rounded-full px-3 py-1.5 text-sm font-medium transition-colors',
                                         origin === option.key
                                             ? 'bg-primary text-white shadow'
-                                            : 'text-second-darkest hover:bg-secondary bg-secondary hover:bg-secondary-hover cursor-pointer',
+                                            : 'cursor-pointer bg-secondary text-second-darkest hover:bg-secondary hover:bg-secondary-hover',
                                     )}
                                 >
                                     {option.label}
@@ -901,7 +1075,10 @@ function FeedFilters({
                             active={pinnedOnly}
                             onToggle={() => onPinnedOnlyChange(!pinnedOnly)}
                         />
-                        <VisibilitySelect value={visibility} onChange={onVisibilityChange} />
+                        <VisibilitySelect
+                            value={visibility}
+                            onChange={onVisibilityChange}
+                        />
                     </div>
                 </div>
             )}
@@ -923,10 +1100,10 @@ function FilterChip({
             type="button"
             onClick={onToggle}
             className={cn(
-                'inline-flex items-center cursor-pointer gap-2 rounded-full px-3 py-1.5 font-medium transition-colors',
+                'inline-flex cursor-pointer items-center gap-2 rounded-full px-3 py-1.5 font-medium transition-colors',
                 active
                     ? 'border-primary bg-primary text-darkest'
-                    : 'text-second-darkest bg-secondary hover:bg-secondary-hover',
+                    : 'bg-secondary text-second-darkest hover:bg-secondary-hover',
             )}
         >
             <Tag className="h-3.5 w-3.5" />
@@ -956,7 +1133,7 @@ function VisibilitySelect({
                     </option>
                 ))}
             </select>
-            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 !h-4 !w-4 -translate-y-1/2 text-third-darkest" />
+            <ChevronDown className="pointer-events-none absolute top-1/2 right-3 !h-4 !w-4 -translate-y-1/2 text-third-darkest" />
         </div>
     );
 }
@@ -964,7 +1141,9 @@ function VisibilitySelect({
 function AdvancedFilterHint() {
     return (
         <div className="rounded-lg border border-primary-lightest bg-primary-lightest p-4 text-sm text-second-darkest dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-100">
-            More advanced tag and date filters are on the way. For now, the quick filters mirror the classic UniLink experience so you can narrow posts just like before.
+            More advanced tag and date filters are on the way. For now, the
+            quick filters mirror the classic UniLink experience so you can
+            narrow posts just like before.
         </div>
     );
 }
@@ -989,27 +1168,35 @@ export function PostCard({
     onViewOriginal?: () => void;
 }) {
     return (
-        <article className="post-card bg-card sm:rounded-lg shadow-sm overflow-hidden theme-transition">
+        <article className="post-card theme-transition overflow-hidden bg-card shadow-sm sm:rounded-lg">
             {/* Post Header */}
             <div className="px-2 pt-3 pb-0 sm:px-3">
-                <PostHeader post={post} onEdit={onEdit} onDelete={onDelete} onToggleSave={onToggleSave} onViewOriginal={onViewOriginal} />
+                <PostHeader
+                    post={post}
+                    onEdit={onEdit}
+                    onDelete={onDelete}
+                    onToggleSave={onToggleSave}
+                    onViewOriginal={onViewOriginal}
+                />
             </div>
 
             {/* Post Content */}
-            <div className="pb-0 p-3 theme-transition">
+            <div className="theme-transition p-3 pb-0">
                 {/* Post Method and Tags */}
                 {(post.methodLabel || post.tags.length > 0) && (
-                    <div className="mb-2 sm:mb-3 flex items-center gap-1 sm:gap-2 overflow-x-auto scrollbar-hide">
+                    <div className="scrollbar-hide mb-2 flex items-center gap-1 overflow-x-auto sm:mb-3 sm:gap-2">
                         {post.methodLabel && (
-                            <span className="inline-flex items-center px-1.5 sm:px-2.5 py-0.5 rounded-full text-xs font-medium bg-secondary text-darkest">
+                            <span className="inline-flex items-center rounded-full bg-secondary px-1.5 py-0.5 text-xs font-medium text-darkest sm:px-2.5">
                                 {post.methodLabel}
                             </span>
                         )}
                         {post.tags.map((tag) => (
                             <span
                                 key={tag.id}
-                                className="inline-flex items-center px-1.5 sm:px-2.5 py-0.5 rounded-full text-xs font-medium text-white"
-                                style={{ backgroundColor: tag.color || '#6B7280' }}
+                                className="inline-flex items-center rounded-full px-1.5 py-0.5 text-xs font-medium text-white sm:px-2.5"
+                                style={{
+                                    backgroundColor: tag.color || '#6B7280',
+                                }}
                             >
                                 {tag.label}
                             </span>
@@ -1018,7 +1205,7 @@ export function PostCard({
                 )}
 
                 {post.title && (
-                    <h4 className="text-base sm:text-lg md:text-xl font-semibold text-darkest mb-2 theme-transition">
+                    <h4 className="theme-transition mb-2 text-base font-semibold text-darkest sm:text-lg md:text-xl">
                         {post.title}
                     </h4>
                 )}
@@ -1027,14 +1214,18 @@ export function PostCard({
             </div>
 
             {/* Images */}
-            {post.imageAttachments.length > 0 && <PostImageGrid images={post.imageAttachments} />}
+            {post.imageAttachments.length > 0 && (
+                <PostImageGrid images={post.imageAttachments} />
+            )}
 
             {/* File Attachments */}
-            {post.fileAttachments.length > 0 && <FileAttachmentList attachments={post.fileAttachments} />}
+            {post.fileAttachments.length > 0 && (
+                <FileAttachmentList attachments={post.fileAttachments} />
+            )}
 
             {/* Share Preview */}
             {post.share && (
-                <div className="mx-2 sm:mx-3 mb-3">
+                <div className="mx-2 mb-3 sm:mx-3">
                     <SharedPostCard
                         cardId={`feed-${post.id}`}
                         author={post.share.author}
@@ -1049,11 +1240,11 @@ export function PostCard({
 
             {/* Summary Bar */}
             <PostSummaryBar post={post} />
-            
+
             {/* Actions */}
-            <PostActions 
-                post={post} 
-                onReact={onReact} 
+            <PostActions
+                post={post}
+                onReact={onReact}
                 onCommentClick={onCommentClick}
                 onShareClick={onShareClick}
             />
@@ -1067,20 +1258,20 @@ function PostContentWithReadMore({ content }: { content: string }) {
 
     if (content.length <= CHAR_LIMIT) {
         return (
-            <div className="text-sm sm:text-base text-second-darkest mb-3 sm:mb-4 theme-transition whitespace-pre-line">
+            <div className="theme-transition mb-3 text-sm whitespace-pre-line text-second-darkest sm:mb-4 sm:text-base">
                 {content}
             </div>
         );
     }
 
     return (
-        <div className="text-sm sm:text-base text-second-darkest mb-3 sm:mb-4 theme-transition">
+        <div className="theme-transition mb-3 text-sm text-second-darkest sm:mb-4 sm:text-base">
             <div className="whitespace-pre-line">
                 {expanded ? content : `${content.substring(0, CHAR_LIMIT)}...`}
             </div>
             <button
                 onClick={() => setExpanded(!expanded)}
-                className="text-primary hover:text-primary-lightest font-medium ml-1 mt-1 cursor-pointer"
+                className="mt-1 ml-1 cursor-pointer font-medium text-primary hover:text-primary-lightest"
             >
                 {expanded ? 'Show less' : 'Read more'}
             </button>
@@ -1097,7 +1288,7 @@ function PostImageGrid({ images }: { images: NormalizedAttachment[] }) {
                 <img
                     src={images[0].url}
                     alt="Post image"
-                    className="w-full max-h-96 object-cover cursor-pointer hover:opacity-95 transition-opacity"
+                    className="max-h-96 w-full cursor-pointer object-cover transition-opacity hover:opacity-95"
                     loading="eager"
                 />
             </div>
@@ -1111,12 +1302,14 @@ function PostImageGrid({ images }: { images: NormalizedAttachment[] }) {
                     <img
                         src={image.url}
                         alt="Post image"
-                        className="w-full h-48 object-cover cursor-pointer hover:opacity-95 transition-opacity"
+                        className="h-48 w-full cursor-pointer object-cover transition-opacity hover:opacity-95"
                         loading={index === 0 ? 'eager' : 'lazy'}
                     />
                     {index === 3 && images.length > 4 && (
-                        <div className="absolute inset-0 bg-black/50 flex items-center justify-center cursor-pointer">
-                            <span className="text-white text-lg font-semibold">+{images.length - 4}</span>
+                        <div className="absolute inset-0 flex cursor-pointer items-center justify-center bg-black/50">
+                            <span className="text-lg font-semibold text-white">
+                                +{images.length - 4}
+                            </span>
                         </div>
                     )}
                 </div>
@@ -1148,13 +1341,15 @@ function PostHeader({
                 avatar={post.primaryActor.avatar}
                 name={post.primaryActor.name}
             />
-            <div className="flex-1 min-w-0">
+            <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <p className="text-sm font-semibold text-darkest">
                         {post.primaryActor.name}
                     </p>
                     {post.secondaryActor && (
-                        <p className="text-xs text-second-darkest">via {post.secondaryActor.name}</p>
+                        <p className="text-xs text-second-darkest">
+                            via {post.secondaryActor.name}
+                        </p>
                     )}
                     <VisibilityBadge
                         label={post.visibilityLabel}
@@ -1163,7 +1358,9 @@ function PostHeader({
                     />
                 </div>
                 <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-second-darkest">
-                    {post.publishedAtLabel && <span>{post.publishedAtLabel}</span>}
+                    {post.publishedAtLabel && (
+                        <span>{post.publishedAtLabel}</span>
+                    )}
                     {post.isPinned && <PinnedBadge />}
                 </div>
             </div>
@@ -1171,13 +1368,13 @@ function PostHeader({
                 <DropdownMenuTrigger asChild>
                     <button
                         type="button"
-                        className="rounded-full p-2 text-third-darkest transition hover:bg-secondary-hover hover:text-second-darkest cursor-pointer"
+                        className="cursor-pointer rounded-full p-2 text-third-darkest transition hover:bg-secondary-hover hover:text-second-darkest"
                         aria-label="Post actions"
                     >
                         <MoreHorizontal className="!h-5 !w-5" />
                     </button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="bg-secondary w-48">
+                <DropdownMenuContent align="end" className="w-48 bg-secondary">
                     {isShare && post.share && (
                         <DropdownMenuItem
                             onClick={() => {
@@ -1240,7 +1437,8 @@ function PinnedBadge() {
 }
 
 function PostSummaryBar({ post }: { post: NormalizedFeedItem }) {
-    const hasStats = post.stats.reactions || post.stats.comments || post.stats.shares;
+    const hasStats =
+        post.stats.reactions || post.stats.comments || post.stats.shares;
 
     if (!hasStats) {
         return null;
@@ -1253,8 +1451,8 @@ function PostSummaryBar({ post }: { post: NormalizedFeedItem }) {
         .map(([type]) => type as ReactionType);
 
     return (
-        <div className="px-3 sm:px-4 py-2 theme-transition">
-            <div className="flex items-center justify-between text-xs sm:text-sm text-third-darkest theme-transition">
+        <div className="theme-transition px-3 py-2 sm:px-4">
+            <div className="theme-transition flex items-center justify-between text-xs text-third-darkest sm:text-sm">
                 {/* Left: Reactions */}
                 <div className="flex items-center space-x-1 sm:space-x-2">
                     {post.stats.reactions > 0 && (
@@ -1264,13 +1462,19 @@ function PostSummaryBar({ post }: { post: NormalizedFeedItem }) {
                                     <div
                                         key={type}
                                         className="flex !h-5 !w-5 items-center justify-center rounded-full ring-2 ring-white dark:ring-gray-800"
-                                        style={{ background: REACTION_META[type].gradient }}
+                                        style={{
+                                            background:
+                                                REACTION_META[type].gradient,
+                                        }}
                                     >
-                                        <ReactionIcon type={type} className="!h-4 !w-4" />
+                                        <ReactionIcon
+                                            type={type}
+                                            className="!h-4 !w-4"
+                                        />
                                     </div>
                                 ))}
                             </div>
-                            <span className="font-medium hover:underline cursor-pointer ml-1">
+                            <span className="ml-1 cursor-pointer font-medium hover:underline">
                                 {post.stats.reactions}
                             </span>
                         </div>
@@ -1280,13 +1484,15 @@ function PostSummaryBar({ post }: { post: NormalizedFeedItem }) {
                 {/* Right: Comments and shares */}
                 <div className="flex items-center space-x-2 sm:space-x-4">
                     {post.stats.comments > 0 && (
-                        <span className="hover:underline cursor-pointer">
-                            {post.stats.comments} comment{post.stats.comments !== 1 ? 's' : ''}
+                        <span className="cursor-pointer hover:underline">
+                            {post.stats.comments} comment
+                            {post.stats.comments !== 1 ? 's' : ''}
                         </span>
                     )}
                     {post.stats.shares > 0 && (
                         <span>
-                            {post.stats.shares} share{post.stats.shares !== 1 ? 's' : ''}
+                            {post.stats.shares} share
+                            {post.stats.shares !== 1 ? 's' : ''}
                         </span>
                     )}
                 </div>
@@ -1295,44 +1501,61 @@ function PostSummaryBar({ post }: { post: NormalizedFeedItem }) {
     );
 }
 
-function PostActions({ 
-    post, 
-    onReact, 
+function PostActions({
+    post,
+    onReact,
     onCommentClick,
-    onShareClick 
-}: { 
-    post: NormalizedFeedItem; 
-    onReact?: (type: ReactionType) => void; 
+    onShareClick,
+}: {
+    post: NormalizedFeedItem;
+    onReact?: (type: ReactionType) => void;
     onCommentClick?: () => void;
     onShareClick?: () => void;
 }) {
     return (
-        <div className="sm:px-3 sm:mx-3 sm:mx-4 sm:px-4 py-1 bg-card border-t theme-transition">
+        <div className="theme-transition border-t bg-card py-1 sm:mx-3 sm:mx-4 sm:px-3 sm:px-4">
             <div className="flex items-center justify-between">
-                <div className="flex items-center justify-around w-full gap-1 sm:gap-0">
-                    <ReactionButton currentReaction={post.currentUserReaction as ReactionType | null} onReact={onReact} />
-                    <FeedActionButton icon={MessageCircle} label="Comment" onClick={onCommentClick} />
-                    <FeedActionButton icon={Share2} label="Share" onClick={onShareClick} />
+                <div className="flex w-full items-center justify-around gap-1 sm:gap-0">
+                    <ReactionButton
+                        currentReaction={
+                            post.currentUserReaction as ReactionType | null
+                        }
+                        onReact={onReact}
+                    />
+                    <FeedActionButton
+                        icon={MessageCircle}
+                        label="Comment"
+                        onClick={onCommentClick}
+                    />
+                    <FeedActionButton
+                        icon={Share2}
+                        label="Share"
+                        onClick={onShareClick}
+                    />
                 </div>
             </div>
         </div>
     );
 }
 
-function FileAttachmentList({ attachments }: { attachments: NormalizedAttachment[] }) {
+function FileAttachmentList({
+    attachments,
+}: {
+    attachments: NormalizedAttachment[];
+}) {
     return (
-        <div className="my-1 mx-1 sm:my-2 sm:mx-2">
+        <div className="mx-1 my-1 sm:mx-2 sm:my-2">
             <div className="space-y-2">
                 {attachments.map((attachment) => (
                     <div
                         key={attachment.id}
-                        className="flex items-center space-x-3 p-1 sm:p-2 border rounded-lg hover:bg-secondary-hover transition-colors theme-transition"
+                        className="theme-transition flex items-center space-x-3 rounded-lg border p-1 transition-colors hover:bg-secondary-hover sm:p-2"
                     >
                         <div className="flex-shrink-0">
                             <Paperclip className="!h-4 !w-4 text-second-darkest" />
                         </div>
-                        <div className="flex-1 min-w-0">
-                            <p className="text-xs text-darkest truncate">
+                        <div className="min-w-0 flex-1">
+                            <p className="truncate text-xs text-darkest">
                                 {attachment.name ?? 'Attachment'}
                             </p>
                             <p className="text-xs text-second-darkest">
@@ -1344,9 +1567,9 @@ function FileAttachmentList({ attachments }: { attachments: NormalizedAttachment
                                 href={attachment.url}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="inline-flex items-center px-2 py-1 bg-secondary text-xs rounded-md text-primary transition-colors"
+                                className="inline-flex items-center rounded-md bg-secondary px-2 py-1 text-xs text-primary transition-colors"
                             >
-                                <FileDown className="w-3 h-3 mr-1" />
+                                <FileDown className="mr-1 h-3 w-3" />
                                 Download
                             </a>
                         </div>
@@ -1369,7 +1592,12 @@ function VisibilityBadge({
     const Icon = (visibility && VISIBILITY_ICONS[visibility]) || Globe;
 
     return (
-        <span className={cn('inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold gap-1', toneClass)}>
+        <span
+            className={cn(
+                'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold',
+                toneClass,
+            )}
+        >
             <Icon className="!h-3 !w-3" />
             {label}
         </span>
@@ -1377,11 +1605,14 @@ function VisibilityBadge({
 }
 
 function TagPill({ tag }: { tag: NormalizedTag }) {
-    const accent = typeof tag.color === 'string' && tag.color.startsWith('#') ? tag.color : undefined;
+    const accent =
+        typeof tag.color === 'string' && tag.color.startsWith('#')
+            ? tag.color
+            : undefined;
 
     return (
         <span
-            className="rounded-full border px-3 py-0.5 text-xs font-semibold text-second-darkest bg-secondary"
+            className="rounded-full border bg-secondary px-3 py-0.5 text-xs font-semibold text-second-darkest"
             style={
                 accent
                     ? {
@@ -1397,8 +1628,6 @@ function TagPill({ tag }: { tag: NormalizedTag }) {
     );
 }
 
-
-
 function FeedActionButton({
     icon: Icon,
     label,
@@ -1412,17 +1641,17 @@ function FeedActionButton({
         <button
             type="button"
             onClick={onClick}
-            className="flex items-center space-x-1 sm:space-x-2 text-second-darkest cursor-pointer transition-colors py-1.5 sm:py-2 px-2 sm:px-4 rounded-lg hover:bg-secondary-hover theme-transition"
+            className="theme-transition flex cursor-pointer items-center space-x-1 rounded-lg px-2 py-1.5 text-second-darkest transition-colors hover:bg-secondary-hover sm:space-x-2 sm:px-4 sm:py-2"
         >
             <Icon className="!h-5 !w-5" />
-            <span className="text-xs sm:text-sm font-medium">{label}</span>
+            <span className="text-xs font-medium sm:text-sm">{label}</span>
         </button>
     );
 }
 
 function EmptyFeedState() {
     return (
-        <div className="p-8 text-center theme-transition">
+        <div className="theme-transition p-8 text-center">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-primary-lightest text-primary dark:bg-emerald-500/15 dark:text-emerald-200">
                 <Users2 className="!h-6 !w-6" />
             </div>
@@ -1430,11 +1659,12 @@ function EmptyFeedState() {
                 No posts yet
             </h3>
             <p className="mt-2 text-sm text-second-darkest">
-                Once your campus teams start sharing updates, they will appear here just like in the legacy UniLink feed.
+                Once your campus teams start sharing updates, they will appear
+                here just like in the legacy UniLink feed.
             </p>
             <button
                 type="button"
-                className="mt-4 inline-flex items-center justify-center rounded-full bg-primary px-5 py-2 text-sm font-semibold text-lightest shadow-sm transition hover:bg-primary-lightest cursor-pointer"
+                className="text-lightest mt-4 inline-flex cursor-pointer items-center justify-center rounded-full bg-primary px-5 py-2 text-sm font-semibold shadow-sm transition hover:bg-primary-lightest"
             >
                 Create your first post
             </button>
@@ -1446,8 +1676,11 @@ function EmptyFeedState() {
 
 function normalizeFeedItem(item: FeedItem): NormalizedFeedItem {
     const data = item.data ?? {};
-    const getNested = (key: string) => data[key] as Record<string, unknown> | undefined;
-    const user = (data.user || data.author) as Record<string, unknown> | undefined;
+    const getNested = (key: string) =>
+        data[key] as Record<string, unknown> | undefined;
+    const user = (data.user || data.author) as
+        | Record<string, unknown>
+        | undefined;
     const organization = getNested('organization');
     const group = getNested('group');
     const visibility = String(data.visibility ?? 'public');
@@ -1458,15 +1691,21 @@ function normalizeFeedItem(item: FeedItem): NormalizedFeedItem {
     const body =
         (data.body as string) ||
         (data.content as string) ||
-        (data.message as string) ||  // For shares, the message is the share's comment
+        (data.message as string) || // For shares, the message is the share's comment
         (data.caption as string) ||
         (data.text as string) ||
         '';
 
     const attachments = normalizeAttachments(data);
-    const imageAttachments = attachments.filter((attachment) => attachment.type === 'image');
-    const fileAttachments = attachments.filter((attachment) => attachment.type === 'file');
-    const linkAttachments = attachments.filter((attachment) => attachment.type === 'link');
+    const imageAttachments = attachments.filter(
+        (attachment) => attachment.type === 'image',
+    );
+    const fileAttachments = attachments.filter(
+        (attachment) => attachment.type === 'file',
+    );
+    const linkAttachments = attachments.filter(
+        (attachment) => attachment.type === 'link',
+    );
     const stats = {
         reactions: Number(data.reactions_count ?? data.likes ?? 0),
         comments: Number(data.comments_count ?? data.comments ?? 0),
@@ -1491,8 +1730,12 @@ function normalizeFeedItem(item: FeedItem): NormalizedFeedItem {
 
     const share = normalizeShare(data);
 
-    const currentUserReaction = (data.current_user_reaction as ReactionType) || null;
-    const reactionCounts = (data.reaction_counts as Record<ReactionType, number>) || {
+    const currentUserReaction =
+        (data.current_user_reaction as ReactionType) || null;
+    const reactionCounts = (data.reaction_counts as Record<
+        ReactionType,
+        number
+    >) || {
         like: 0,
         love: 0,
         haha: 0,
@@ -1502,28 +1745,46 @@ function normalizeFeedItem(item: FeedItem): NormalizedFeedItem {
     };
 
     const canEdit = Boolean((data.can_edit as boolean | undefined) ?? false);
-    const canDelete = Boolean((data.can_delete as boolean | undefined) ?? false);
+    const canDelete = Boolean(
+        (data.can_delete as boolean | undefined) ?? false,
+    );
     const isSaved = Boolean((data.is_saved as boolean | undefined) ?? false);
-    const isReported = Boolean((data.is_reported as boolean | undefined) ?? false);
-    const rawImages = Array.isArray((data.raw_images as unknown[] | undefined))
+    const isReported = Boolean(
+        (data.is_reported as boolean | undefined) ?? false,
+    );
+    const rawImages = Array.isArray(data.raw_images as unknown[] | undefined)
         ? ((data.raw_images as string[] | undefined) ?? [])
         : undefined;
     const status = (data.status as string | undefined) ?? undefined;
-    const facebookEmbedUrl = (data.facebook_embed_url as string | undefined) ?? undefined;
+    const facebookEmbedUrl =
+        (data.facebook_embed_url as string | undefined) ?? undefined;
 
     return {
         id: `${item.type}_${String(item.id ?? data.id ?? cryptoRandomId())}`,
         kind: item.type,
         origin,
-        primaryActor: resolvePrimaryActor({ user, organization, group, origin }),
-        secondaryActor: resolveSecondaryActor({ user, organization, group, origin }),
+        primaryActor: resolvePrimaryActor({
+            user,
+            organization,
+            group,
+            origin,
+        }),
+        secondaryActor: resolveSecondaryActor({
+            user,
+            organization,
+            group,
+            origin,
+        }),
         visibility,
         visibilityLabel: visibilityMeta.label,
         visibilityTone: visibilityMeta.tone,
         publishedAt,
-        publishedAtLabel: publishedAt ? formatRelativeTime(publishedAt) : undefined,
+        publishedAtLabel: publishedAt
+            ? formatRelativeTime(publishedAt)
+            : undefined,
         title: (data.title as string) ?? undefined,
-        methodLabel: (data.post_method as Record<string, unknown> | undefined)?.name as string | undefined,
+        methodLabel: (data.post_method as Record<string, unknown> | undefined)
+            ?.name as string | undefined,
         body,
         tags,
         attachments,
@@ -1546,7 +1807,10 @@ function normalizeFeedItem(item: FeedItem): NormalizedFeedItem {
     };
 }
 
-function transformPostPayloadToFeedItem(payload: PostResponsePayload, currentUserId?: number | string): FeedItem {
+function transformPostPayloadToFeedItem(
+    payload: PostResponsePayload,
+    currentUserId?: number | string,
+): FeedItem {
     const counts = payload.counts ?? { comments: 0, reactions: 0, shares: 0 };
     const publishedAt = payload.published_at ?? new Date().toISOString();
 
@@ -1599,7 +1863,9 @@ function transformPostPayloadToFeedItem(payload: PostResponsePayload, currentUse
     };
 }
 
-function normalizeAttachments(data: Record<string, unknown>): NormalizedAttachment[] {
+function normalizeAttachments(
+    data: Record<string, unknown>,
+): NormalizedAttachment[] {
     const attachments: NormalizedAttachment[] = [];
 
     if (Array.isArray(data.images)) {
@@ -1619,7 +1885,9 @@ function normalizeAttachments(data: Record<string, unknown>): NormalizedAttachme
                 id: String(imageRecord.id ?? `img-${index}`),
                 type: 'image',
                 url: String(imageRecord.url ?? imageRecord.path ?? ''),
-                previewUrl: String(imageRecord.preview_url ?? imageRecord.url ?? ''),
+                previewUrl: String(
+                    imageRecord.preview_url ?? imageRecord.url ?? '',
+                ),
                 name: imageRecord.name as string | undefined,
             });
         }
@@ -1662,7 +1930,9 @@ function normalizeTags(raw: unknown): NormalizedTag[] {
         }
 
         const record = entry as Record<string, unknown>;
-        const label = String(record.name ?? record.label ?? record.slug ?? '').trim();
+        const label = String(
+            record.name ?? record.label ?? record.slug ?? '',
+        ).trim();
         if (!label) {
             return;
         }
@@ -1677,10 +1947,12 @@ function normalizeTags(raw: unknown): NormalizedTag[] {
     return normalized;
 }
 
-function normalizeShare(data: Record<string, unknown>): NormalizedSharePreview | null {
+function normalizeShare(
+    data: Record<string, unknown>,
+): NormalizedSharePreview | null {
     // Check if the original post was deleted
     const isDeleted = Boolean(data.original_deleted);
-    
+
     const share =
         (data.shared_post as Record<string, unknown> | undefined) ||
         (data.original_post as Record<string, unknown> | undefined) ||
@@ -1691,7 +1963,7 @@ function normalizeShare(data: Record<string, unknown>): NormalizedSharePreview |
     if (!share && !isDeleted) {
         return null;
     }
-    
+
     // If marked as deleted, return a deleted state
     if (isDeleted) {
         return {
@@ -1706,18 +1978,25 @@ function normalizeShare(data: Record<string, unknown>): NormalizedSharePreview |
 
     const author = share!.user || share!.author;
     const attachments = normalizeAttachments(share!);
-    
+
     // Get published_at from the original post
-    const publishedAt = (share!.published_at as string) || 
-                        (share!.created_at as string) || 
-                        undefined;
+    const publishedAt =
+        (share!.published_at as string) ||
+        (share!.created_at as string) ||
+        undefined;
 
     // Extract the original post ID
     const postId = share!.id as number | string | undefined;
 
     // Fix avatar path - ensure it has /storage/ prefix if it's just a filename
-    let avatarUrl = (author as Record<string, unknown> | undefined)?.avatar as string | undefined;
-    if (avatarUrl && !avatarUrl.startsWith('/') && !avatarUrl.startsWith('http')) {
+    let avatarUrl = (author as Record<string, unknown> | undefined)?.avatar as
+        | string
+        | undefined;
+    if (
+        avatarUrl &&
+        !avatarUrl.startsWith('/') &&
+        !avatarUrl.startsWith('http')
+    ) {
         avatarUrl = `/storage/${avatarUrl}`;
     }
 
@@ -1725,7 +2004,9 @@ function normalizeShare(data: Record<string, unknown>): NormalizedSharePreview |
         postId,
         author: author
             ? {
-                  name: String((author as Record<string, unknown>).name ?? 'Shared post'),
+                  name: String(
+                      (author as Record<string, unknown>).name ?? 'Shared post',
+                  ),
                   avatar: avatarUrl,
               }
             : undefined,

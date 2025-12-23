@@ -1,11 +1,11 @@
-import AppLayout from '@/layouts/app-layout';
-import { Head, Link, useForm } from '@inertiajs/react';
-import { ArrowLeft, Plus, Trash2 } from 'lucide-react';
-import { Scholarship } from '@/types/scholarship';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import AppLayout from '@/layouts/app-layout';
+import { Scholarship } from '@/types/scholarship';
+import { Head, Link, useForm } from '@inertiajs/react';
+import { ArrowLeft, Plus, Trash2 } from 'lucide-react';
 
 interface ScholarshipEditProps {
     scholarship: Scholarship;
@@ -32,12 +32,16 @@ export default function ScholarshipEdit({ scholarship }: ScholarshipEditProps) {
         amount: scholarship.amount ? String(scholarship.amount) : '',
         deadline: scholarship.deadline.split('T')[0],
         requirements: scholarship.requirements,
-        eligibility_criteria: scholarship.eligibility_criteria && scholarship.eligibility_criteria.length > 0
-            ? scholarship.eligibility_criteria
-            : [''],
-        required_documents: scholarship.required_documents && scholarship.required_documents.length > 0
-            ? scholarship.required_documents
-            : [''],
+        eligibility_criteria:
+            scholarship.eligibility_criteria &&
+            scholarship.eligibility_criteria.length > 0
+                ? scholarship.eligibility_criteria
+                : [''],
+        required_documents:
+            scholarship.required_documents &&
+            scholarship.required_documents.length > 0
+                ? scholarship.required_documents
+                : [''],
         application_process: scholarship.application_process,
         application_url: scholarship.application_url || '',
     });
@@ -52,7 +56,10 @@ export default function ScholarshipEdit({ scholarship }: ScholarshipEditProps) {
     };
 
     const removeEligibilityCriteria = (index: number) => {
-        setData('eligibility_criteria', data.eligibility_criteria.filter((_, i) => i !== index));
+        setData(
+            'eligibility_criteria',
+            data.eligibility_criteria.filter((_, i) => i !== index),
+        );
     };
 
     const updateEligibilityCriteria = (index: number, value: string) => {
@@ -66,7 +73,10 @@ export default function ScholarshipEdit({ scholarship }: ScholarshipEditProps) {
     };
 
     const removeRequiredDocument = (index: number) => {
-        setData('required_documents', data.required_documents.filter((_, i) => i !== index));
+        setData(
+            'required_documents',
+            data.required_documents.filter((_, i) => i !== index),
+        );
     };
 
     const updateRequiredDocument = (index: number, value: string) => {
@@ -83,25 +93,34 @@ export default function ScholarshipEdit({ scholarship }: ScholarshipEditProps) {
     };
 
     return (
-        <AppLayout breadcrumbs={[
-            { title: 'Scholarships', href: '/scholarships' },
-            { title: scholarship.title, href: `/scholarships/${scholarship.id}` },
-            { title: 'Edit', href: `/scholarships/${scholarship.id}/edit` },
-        ]}>
+        <AppLayout
+            breadcrumbs={[
+                { title: 'Scholarships', href: '/scholarships' },
+                {
+                    title: scholarship.title,
+                    href: `/scholarships/${scholarship.id}`,
+                },
+                { title: 'Edit', href: `/scholarships/${scholarship.id}/edit` },
+            ]}
+        >
             <Head title={`Edit ${scholarship.title}`} />
 
-            <div className="max-w-4xl mx-auto py-3 px-4 sm:px-6 lg:px-8">
+            <div className="mx-auto max-w-4xl px-4 py-3 sm:px-6 lg:px-8">
                 {/* Page Header */}
                 <div className="mb-8">
                     <div className="flex items-center space-x-4">
                         <Button asChild variant="ghost" size="icon">
                             <Link href={`/scholarships/${scholarship.id}`}>
-                                <ArrowLeft className="w-5 h-5" />
+                                <ArrowLeft className="h-5 w-5" />
                             </Link>
                         </Button>
                         <div>
-                            <h1 className="text-2xl font-bold text-foreground">Edit Scholarship</h1>
-                            <p className="text-muted-foreground mt-1">Update scholarship details</p>
+                            <h1 className="text-2xl font-bold text-foreground">
+                                Edit Scholarship
+                            </h1>
+                            <p className="mt-1 text-muted-foreground">
+                                Update scholarship details
+                            </p>
                         </div>
                     </div>
                 </div>
@@ -109,49 +128,83 @@ export default function ScholarshipEdit({ scholarship }: ScholarshipEditProps) {
                 {/* Form */}
                 <form onSubmit={handleSubmit} className="max-w-3xl space-y-6">
                     {/* Basic Information */}
-                    <div className="bg-background rounded-lg shadow-sm border p-6">
-                        <h2 className="text-lg font-semibold text-foreground mb-4">Basic Information</h2>
+                    <div className="rounded-lg border bg-background p-6 shadow-sm">
+                        <h2 className="mb-4 text-lg font-semibold text-foreground">
+                            Basic Information
+                        </h2>
 
                         <div className="space-y-4">
                             {/* Title */}
                             <div>
-                                <Label htmlFor="title">Scholarship Title *</Label>
+                                <Label htmlFor="title">
+                                    Scholarship Title *
+                                </Label>
                                 <Input
                                     id="title"
                                     value={data.title}
-                                    onChange={(e) => setData('title', e.target.value)}
-                                    className={errors.title ? 'border-red-500' : ''}
+                                    onChange={(e) =>
+                                        setData('title', e.target.value)
+                                    }
+                                    className={
+                                        errors.title ? 'border-red-500' : ''
+                                    }
                                 />
-                                {errors.title && <p className="mt-1 text-sm text-red-600">{errors.title}</p>}
+                                {errors.title && (
+                                    <p className="mt-1 text-sm text-red-600">
+                                        {errors.title}
+                                    </p>
+                                )}
                             </div>
 
                             {/* Provider */}
                             <div>
-                                <Label htmlFor="provider">Provider/Organization *</Label>
+                                <Label htmlFor="provider">
+                                    Provider/Organization *
+                                </Label>
                                 <Input
                                     id="provider"
                                     value={data.provider}
-                                    onChange={(e) => setData('provider', e.target.value)}
-                                    className={errors.provider ? 'border-red-500' : ''}
+                                    onChange={(e) =>
+                                        setData('provider', e.target.value)
+                                    }
+                                    className={
+                                        errors.provider ? 'border-red-500' : ''
+                                    }
                                 />
-                                {errors.provider && <p className="mt-1 text-sm text-red-600">{errors.provider}</p>}
+                                {errors.provider && (
+                                    <p className="mt-1 text-sm text-red-600">
+                                        {errors.provider}
+                                    </p>
+                                )}
                             </div>
 
                             {/* Description */}
                             <div>
-                                <Label htmlFor="description">Description *</Label>
+                                <Label htmlFor="description">
+                                    Description *
+                                </Label>
                                 <Textarea
                                     id="description"
                                     rows={4}
                                     value={data.description}
-                                    onChange={(e) => setData('description', e.target.value)}
+                                    onChange={(e) =>
+                                        setData('description', e.target.value)
+                                    }
                                     placeholder="Describe the scholarship, its purpose, and what it covers..."
-                                    className={errors.description ? 'border-red-500' : ''}
+                                    className={
+                                        errors.description
+                                            ? 'border-red-500'
+                                            : ''
+                                    }
                                 />
-                                {errors.description && <p className="mt-1 text-sm text-red-600">{errors.description}</p>}
+                                {errors.description && (
+                                    <p className="mt-1 text-sm text-red-600">
+                                        {errors.description}
+                                    </p>
+                                )}
                             </div>
 
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                                 {/* Amount */}
                                 <div>
                                     <Label htmlFor="amount">Amount (₱)</Label>
@@ -161,71 +214,121 @@ export default function ScholarshipEdit({ scholarship }: ScholarshipEditProps) {
                                         min="0"
                                         step="0.01"
                                         value={data.amount}
-                                        onChange={(e) => setData('amount', e.target.value)}
+                                        onChange={(e) =>
+                                            setData('amount', e.target.value)
+                                        }
                                         placeholder="5000.00"
-                                        className={errors.amount ? 'border-red-500' : ''}
+                                        className={
+                                            errors.amount
+                                                ? 'border-red-500'
+                                                : ''
+                                        }
                                     />
-                                    {errors.amount && <p className="mt-1 text-sm text-red-600">{errors.amount}</p>}
+                                    {errors.amount && (
+                                        <p className="mt-1 text-sm text-red-600">
+                                            {errors.amount}
+                                        </p>
+                                    )}
                                 </div>
 
                                 {/* Deadline */}
                                 <div>
-                                    <Label htmlFor="deadline">Application Deadline *</Label>
+                                    <Label htmlFor="deadline">
+                                        Application Deadline *
+                                    </Label>
                                     <Input
                                         type="date"
                                         id="deadline"
                                         min={getTomorrowDate()}
                                         value={data.deadline}
-                                        onChange={(e) => setData('deadline', e.target.value)}
-                                        className={errors.deadline ? 'border-red-500' : ''}
+                                        onChange={(e) =>
+                                            setData('deadline', e.target.value)
+                                        }
+                                        className={
+                                            errors.deadline
+                                                ? 'border-red-500'
+                                                : ''
+                                        }
                                     />
-                                    {errors.deadline && <p className="mt-1 text-sm text-red-600">{errors.deadline}</p>}
+                                    {errors.deadline && (
+                                        <p className="mt-1 text-sm text-red-600">
+                                            {errors.deadline}
+                                        </p>
+                                    )}
                                 </div>
                             </div>
                         </div>
                     </div>
 
                     {/* Requirements */}
-                    <div className="bg-background rounded-lg shadow-sm border p-6">
-                        <h2 className="text-lg font-semibold text-foreground mb-4">Requirements & Eligibility</h2>
+                    <div className="rounded-lg border bg-background p-6 shadow-sm">
+                        <h2 className="mb-4 text-lg font-semibold text-foreground">
+                            Requirements & Eligibility
+                        </h2>
 
                         <div className="space-y-4">
                             {/* Requirements */}
                             <div>
-                                <Label htmlFor="requirements">General Requirements *</Label>
+                                <Label htmlFor="requirements">
+                                    General Requirements *
+                                </Label>
                                 <Textarea
                                     id="requirements"
                                     rows={4}
                                     value={data.requirements}
-                                    onChange={(e) => setData('requirements', e.target.value)}
+                                    onChange={(e) =>
+                                        setData('requirements', e.target.value)
+                                    }
                                     placeholder="List the general requirements for this scholarship..."
-                                    className={errors.requirements ? 'border-red-500' : ''}
+                                    className={
+                                        errors.requirements
+                                            ? 'border-red-500'
+                                            : ''
+                                    }
                                 />
-                                {errors.requirements && <p className="mt-1 text-sm text-red-600">{errors.requirements}</p>}
+                                {errors.requirements && (
+                                    <p className="mt-1 text-sm text-red-600">
+                                        {errors.requirements}
+                                    </p>
+                                )}
                             </div>
 
                             {/* Eligibility Criteria */}
                             <div>
                                 <Label>Eligibility Criteria</Label>
-                                <div className="space-y-2 mt-1">
-                                    {data.eligibility_criteria.map((criteria, index) => (
-                                        <div key={index} className="flex items-center gap-2">
-                                            <Input
-                                                value={criteria}
-                                                onChange={(e) => updateEligibilityCriteria(index, e.target.value)}
-                                                placeholder="e.g., Minimum GPA of 3.0"
-                                            />
-                                            <Button
-                                                type="button"
-                                                variant="ghost"
-                                                size="icon"
-                                                onClick={() => removeEligibilityCriteria(index)}
-                                                className="text-red-600 hover:text-red-800 hover:bg-red-100"
+                                <div className="mt-1 space-y-2">
+                                    {data.eligibility_criteria.map(
+                                        (criteria, index) => (
+                                            <div
+                                                key={index}
+                                                className="flex items-center gap-2"
                                             >
-                                                <Trash2 className="w-4 h-4" />
-                                            </Button>
-                                        </div>
-                                    ))}
+                                                <Input
+                                                    value={criteria}
+                                                    onChange={(e) =>
+                                                        updateEligibilityCriteria(
+                                                            index,
+                                                            e.target.value,
+                                                        )
+                                                    }
+                                                    placeholder="e.g., Minimum GPA of 3.0"
+                                                />
+                                                <Button
+                                                    type="button"
+                                                    variant="ghost"
+                                                    size="icon"
+                                                    onClick={() =>
+                                                        removeEligibilityCriteria(
+                                                            index,
+                                                        )
+                                                    }
+                                                    className="text-red-600 hover:bg-red-100 hover:text-red-800"
+                                                >
+                                                    <Trash2 className="h-4 w-4" />
+                                                </Button>
+                                            </div>
+                                        ),
+                                    )}
                                 </div>
                                 <Button
                                     type="button"
@@ -234,7 +337,7 @@ export default function ScholarshipEdit({ scholarship }: ScholarshipEditProps) {
                                     className="mt-2 text-primary"
                                     onClick={addEligibilityCriteria}
                                 >
-                                    <Plus className="w-4 h-4 mr-1" />
+                                    <Plus className="mr-1 h-4 w-4" />
                                     Add another criteria
                                 </Button>
                             </div>
@@ -242,25 +345,39 @@ export default function ScholarshipEdit({ scholarship }: ScholarshipEditProps) {
                             {/* Required Documents */}
                             <div>
                                 <Label>Required Documents</Label>
-                                <div className="space-y-2 mt-1">
-                                    {data.required_documents.map((doc, index) => (
-                                        <div key={index} className="flex items-center gap-2">
-                                            <Input
-                                                value={doc}
-                                                onChange={(e) => updateRequiredDocument(index, e.target.value)}
-                                                placeholder="e.g., Official transcript"
-                                            />
-                                            <Button
-                                                type="button"
-                                                variant="ghost"
-                                                size="icon"
-                                                onClick={() => removeRequiredDocument(index)}
-                                                className="text-red-600 hover:text-red-800 hover:bg-red-100"
+                                <div className="mt-1 space-y-2">
+                                    {data.required_documents.map(
+                                        (doc, index) => (
+                                            <div
+                                                key={index}
+                                                className="flex items-center gap-2"
                                             >
-                                                <Trash2 className="w-4 h-4" />
-                                            </Button>
-                                        </div>
-                                    ))}
+                                                <Input
+                                                    value={doc}
+                                                    onChange={(e) =>
+                                                        updateRequiredDocument(
+                                                            index,
+                                                            e.target.value,
+                                                        )
+                                                    }
+                                                    placeholder="e.g., Official transcript"
+                                                />
+                                                <Button
+                                                    type="button"
+                                                    variant="ghost"
+                                                    size="icon"
+                                                    onClick={() =>
+                                                        removeRequiredDocument(
+                                                            index,
+                                                        )
+                                                    }
+                                                    className="text-red-600 hover:bg-red-100 hover:text-red-800"
+                                                >
+                                                    <Trash2 className="h-4 w-4" />
+                                                </Button>
+                                            </div>
+                                        ),
+                                    )}
                                 </div>
                                 <Button
                                     type="button"
@@ -269,7 +386,7 @@ export default function ScholarshipEdit({ scholarship }: ScholarshipEditProps) {
                                     className="mt-2 text-primary"
                                     onClick={addRequiredDocument}
                                 >
-                                    <Plus className="w-4 h-4 mr-1" />
+                                    <Plus className="mr-1 h-4 w-4" />
                                     Add another document
                                 </Button>
                             </div>
@@ -277,36 +394,68 @@ export default function ScholarshipEdit({ scholarship }: ScholarshipEditProps) {
                     </div>
 
                     {/* Application Process */}
-                    <div className="bg-background rounded-lg shadow-sm border p-6">
-                        <h2 className="text-lg font-semibold text-foreground mb-4">Application Process</h2>
+                    <div className="rounded-lg border bg-background p-6 shadow-sm">
+                        <h2 className="mb-4 text-lg font-semibold text-foreground">
+                            Application Process
+                        </h2>
 
                         <div className="space-y-4">
                             {/* Application Process */}
                             <div>
-                                <Label htmlFor="application_process">Application Process *</Label>
+                                <Label htmlFor="application_process">
+                                    Application Process *
+                                </Label>
                                 <Textarea
                                     id="application_process"
                                     rows={4}
                                     value={data.application_process}
-                                    onChange={(e) => setData('application_process', e.target.value)}
+                                    onChange={(e) =>
+                                        setData(
+                                            'application_process',
+                                            e.target.value,
+                                        )
+                                    }
                                     placeholder="Describe how students can apply for this scholarship..."
-                                    className={errors.application_process ? 'border-red-500' : ''}
+                                    className={
+                                        errors.application_process
+                                            ? 'border-red-500'
+                                            : ''
+                                    }
                                 />
-                                {errors.application_process && <p className="mt-1 text-sm text-red-600">{errors.application_process}</p>}
+                                {errors.application_process && (
+                                    <p className="mt-1 text-sm text-red-600">
+                                        {errors.application_process}
+                                    </p>
+                                )}
                             </div>
 
                             {/* Application URL */}
                             <div>
-                                <Label htmlFor="application_url">Application URL</Label>
+                                <Label htmlFor="application_url">
+                                    Application URL
+                                </Label>
                                 <Input
                                     type="url"
                                     id="application_url"
                                     value={data.application_url}
-                                    onChange={(e) => setData('application_url', e.target.value)}
+                                    onChange={(e) =>
+                                        setData(
+                                            'application_url',
+                                            e.target.value,
+                                        )
+                                    }
                                     placeholder="https://example.com/apply"
-                                    className={errors.application_url ? 'border-red-500' : ''}
+                                    className={
+                                        errors.application_url
+                                            ? 'border-red-500'
+                                            : ''
+                                    }
                                 />
-                                {errors.application_url && <p className="mt-1 text-sm text-red-600">{errors.application_url}</p>}
+                                {errors.application_url && (
+                                    <p className="mt-1 text-sm text-red-600">
+                                        {errors.application_url}
+                                    </p>
+                                )}
                             </div>
                         </div>
                     </div>
@@ -314,7 +463,9 @@ export default function ScholarshipEdit({ scholarship }: ScholarshipEditProps) {
                     {/* Submit Buttons */}
                     <div className="flex justify-end gap-4">
                         <Button asChild variant="outline">
-                            <Link href={`/scholarships/${scholarship.id}`}>Cancel</Link>
+                            <Link href={`/scholarships/${scholarship.id}`}>
+                                Cancel
+                            </Link>
                         </Button>
                         <Button type="submit" disabled={processing}>
                             {processing ? 'Saving...' : 'Save Changes'}

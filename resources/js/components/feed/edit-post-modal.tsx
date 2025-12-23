@@ -1,7 +1,16 @@
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { type NormalizedFeedItem, type PostComposerOptions, type PostResponsePayload } from '@/components/feed/types';
+import {
+    type NormalizedFeedItem,
+    type PostComposerOptions,
+    type PostResponsePayload,
+} from '@/components/feed/types';
+import {
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { useForm } from '@inertiajs/react';
-import { Camera, FileText, Loader2, Tag, X } from 'lucide-react';
+import { Loader2, X } from 'lucide-react';
 import type { ChangeEvent, FormEvent } from 'react';
 import { useEffect, useMemo, useState } from 'react';
 
@@ -24,7 +33,13 @@ interface EditFormData {
     attachments: File[];
 }
 
-export function EditPostModal({ open, onOpenChange, post, options, onPostUpdated }: EditPostModalProps) {
+export function EditPostModal({
+    open,
+    onOpenChange,
+    post,
+    options,
+    onPostUpdated,
+}: EditPostModalProps) {
     const [submitting, setSubmitting] = useState(false);
     const [removeImages, setRemoveImages] = useState<string[]>([]);
     const [removeAttachments, setRemoveAttachments] = useState<number[]>([]);
@@ -56,7 +71,10 @@ export function EditPostModal({ open, onOpenChange, post, options, onPostUpdated
             form.setData({
                 title: post.title ?? '',
                 content: post.body ?? '',
-                visibility: post.visibility ?? options?.default_visibility ?? 'connections_only',
+                visibility:
+                    post.visibility ??
+                    options?.default_visibility ??
+                    'connections_only',
                 status: post.status ?? 'published',
                 facebook_embed_url: post.facebookEmbedUrl ?? '',
                 tags: initialTagIds,
@@ -74,26 +92,46 @@ export function EditPostModal({ open, onOpenChange, post, options, onPostUpdated
             options?.visibility_options?.length
                 ? options.visibility_options
                 : [
-                      { value: 'connections_only', label: 'Connections only', description: '' },
+                      {
+                          value: 'connections_only',
+                          label: 'Connections only',
+                          description: '',
+                      },
                       { value: 'public', label: 'Public', description: '' },
-                      { value: 'same_school_only', label: 'Same school only', description: '' },
-                      { value: 'same_campus_only', label: 'Same campus only', description: '' },
+                      {
+                          value: 'same_school_only',
+                          label: 'Same school only',
+                          description: '',
+                      },
+                      {
+                          value: 'same_campus_only',
+                          label: 'Same campus only',
+                          description: '',
+                      },
                       { value: 'private', label: 'Only me', description: '' },
                   ],
         [options?.visibility_options],
     );
 
-    const handleFileInput = (field: 'images' | 'attachments') => (event: ChangeEvent<HTMLInputElement>) => {
-        form.setData(field, Array.from(event.target.files ?? []));
-    };
+    const handleFileInput =
+        (field: 'images' | 'attachments') =>
+        (event: ChangeEvent<HTMLInputElement>) => {
+            form.setData(field, Array.from(event.target.files ?? []));
+        };
 
     const toggleRemoveImage = (path: string) => {
-        setRemoveImages((prev) => (prev.includes(path) ? prev.filter((p) => p !== path) : [...prev, path]));
+        setRemoveImages((prev) =>
+            prev.includes(path)
+                ? prev.filter((p) => p !== path)
+                : [...prev, path],
+        );
     };
 
     const toggleRemoveAttachment = (attachmentId: number) => {
         setRemoveAttachments((prev) =>
-            prev.includes(attachmentId) ? prev.filter((id) => id !== attachmentId) : [...prev, attachmentId],
+            prev.includes(attachmentId)
+                ? prev.filter((id) => id !== attachmentId)
+                : [...prev, attachmentId],
         );
     };
 
@@ -105,9 +143,14 @@ export function EditPostModal({ open, onOpenChange, post, options, onPostUpdated
 
         const numericId = post.id.replace(/^(post|share)_/, '');
 
-        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+        const csrfToken = document
+            .querySelector('meta[name="csrf-token"]')
+            ?.getAttribute('content');
         if (!csrfToken) {
-            form.setError('content', 'Security token missing. Please refresh the page.');
+            form.setError(
+                'content',
+                'Security token missing. Please refresh the page.',
+            );
             return;
         }
 
@@ -159,9 +202,14 @@ export function EditPostModal({ open, onOpenChange, post, options, onPostUpdated
             if (response.status === 422) {
                 const data = await response.json();
                 if (data?.errors) {
-                    const errors = data.errors as Record<string, string[] | string>;
+                    const errors = data.errors as Record<
+                        string,
+                        string[] | string
+                    >;
                     Object.entries(errors).forEach(([field, messages]) => {
-                        const [first] = Array.isArray(messages) ? messages : [messages];
+                        const [first] = Array.isArray(messages)
+                            ? messages
+                            : [messages];
                         if (first) {
                             form.setError(field as keyof EditFormData, first);
                         }
@@ -174,7 +222,10 @@ export function EditPostModal({ open, onOpenChange, post, options, onPostUpdated
                 throw new Error('Unable to update post.');
             }
 
-            const data = (await response.json()) as { message?: string; post?: PostResponsePayload };
+            const data = (await response.json()) as {
+                message?: string;
+                post?: PostResponsePayload;
+            };
 
             if (data?.post) {
                 onPostUpdated?.(data.post);
@@ -203,24 +254,31 @@ export function EditPostModal({ open, onOpenChange, post, options, onPostUpdated
                 <div className="flex min-h-0 flex-1 flex-col bg-card">
                     <div className="flex items-center justify-between border-b p-4">
                         <DialogHeader>
-                            <DialogTitle className="text-lg font-semibold text-darkest">Edit Post</DialogTitle>
+                            <DialogTitle className="text-lg font-semibold text-darkest">
+                                Edit Post
+                            </DialogTitle>
                         </DialogHeader>
                         <button
                             type="button"
                             onClick={handleClose}
-                            className="rounded-full p-1 text-third-darkest transition hover:bg-secondary-hover hover:text-second-darkest cursor-pointer"
+                            className="cursor-pointer rounded-full p-1 text-third-darkest transition hover:bg-secondary-hover hover:text-second-darkest"
                         >
                             <X className="!h-5 !w-5" />
                         </button>
                     </div>
 
-                    <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+                    <form
+                        onSubmit={handleSubmit}
+                        className="flex min-h-0 flex-1 flex-col"
+                    >
                         <div className="flex-1 space-y-4 overflow-y-auto p-4">
                             {Object.keys(form.errors).length > 0 && (
                                 <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-                                    {Object.entries(form.errors).map(([field, message]) => (
-                                        <p key={field}>{message}</p>
-                                    ))}
+                                    {Object.entries(form.errors).map(
+                                        ([field, message]) => (
+                                            <p key={field}>{message}</p>
+                                        ),
+                                    )}
                                 </div>
                             )}
 
@@ -229,27 +287,41 @@ export function EditPostModal({ open, onOpenChange, post, options, onPostUpdated
                                 rows={4}
                                 placeholder="Update your post..."
                                 value={form.data.content}
-                                onChange={(event) => form.setData('content', event.target.value)}
+                                onChange={(event) =>
+                                    form.setData('content', event.target.value)
+                                }
                                 required
                             />
 
                             <input
                                 type="text"
-                                className="w-full rounded-md border px-3 py-2 text-sm text-darkest shadow-sm focus:border-primary focus:outline-none bg-secondary"
+                                className="w-full rounded-md border bg-secondary px-3 py-2 text-sm text-darkest shadow-sm focus:border-primary focus:outline-none"
                                 placeholder="Post title (optional)"
                                 value={form.data.title}
-                                onChange={(event) => form.setData('title', event.target.value)}
+                                onChange={(event) =>
+                                    form.setData('title', event.target.value)
+                                }
                             />
 
                             <div className="rounded-lg border bg-secondary p-3">
-                                <label className="text-sm font-semibold text-second-darkest">Who can see this?</label>
+                                <label className="text-sm font-semibold text-second-darkest">
+                                    Who can see this?
+                                </label>
                                 <select
-                                    className="mt-2 w-full rounded-md border px-3 py-2 text-sm font-medium text-second-darkest focus:border-primary focus:outline-none bg-secondary"
+                                    className="mt-2 w-full rounded-md border bg-secondary px-3 py-2 text-sm font-medium text-second-darkest focus:border-primary focus:outline-none"
                                     value={form.data.visibility}
-                                    onChange={(event) => form.setData('visibility', event.target.value)}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'visibility',
+                                            event.target.value,
+                                        )
+                                    }
                                 >
                                     {visibilityOptions.map((option) => (
-                                        <option value={option.value} key={option.value}>
+                                        <option
+                                            value={option.value}
+                                            key={option.value}
+                                        >
                                             {option.label}
                                         </option>
                                     ))}
@@ -258,13 +330,18 @@ export function EditPostModal({ open, onOpenChange, post, options, onPostUpdated
 
                             {options?.tags?.length ? (
                                 <div className="rounded-lg border bg-secondary p-3">
-                                    <div className="flex items-center justify-between mb-2">
-                                        <label className="text-sm font-semibold text-second-darkest">Post tags</label>
-                                        <span className="text-xs text-third-darkest">Optional</span>
+                                    <div className="mb-2 flex items-center justify-between">
+                                        <label className="text-sm font-semibold text-second-darkest">
+                                            Post tags
+                                        </label>
+                                        <span className="text-xs text-third-darkest">
+                                            Optional
+                                        </span>
                                     </div>
-                                    <div className="mt-2 grid grid-cols-2 gap-2 max-h-48 overflow-y-auto">
+                                    <div className="mt-2 grid max-h-48 grid-cols-2 gap-2 overflow-y-auto">
                                         {options.tags.map((tag) => {
-                                            const active = form.data.tags.includes(tag.id);
+                                            const active =
+                                                form.data.tags.includes(tag.id);
                                             return (
                                                 <label
                                                     key={tag.id}
@@ -277,18 +354,35 @@ export function EditPostModal({ open, onOpenChange, post, options, onPostUpdated
                                                             form.setData(
                                                                 'tags',
                                                                 active
-                                                                    ? form.data.tags.filter((id) => id !== tag.id)
-                                                                    : [...form.data.tags, tag.id],
+                                                                    ? form.data.tags.filter(
+                                                                          (
+                                                                              id,
+                                                                          ) =>
+                                                                              id !==
+                                                                              tag.id,
+                                                                      )
+                                                                    : [
+                                                                          ...form
+                                                                              .data
+                                                                              .tags,
+                                                                          tag.id,
+                                                                      ],
                                                             )
                                                         }
                                                         className="!h-4 !w-4 rounded border text-blue-600 focus:ring-blue-500 dark:text-blue-500"
                                                     />
                                                     <div className="ml-3 flex items-center">
                                                         <span
-                                                            className="inline-block !h-3 !w-3 rounded-full mr-2"
-                                                            style={{ backgroundColor: tag.color || '#7BC74D' }}
+                                                            className="mr-2 inline-block !h-3 !w-3 rounded-full"
+                                                            style={{
+                                                                backgroundColor:
+                                                                    tag.color ||
+                                                                    '#7BC74D',
+                                                            }}
                                                         />
-                                                        <span className="text-sm text-second-darkest">{tag.name}</span>
+                                                        <span className="text-sm text-second-darkest">
+                                                            {tag.name}
+                                                        </span>
                                                     </div>
                                                 </label>
                                             );
@@ -298,7 +392,9 @@ export function EditPostModal({ open, onOpenChange, post, options, onPostUpdated
                             ) : null}
 
                             <div className="rounded-lg border bg-secondary p-3">
-                                <label className="text-sm font-semibold text-second-darkest">Photos</label>
+                                <label className="text-sm font-semibold text-second-darkest">
+                                    Photos
+                                </label>
                                 <input
                                     type="file"
                                     multiple
@@ -306,106 +402,170 @@ export function EditPostModal({ open, onOpenChange, post, options, onPostUpdated
                                     className="mt-2 w-full cursor-pointer text-sm text-second-darkest file:mr-3 file:rounded-full file:border-0 file:bg-primary-lightest file:px-4 file:py-2 file:text-sm file:font-semibold file:text-primary hover:file:bg-primary-lightest"
                                     onChange={handleFileInput('images')}
                                 />
-                                {post.rawImages && post.rawImages.length > 0 && (
-                                    <ul className="mt-3 space-y-2 text-xs text-second-darkest">
-                                        {post.rawImages.map((path) => (
-                                            <li key={path} className="flex items-center justify-between gap-2">
-                                                <span className="truncate flex-1">{path}</span>
-                                                <button
-                                                    type="button"
-                                                    className="text-red-600 hover:text-red-700 text-xs font-semibold cursor-pointer"
-                                                    onClick={() => toggleRemoveImage(path)}
+                                {post.rawImages &&
+                                    post.rawImages.length > 0 && (
+                                        <ul className="mt-3 space-y-2 text-xs text-second-darkest">
+                                            {post.rawImages.map((path) => (
+                                                <li
+                                                    key={path}
+                                                    className="flex items-center justify-between gap-2"
                                                 >
-                                                    {removeImages.includes(path) ? 'Undo remove' : 'Remove'}
-                                                </button>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                )}
+                                                    <span className="flex-1 truncate">
+                                                        {path}
+                                                    </span>
+                                                    <button
+                                                        type="button"
+                                                        className="cursor-pointer text-xs font-semibold text-red-600 hover:text-red-700"
+                                                        onClick={() =>
+                                                            toggleRemoveImage(
+                                                                path,
+                                                            )
+                                                        }
+                                                    >
+                                                        {removeImages.includes(
+                                                            path,
+                                                        )
+                                                            ? 'Undo remove'
+                                                            : 'Remove'}
+                                                    </button>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    )}
                                 {form.data.images.length > 0 && (
                                     <ul className="mt-2 space-y-1 text-xs text-second-darkest">
                                         {form.data.images.map((file, index) => (
-                                            <li key={`${file.name}-${index}`}>{file.name}</li>
+                                            <li key={`${file.name}-${index}`}>
+                                                {file.name}
+                                            </li>
                                         ))}
                                     </ul>
                                 )}
                             </div>
 
                             <div className="rounded-lg border bg-secondary p-3">
-                                <label className="text-sm font-semibold text-second-darkest">Attach files</label>
+                                <label className="text-sm font-semibold text-second-darkest">
+                                    Attach files
+                                </label>
                                 <input
                                     type="file"
                                     multiple
                                     className="mt-2 w-full cursor-pointer text-sm text-second-darkest file:mr-3 file:rounded-full file:border-0 file:bg-secondary file:px-4 file:py-2 file:text-sm file:font-semibold file:text-second-darkest hover:file:bg-secondary-hover"
                                     onChange={handleFileInput('attachments')}
                                 />
-                                {post.fileAttachments && post.fileAttachments.length > 0 && (
-                                    <ul className="mt-3 space-y-2 text-xs text-second-darkest">
-                                        {post.fileAttachments.map((attachment) => {
-                                            const numericId = Number(attachment.id);
-                                            if (!Number.isFinite(numericId)) {
-                                                return (
-                                                    <li key={attachment.id} className="flex items-center justify-between gap-2">
-                                                        <span className="truncate flex-1">{attachment.name ?? 'Attachment'}</span>
-                                                    </li>
-                                                );
-                                            }
+                                {post.fileAttachments &&
+                                    post.fileAttachments.length > 0 && (
+                                        <ul className="mt-3 space-y-2 text-xs text-second-darkest">
+                                            {post.fileAttachments.map(
+                                                (attachment) => {
+                                                    const numericId = Number(
+                                                        attachment.id,
+                                                    );
+                                                    if (
+                                                        !Number.isFinite(
+                                                            numericId,
+                                                        )
+                                                    ) {
+                                                        return (
+                                                            <li
+                                                                key={
+                                                                    attachment.id
+                                                                }
+                                                                className="flex items-center justify-between gap-2"
+                                                            >
+                                                                <span className="flex-1 truncate">
+                                                                    {attachment.name ??
+                                                                        'Attachment'}
+                                                                </span>
+                                                            </li>
+                                                        );
+                                                    }
 
-                                            const marked = removeAttachments.includes(numericId);
+                                                    const marked =
+                                                        removeAttachments.includes(
+                                                            numericId,
+                                                        );
 
-                                            return (
-                                                <li key={attachment.id} className="flex items-center justify-between gap-2">
-                                                    <span className="truncate flex-1">{attachment.name ?? 'Attachment'}</span>
-                                                    <button
-                                                        type="button"
-                                                        className="text-red-600 hover:text-red-700 text-xs font-semibold cursor-pointer"
-                                                        onClick={() => toggleRemoveAttachment(numericId)}
-                                                    >
-                                                        {marked ? 'Undo remove' : 'Remove'}
-                                                    </button>
-                                                </li>
-                                            );
-                                        })}
-                                    </ul>
-                                )}
+                                                    return (
+                                                        <li
+                                                            key={attachment.id}
+                                                            className="flex items-center justify-between gap-2"
+                                                        >
+                                                            <span className="flex-1 truncate">
+                                                                {attachment.name ??
+                                                                    'Attachment'}
+                                                            </span>
+                                                            <button
+                                                                type="button"
+                                                                className="cursor-pointer text-xs font-semibold text-red-600 hover:text-red-700"
+                                                                onClick={() =>
+                                                                    toggleRemoveAttachment(
+                                                                        numericId,
+                                                                    )
+                                                                }
+                                                            >
+                                                                {marked
+                                                                    ? 'Undo remove'
+                                                                    : 'Remove'}
+                                                            </button>
+                                                        </li>
+                                                    );
+                                                },
+                                            )}
+                                        </ul>
+                                    )}
                                 {form.data.attachments.length > 0 && (
                                     <ul className="mt-2 space-y-1 text-xs text-second-darkest">
-                                        {form.data.attachments.map((file, index) => (
-                                            <li key={`${file.name}-${index}`}>{file.name}</li>
-                                        ))}
+                                        {form.data.attachments.map(
+                                            (file, index) => (
+                                                <li
+                                                    key={`${file.name}-${index}`}
+                                                >
+                                                    {file.name}
+                                                </li>
+                                            ),
+                                        )}
                                     </ul>
                                 )}
                             </div>
 
                             <div className="rounded-lg border bg-secondary p-3">
-                                <label className="text-sm font-semibold text-second-darkest">Facebook post URL</label>
+                                <label className="text-sm font-semibold text-second-darkest">
+                                    Facebook post URL
+                                </label>
                                 <input
                                     type="url"
-                                    className="mt-2 w-full rounded-md border px-3 py-2 text-sm text-second-darkest focus:border-primary focus:outline-none bg-secondary"
+                                    className="mt-2 w-full rounded-md border bg-secondary px-3 py-2 text-sm text-second-darkest focus:border-primary focus:outline-none"
                                     placeholder="https://www.facebook.com/..."
                                     value={form.data.facebook_embed_url}
-                                    onChange={(event) => form.setData('facebook_embed_url', event.target.value)}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'facebook_embed_url',
+                                            event.target.value,
+                                        )
+                                    }
                                 />
                             </div>
                         </div>
 
-                        <div className="border-t p-4 flex flex-col sm:flex-row sm:justify-end gap-2">
+                        <div className="flex flex-col gap-2 border-t p-4 sm:flex-row sm:justify-end">
                             <button
                                 type="button"
                                 onClick={handleClose}
-                                className="inline-flex w-full sm:w-auto items-center justify-center rounded-md border border-secondary px-4 py-2 text-sm font-semibold text-second-darkest shadow-sm transition hover:bg-secondary-hover cursor-pointer disabled:opacity-60"
+                                className="inline-flex w-full cursor-pointer items-center justify-center rounded-md border border-secondary px-4 py-2 text-sm font-semibold text-second-darkest shadow-sm transition hover:bg-secondary-hover disabled:opacity-60 sm:w-auto"
                                 disabled={submitting}
                             >
                                 Cancel
                             </button>
                             <button
                                 type="submit"
-                                className="inline-flex w-full sm:w-auto items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-lightest cursor-pointer disabled:opacity-60"
+                                className="inline-flex w-full cursor-pointer items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-lightest disabled:opacity-60 sm:w-auto"
                                 disabled={submitting}
                             >
                                 {submitting ? (
                                     <span className="inline-flex items-center gap-2">
-                                        <Loader2 className="!h-4 !w-4 animate-spin" /> Saving...
+                                        <Loader2 className="!h-4 !w-4 animate-spin" />{' '}
+                                        Saving...
                                     </span>
                                 ) : (
                                     'Save changes'

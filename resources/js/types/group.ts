@@ -70,7 +70,11 @@ export interface GroupPostComposerOptions {
     group_id: number;
     group_name: string;
     default_visibility: string;
-    visibility_options: Array<{ value: string; label: string; description: string }>;
+    visibility_options: Array<{
+        value: string;
+        label: string;
+        description: string;
+    }>;
     tags: Array<{ id: number; name: string; slug: string; color: string }>;
     requires_approval: boolean;
     limits: {

@@ -1,13 +1,16 @@
-import { Button } from '@/components/ui/button';
 import { toggleFollow } from '@/actions/App/Http/Controllers/ConnectionController';
+import { Button } from '@/components/ui/button';
 import { getFetchHeaders } from '@/lib/utils';
-import { UserPlus, UserMinus, Loader2 } from 'lucide-react';
+import { Loader2, UserMinus, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 
 interface ConnectButtonProps {
     userId: number;
     isConnected: boolean;
-    onConnectionChange?: (isConnected: boolean, connectionsCount: number) => void;
+    onConnectionChange?: (
+        isConnected: boolean,
+        connectionsCount: number,
+    ) => void;
     variant?: 'default' | 'compact';
     className?: string;
 }
@@ -59,12 +62,16 @@ export function ConnectButton({
                 ) : isConnected ? (
                     <>
                         <UserMinus className="!h-4 !w-4" />
-                        <span className="sr-only md:not-sr-only md:ml-1">Disconnect</span>
+                        <span className="sr-only md:not-sr-only md:ml-1">
+                            Disconnect
+                        </span>
                     </>
                 ) : (
                     <>
                         <UserPlus className="!h-4 !w-4" />
-                        <span className="sr-only md:not-sr-only md:ml-1">Connect</span>
+                        <span className="sr-only md:not-sr-only md:ml-1">
+                            Connect
+                        </span>
                     </>
                 )}
             </Button>
@@ -80,17 +87,17 @@ export function ConnectButton({
         >
             {isLoading ? (
                 <>
-                    <Loader2 className="!h-4 !w-4 animate-spin mr-2" />
+                    <Loader2 className="mr-2 !h-4 !w-4 animate-spin" />
                     Processing...
                 </>
             ) : isConnected ? (
                 <>
-                    <UserMinus className="!h-4 !w-4 mr-2" />
+                    <UserMinus className="mr-2 !h-4 !w-4" />
                     Disconnect
                 </>
             ) : (
                 <>
-                    <UserPlus className="!h-4 !w-4 mr-2" />
+                    <UserPlus className="mr-2 !h-4 !w-4" />
                     Connect
                 </>
             )}

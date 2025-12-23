@@ -8,8 +8,17 @@ interface AppLayoutProps {
     hideRightSidebar?: boolean;
 }
 
-export default ({ children, breadcrumbs, hideRightSidebar, ...props }: AppLayoutProps) => (
-    <AppLayoutTemplate breadcrumbs={breadcrumbs} hideRightSidebar={hideRightSidebar} {...props}>
+export default ({
+    children,
+    breadcrumbs,
+    hideRightSidebar,
+    ...props
+}: AppLayoutProps) => (
+    <AppLayoutTemplate
+        breadcrumbs={breadcrumbs}
+        hideRightSidebar={hideRightSidebar}
+        {...props}
+    >
         {children}
     </AppLayoutTemplate>
 );

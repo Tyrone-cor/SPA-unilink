@@ -1,5 +1,8 @@
+import {
+    type PaginatedFeed,
+    type PostComposerOptions,
+} from '@/components/feed/types';
 import { UnilinkFeed } from '@/components/feed/unilink-feed';
-import { type PaginatedFeed, type PostComposerOptions } from '@/components/feed/types';
 import AppLayout from '@/layouts/app-layout';
 import { dashboard } from '@/routes';
 import { type BreadcrumbItem } from '@/types';
@@ -42,17 +45,20 @@ export default function Dashboard({ feed, postComposer }: DashboardProps) {
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Dashboard" />
-            <div className="flex justify-center min-h-screen">
-                <div className="flex flex-1 flex-col gap-4 w-[100%] max-w-[680px] sm:gap-5">
-                    <InfiniteScroll 
+            <div className="flex min-h-screen justify-center">
+                <div className="flex w-[100%] max-w-[680px] flex-1 flex-col gap-4 sm:gap-5">
+                    <InfiniteScroll
                         data="feed"
                         loading={
                             <div className="flex items-center justify-center py-8">
-                                <div className="animate-spin rounded-full !h-8 !w-8 border-b-2 border-primary"></div>
+                                <div className="!h-8 !w-8 animate-spin rounded-full border-b-2 border-primary"></div>
                             </div>
                         }
                     >
-                        <UnilinkFeed items={feed.data} composer={postComposer} />
+                        <UnilinkFeed
+                            items={feed.data}
+                            composer={postComposer}
+                        />
                     </InfiniteScroll>
                 </div>
             </div>
