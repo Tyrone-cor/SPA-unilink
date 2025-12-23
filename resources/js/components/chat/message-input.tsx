@@ -740,7 +740,7 @@ export function MessageInput({
                                 className="absolute right-9 bottom-1 !h-8 !w-8"
                                 disabled={disabled || isRecording}
                             >
-                                <Film className="!h-5 !w-5" />
+                                <Film className="!h-0 !w-0" />
                             </Button>
                         </PopoverTrigger>
                         <PopoverContent
