@@ -78,7 +78,7 @@ export function ReactionButton({
             {/* Reaction Popup */}
             <div
                 className={cn(
-                    'absolute bottom-full left-0 mb-2 flex items-center gap-2 rounded-full bg-secondary bg-white p-1 shadow-lg ring-1 ring-black/5 transition-all duration-200 dark:ring-white/10',
+                    'absolute bottom-full left-0 mb-2 flex items-center gap-2 rounded-full bg-secondary p-1 shadow-lg ring-1 ring-black/5 transition-all duration-200 dark:ring-white/10',
                     isHovering
                         ? 'visible translate-y-0 scale-100 opacity-100'
                         : 'pointer-events-none invisible translate-y-2 scale-95 opacity-0',

@@ -389,7 +389,7 @@ export function UnilinkRightSidebar() {
                                 </h3>
                                 <MessageCircle className="!h-5 !w-5 text-primary" />
                             </div>
-                            <div className="scrollbar-hide min-h-0 flex-1 space-y-3 overflow-y-auto pr-2 text-sm">
+                            <div className="scrollbar-hide min-h-0 flex-1 overflow-y-auto pr-2 text-sm">
                                 {isLoadingConversations ? (
                                     <ConversationSkeleton />
                                 ) : conversations.length === 0 ? (
@@ -413,7 +413,7 @@ export function UnilinkRightSidebar() {
                                                     href={showConversation.url(
                                                         conversation.uuid,
                                                     )}
-                                                    className="relative flex items-start rounded-lg border px-3 py-2 text-darkest transition hover:bg-secondary"
+                                                    className="relative flex items-start rounded-lg px-3 py-2 text-darkest transition hover:bg-secondary"
                                                 >
                                                     <div className="relative mt-0.5 mr-3">
                                                         {isGroup ? (

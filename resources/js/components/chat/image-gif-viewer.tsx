@@ -209,24 +209,24 @@ export function ImageGifViewer({
                 </DialogDescription>
 
                 {/* Top bar with close and download buttons */}
-                <div className="absolute right-0 top-0 z-50 flex items-center gap-1.5 bg-gradient-to-b from-black/60 to-transparent p-2 sm:gap-2 sm:p-4">
+                <div className="absolute right-0 top-0 z-50 flex items-center gap-1.5 p-2 sm:gap-2 sm:p-4">
                     <Button
                         variant="ghost"
                         size="icon"
                         onClick={handleDownload}
-                        className="h-9 w-9 text-white hover:bg-white/20 sm:h-10 sm:w-10"
+                        className="h-9 w-9 text-white bg-black/30 hover:bg-white/20 sm:h-10 sm:w-10"
                         title="Download"
                     >
-                        <Download className="h-4 w-4 sm:h-5 sm:w-5" />
+                        <Download className="!h-4 !w-4 sm:!h-5 sm:!w-5" />
                     </Button>
                     <Button
                         variant="ghost"
                         size="icon"
                         onClick={onClose}
-                        className="h-9 w-9 text-white hover:bg-white/20 sm:h-10 sm:w-10"
+                        className="h-9 w-9 text-white bg-black/30 hover:bg-white/20 sm:h-10 sm:w-10"
                         title="Close (Esc)"
                     >
-                        <X className="h-4 w-4 sm:h-5 sm:w-5" />
+                        <X className="h-4 !w-4 sm:!h-5 sm:!w-5" />
                     </Button>
                 </div>
 
@@ -267,7 +267,7 @@ export function ImageGifViewer({
                                     className="absolute left-1 top-1/2 z-50 h-10 w-10 -translate-y-1/2 rounded-full bg-black/60 text-white hover:bg-black/80 sm:left-2 sm:h-12 sm:w-12"
                                     title="Previous (←)"
                                 >
-                                    <ChevronLeft className="h-6 w-6 sm:h-8 sm:w-8" />
+                                    <ChevronLeft className="!h-6 !w-6 sm:!h-8 sm:!w-8" />
                                 </Button>
                             )}
                             {hasNext && (
@@ -278,7 +278,7 @@ export function ImageGifViewer({
                                     className="absolute right-1 top-1/2 z-50 h-10 w-10 -translate-y-1/2 rounded-full bg-black/60 text-white hover:bg-black/80 sm:right-2 sm:h-12 sm:w-12"
                                     title="Next (→)"
                                 >
-                                    <ChevronRight className="h-6 w-6 sm:h-8 sm:w-8" />
+                                    <ChevronRight className="!h-6 !w-6 sm:!h-8 sm:!w-8" />
                                 </Button>
                             )}
                         </>
@@ -298,7 +298,7 @@ export function ImageGifViewer({
                                     className="absolute -left-1 top-1/2 z-10 h-8 w-8 -translate-y-1/2 rounded-full bg-black/70 text-white hover:bg-black/90 sm:-left-2 sm:h-10 sm:w-10"
                                     title="Scroll left"
                                 >
-                                    <ChevronLeft className="h-5 w-5 sm:h-6 sm:w-6" />
+                                    <ChevronLeft className="!h-5 !w-5 sm:!h-6 sm:!w-6" />
                                 </Button>
                             )}
 
@@ -338,7 +338,7 @@ export function ImageGifViewer({
                                             onError={() => console.warn('Failed to load thumbnail', item.id, thumbUrl)}
                                         />
                                         {currentIndex === index && (
-                                            <div className="absolute inset-0 border-2 border-primary" />
+                                            <div className="absolute  rounded-md inset-0 border-2 border-primary" />
                                         )}
                                     </button>
                                     );
@@ -371,7 +371,7 @@ export function ImageGifViewer({
                                     className="absolute -right-1 top-1/2 z-10 h-8 w-8 -translate-y-1/2 rounded-full bg-black/70 text-white hover:bg-black/90 sm:-right-2 sm:h-10 sm:w-10"
                                     title="Scroll right"
                                 >
-                                    <ChevronRight className="h-5 w-5 sm:h-6 sm:w-6" />
+                                    <ChevronRight className="!h-5 !w-5 sm:!h-6 sm:!w-6" />
                                 </Button>
                             )}
                         </div>
