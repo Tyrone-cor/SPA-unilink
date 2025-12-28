@@ -378,6 +378,9 @@ export default function Profile({
                                     <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
                                         <div>
                                             <Label htmlFor="name">Name</Label>
+                                            <span className="text-red-600">
+                                                *
+                                            </span>
                                             <Input
                                                 id="name"
                                                 name="name"
@@ -512,7 +515,7 @@ export default function Profile({
                                             <select
                                                 id="school_id"
                                                 name="school_id"
-                                                className="mt-1 block w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
+                                                className="mt-1 block w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm focus-visible:ring-1 focus-visible:ring-primary focus-visible:outline-none"
                                                 defaultValue={user.school_id}
                                                 onChange={(e) =>
                                                     loadCampuses(e.target.value)
@@ -547,7 +550,7 @@ export default function Profile({
                                             <select
                                                 id="campus_id"
                                                 name="campus_id"
-                                                className="mt-1 block w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
+                                                className="mt-1 block w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm focus-visible:ring-1 focus-visible:ring-primary focus-visible:outline-none"
                                                 defaultValue={user.campus_id}
                                                 required
                                             >
@@ -606,7 +609,7 @@ export default function Profile({
                                                     <select
                                                         id="year_level"
                                                         name="year_level"
-                                                        className="mt-1 block w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
+                                                        className="mt-1 block w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm focus-visible:ring-1 focus-visible:ring-primary focus-visible:outline-none"
                                                         defaultValue={
                                                             user.year_level
                                                         }
@@ -676,7 +679,7 @@ export default function Profile({
                                                     <select
                                                         id="enrollment_status"
                                                         name="enrollment_status"
-                                                        className="mt-1 block w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
+                                                        className="mt-1 block w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm focus-visible:ring-1 focus-visible:ring-primary focus-visible:outline-none"
                                                         defaultValue={
                                                             user.enrollment_status
                                                         }
@@ -1082,7 +1085,7 @@ export default function Profile({
                                                                 e.target.value,
                                                             )
                                                         }
-                                                        className="w-1/3 rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
+                                                        className="w-1/3 rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm focus-visible:ring-1 focus-visible:ring-primary focus-visible:outline-none"
                                                     >
                                                         <option value="">
                                                             Select Platform

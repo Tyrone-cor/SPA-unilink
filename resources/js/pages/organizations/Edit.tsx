@@ -483,7 +483,7 @@ export default function EditOrganization({
                         </Card>
 
                         {/* Danger Zone */}
-                        <Card className="border-destructive/50 bg-background">
+                        <Card className="border bg-background">
                             <CardHeader>
                                 <CardTitle className="text-destructive">
                                     Danger Zone
