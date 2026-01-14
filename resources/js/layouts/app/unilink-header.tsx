@@ -211,13 +211,14 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
                     </div>
 
                     <div className="flex items-center space-x-3">
-                        <button
+                        <Link
+                            href="/messages"
                             type="button"
                             className="relative cursor-pointer rounded-full p-2 text-second-darkest transition hover:bg-secondary-hover hover:text-darkest focus:ring-2 focus:ring-primary focus:outline-none"
                             aria-label="Messages"
                         >
                             <MessageCircle className="!h-5 !w-5" />
-                        </button>
+                        </Link>
 
                         <button
                             type="button"
