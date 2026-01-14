@@ -200,10 +200,9 @@ export function ImageGifViewer({
         <Dialog open={!!currentMedia} onOpenChange={onClose}>
             <DialogContent
                 className="flex h-[100dvh] w-screen max-w-full flex-col overflow-hidden border-0 bg-black/95 p-0 sm:h-[90vh] sm:w-[90vw] md:h-[85vh] md:w-[85vw] lg:h-[80vh] lg:w-[80vw]"
-                aria-describedby="image-viewer-description"
             >
                 <DialogTitle className="sr-only">Image and GIF Viewer</DialogTitle>
-                <DialogDescription id="image-viewer-description" className="sr-only">
+                <DialogDescription className="sr-only">
                     Viewing image {currentIndex + 1} of {mediaItems.length}. Use
                     arrow keys or navigation buttons to browse through images.
                 </DialogDescription>

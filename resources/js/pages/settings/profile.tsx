@@ -282,7 +282,7 @@ export default function Profile({
                                                     className="h-16 w-16 rounded-full border-2 object-cover"
                                                     src={
                                                         avatarPreview ||
-                                                        (user.avatar
+                                                        (user.avatar && user.avatar.trim()
                                                             ? `/storage/${user.avatar}`
                                                             : '/default-avatar.svg')
                                                     }

@@ -219,6 +219,11 @@ export function MessageInput({
         const gifUrl = gif.media_formats?.gif?.url || gif.url || '';
         const gifTitle = gif.title || 'GIF';
 
+        // Only set preview and selection if URL is valid
+        if (!gifUrl || typeof gifUrl !== 'string' || !gifUrl.trim()) {
+            return;
+        }
+
         // Store GIF separately - don't modify textarea
         setSelectedGif({ url: gifUrl, title: gifTitle });
         setGifPreview(gifUrl);
@@ -546,11 +551,17 @@ export function MessageInput({
             {gifPreview && (
                 <div className="flex gap-2 p-3">
                     <div className="group relative">
-                        <img
-                            src={gifPreview}
-                            alt="GIF Preview"
-                            className="max-h-32 rounded-lg object-contain"
-                        />
+                        {gifPreview && typeof gifPreview === 'string' && gifPreview.trim() ? (
+                            <img
+                                src={gifPreview}
+                                alt="GIF Preview"
+                                className="max-h-32 rounded-lg object-contain"
+                            />
+                        ) : (
+                            <div className="flex h-16 w-16 items-center justify-center rounded-lg bg-muted">
+                                <Paperclip className="!h-6 !w-6 text-muted-foreground" />
+                            </div>
+                        )}
                         <button
                             onClick={() => {
                                 setGifPreview(null);

@@ -38,8 +38,12 @@ class ChatMessageAttachment extends Model
         return $this->belongsTo(ChatMessage::class, 'message_id');
     }
 
-    public function getUrlAttribute(): string
+    public function getUrlAttribute(): ?string
     {
+        if (! $this->file_path) {
+            return null;
+        }
+
         return Storage::url($this->file_path);
     }
 

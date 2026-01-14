@@ -117,7 +117,7 @@ function ParticipantItem({
             <div className="flex items-center gap-3">
                 <Avatar className="h-10 w-10">
                     {(participant.user?.avatar_url ||
-                        participant.user?.avatar) && (
+                        (participant.user?.avatar && participant.user.avatar.trim())) && (
                         <AvatarImage
                             src={String(
                                 participant.user.avatar_url ||
@@ -337,7 +337,7 @@ function AddMembersDialog({
                                         />
                                         <Avatar className="!h-8 !w-8">
                                             {(user.avatar_url ||
-                                                user.avatar) && (
+                                                (user.avatar && user.avatar.trim())) && (
                                                 <AvatarImage
                                                     src={String(
                                                         user.avatar_url ||
@@ -995,7 +995,7 @@ export function ChatHeader({
 
             <Avatar className="h-10 w-10">
                 {/* Group avatar - use avatar_url or construct from avatar path */}
-                {isGroup && (conversation.avatar_url || conversation.avatar) ? (
+                {isGroup && (conversation.avatar_url || (conversation.avatar && conversation.avatar.trim())) ? (
                     <AvatarImage
                         src={
                             conversation.avatar_url ||
@@ -1005,7 +1005,7 @@ export function ChatHeader({
                     />
                 ) : !isGroup &&
                   (otherParticipant?.user?.avatar_url ||
-                      otherParticipant?.user?.avatar) ? (
+                      (otherParticipant?.user?.avatar && otherParticipant.user.avatar.trim())) ? (
                     <AvatarImage
                         src={String(
                             otherParticipant.user.avatar_url ||

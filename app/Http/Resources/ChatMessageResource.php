@@ -33,7 +33,11 @@ class ChatMessageResource extends JsonResource
                     'name' => $this->replyTo->user->name,
                 ],
             ]),
-            'attachments' => ChatAttachmentResource::collection($this->whenLoaded('attachments')),
+            'attachments' => ChatAttachmentResource::collection(
+                $this->whenLoaded('attachments', function () {
+                    return $this->attachments->filter(fn ($attachment) => $attachment->url !== null);
+                })
+            ),
             'metadata' => $this->metadata,
             'is_edited' => $this->is_edited,
             'edited_at' => $this->edited_at?->toISOString(),

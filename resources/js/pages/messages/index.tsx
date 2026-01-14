@@ -168,7 +168,8 @@ function NewConversationDialog({
                                     <Avatar className="h-10 w-10">
                                         <AvatarImage
                                             src={
-                                                user.avatar_url || user.avatar
+                                                user.avatar_url ||
+                                                (user.avatar && user.avatar.trim())
                                                     ? user.avatar_url ||
                                                       `/storage/${user.avatar}`
                                                     : DEFAULT_AVATAR
@@ -380,7 +381,7 @@ function CreateGroupDialog({
                                             <AvatarImage
                                                 src={
                                                     user.avatar_url ||
-                                                    user.avatar
+                                                    (user.avatar && user.avatar.trim())
                                                         ? user.avatar_url ||
                                                           `/storage/${user.avatar}`
                                                         : DEFAULT_AVATAR

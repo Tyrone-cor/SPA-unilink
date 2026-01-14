@@ -185,8 +185,12 @@ class ChatController extends Controller
         // Combine and format the results
         $mediaItems = collect();
 
-        // Add image attachments
+        // Add image attachments (filter out those with null URLs)
         foreach ($imageAttachments as $attachment) {
+            if ($attachment->url === null) {
+                continue;
+            }
+
             $mediaItems->push([
                 'id' => $attachment->id,
                 'url' => $attachment->url,

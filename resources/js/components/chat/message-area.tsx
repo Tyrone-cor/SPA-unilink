@@ -243,6 +243,13 @@ function AttachmentPreview({
     const isAudioFile = attachment.file_type === 'audio' || isVoiceRecording;
 
     if (attachment.file_type === 'image') {
+        if (!attachment.url || typeof attachment.url !== 'string' || !attachment.url.trim()) {
+            return (
+                <div className="text-sm text-muted-foreground italic">
+                    Image unavailable
+                </div>
+            );
+        }
         return (
             <button
                 onClick={onClick}
@@ -266,10 +273,24 @@ function AttachmentPreview({
 
     // Handle audio files (including misclassified video/webm voice recordings)
     if (isAudioFile) {
+        if (!attachment.url || typeof attachment.url !== 'string' || !attachment.url.trim()) {
+            return (
+                <div className="text-sm text-muted-foreground italic">
+                    Audio file unavailable
+                </div>
+            );
+        }
         return <VoiceMessageBubble src={attachment.url} isSent={isOwn} />;
     }
 
     if (attachment.file_type === 'video') {
+        if (!attachment.url || typeof attachment.url !== 'string' || !attachment.url.trim()) {
+            return (
+                <div className="text-sm text-muted-foreground italic">
+                    Video file unavailable
+                </div>
+            );
+        }
         return (
             <div
                 className={cn(
@@ -424,7 +445,7 @@ function MessageBubble({
                             <AvatarImage
                                 src={String(
                                     message.user?.avatar_url ||
-                                        (message.user?.avatar
+                                        (message.user?.avatar && message.user.avatar.trim()
                                             ? `/storage/${message.user.avatar}`
                                             : DEFAULT_AVATAR),
                                 )}
@@ -515,16 +536,21 @@ function MessageBubble({
                     {isGifOnly && message.content && (() => {
                         const gifMatch = message.content.match(/!?\[.*?\]\((https:\/\/media\.tenor\.com\/[^)]+)\)/);
                         if (gifMatch && gifMatch[1]) {
+                            const gifUrl = gifMatch[1];
+                            // Validate the GIF URL
+                            if (!gifUrl || typeof gifUrl !== 'string' || !gifUrl.trim()) {
+                                return null;
+                            }
                             return (
                                 <button
                                     onClick={() => onImageClick(
-                                        { id: message.id, url: gifMatch[1], file_type: 'image' } as ChatAttachment,
-                                        gifMatch[1]
+                                        { id: message.id, url: gifUrl, file_type: 'image' } as ChatAttachment,
+                                        gifUrl
                                     )}
                                     className="cursor-pointer transition-opacity hover:opacity-90"
                                 >
                                     <img
-                                        src={gifMatch[1]}
+                                        src={gifUrl}
                                         alt="GIF"
                                         className="w-full max-w-xs sm:max-w-sm md:max-w-md rounded-lg object-contain"
                                         style={{ maxHeight: 'min(280px, 50vh)' }}
@@ -576,7 +602,9 @@ function MessageBubble({
                                             cols,
                                         )}
                                     >
-                                        {imageAttachments.map((attachment) => (
+                                        {imageAttachments
+                                            .filter(att => att.url && typeof att.url === 'string' && att.url.trim())
+                                            .map((attachment) => (
                                             <button
                                                 key={attachment.id}
                                                 onClick={() =>
@@ -805,13 +833,15 @@ export function MessageArea({
                 if (!cancelled) {
                     if (Array.isArray(data.media)) {
                         setAllMediaItems(
-                            data.media.map((item: any) => ({
-                                id: item.id,
-                                url: item.url,
-                                type: item.type,
-                                originalFilename: item.original_filename,
-                                attachment: item.attachment,
-                            })),
+                            data.media
+                                .filter((item: any) => item.url && typeof item.url === 'string')
+                                .map((item: any) => ({
+                                    id: item.id,
+                                    url: item.url,
+                                    type: item.type,
+                                    originalFilename: item.original_filename,
+                                    attachment: item.attachment,
+                                })),
                         );
                     } else {
                         setAllMediaItems([]);
