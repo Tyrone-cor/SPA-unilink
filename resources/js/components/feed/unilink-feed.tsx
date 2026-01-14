@@ -889,7 +889,7 @@ function CreatePostComposer({
         <>
             <article className="theme-transition bg-card p-3 shadow-sm sm:rounded-lg sm:p-4">
                 <div className="flex items-center gap-3">
-                    <UserAvatar avatar={avatar} name={name} size="lg" />
+                    <UserAvatar avatar={avatar} name={name} size="md" />
                     <button
                         type="button"
                         onClick={handleOpen}
@@ -1005,7 +1005,7 @@ function FeedFilters({
     return (
         <section className="theme-transition bg-card shadow-sm sm:rounded-lg">
             <div className="space-y-3 p-3 sm:space-y-0 sm:p-4 sm:px-5">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                <div className="flex gap-3 flex-row sm:items-center">
                     <div className="relative flex-1">
                         <Search className="pointer-events-none absolute top-1/2 left-4 !h-4 !w-4 -translate-y-1/2 text-third-darkest" />
                         <input
@@ -1015,7 +1015,7 @@ function FeedFilters({
                                 onSearchChange(event.target.value)
                             }
                             placeholder="Search posts..."
-                            className="focus:border--primary w-full rounded-lg border bg-secondary py-2 pr-12 pl-10 text-sm text-darkest placeholder:text-second-darkest focus:ring-2 focus:ring-primary-lightest focus:outline-none"
+                            className="focus:border-primary w-full rounded-lg border bg-secondary py-2 pr-12 pl-10 text-sm text-darkest placeholder:text-second-darkest focus:ring-2 focus:ring-primary-lightest focus:outline-none"
                         />
                         {search && (
                             <button
@@ -1034,7 +1034,9 @@ function FeedFilters({
                         className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg border bg-secondary px-4 py-2 text-sm font-semibold text-second-darkest shadow-sm transition hover:bg-secondary-hover"
                     >
                         <SlidersHorizontal className="!h-4 !w-4 text-third-darkest" />
-                        {showAdvanced ? 'Hide filters' : 'Show filters'}
+                        <span className="hidden md:inline">
+                            {showAdvanced ? 'Hide filters' : 'Show filters'}
+                        </span>
                     </button>
                 </div>
             </div>
