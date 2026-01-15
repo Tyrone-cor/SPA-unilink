@@ -46,7 +46,7 @@ export default function Dashboard({ feed, postComposer }: DashboardProps) {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Dashboard" />
             <div className="flex min-h-screen justify-center">
-                <div className="flex w-[100%] max-w-[680px] flex-1 flex-col gap-4 sm:gap-5">
+                <div className="flex w-[100%] max-w-[680px] flex-1 flex-col gap-1 sm:gap-5">
                     <InfiniteScroll
                         data="feed"
                         loading={

@@ -42,6 +42,7 @@ import {
     FileDown,
     FileText,
     Globe,
+    ImageIcon,
     Lock,
     LucideIcon,
     MapPin,
@@ -898,38 +899,25 @@ function CreatePostComposer({
                         Any updates from school, {firstName}?
                     </button>
                 </div>
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-2 text-sm font-medium text-second-darkest">
+                <div className="mt-3 flex items-center -mx-2 overflow-x-auto whitespace-nowrap hide-scrollbar border-t pt-2 text-xs text-second-darkest sm:gap-2 sm:overflow-visible sm:whitespace-normal sm:text-sm sm:justify-between">
                     <ComposerAction
-                        icon={Sparkles}
-                        label="Title"
+                        icon={Paperclip}
+                        label="Attachment"
                         tone="text-emerald-500"
                         onClick={handleOpen}
-                    />
+                    />  
                     <ComposerAction
-                        icon={Users2}
-                        label="Audience"
-                        tone="text-orange-500"
-                        onClick={handleOpen}
-                    />
-                    <ComposerAction
-                        icon={Tag}
-                        label="Tags"
+                        icon={ImageIcon}
+                        label="Photos"
                         tone="text-sky-500"
                         onClick={handleOpen}
                     />
                     <ComposerAction
-                        icon={Camera}
-                        label="Photos"
-                        tone="text-green-500"
-                        onClick={handleOpen}
-                    />
-                    <ComposerAction
                         icon={FileText}
-                        label="Files"
-                        tone="text-purple-500"
+                        label="Documents"
+                        tone="text-orange-500"
                         onClick={handleOpen}
                     />
-                    {/* <ComposerAction icon={Link2} label="Facebook" tone="text-blue-500" onClick={handleOpen} /> */}
                 </div>
             </article>
 

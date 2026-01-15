@@ -99,11 +99,11 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
         <nav className="theme-transition fixed top-0 z-50 w-full border-b bg-secondary">
             <div className="mx-auto max-w-screen-2xl px-2 sm:px-4">
                 <div className="flex h-14 items-center justify-between sm:h-16">
-                    <div className="flex items-center gap-2 xl:gap-4">
+                    <div className="flex items-center xl:gap-4">
                         <button
                             type="button"
                             onClick={onToggleSidebar}
-                            className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-md text-second-darkest transition hover:bg-secondary-hover focus:ring-2 focus:ring-primary focus:outline-none focus:ring-inset xl:hidden"
+                            className="inline-flex h-10 w-10 cursor-pointer -mx-2 mr-1 items-center justify-center rounded-md text-second-darkest transition hover:bg-secondary-hover focus:ring-2 focus:ring-primary focus:outline-none focus:ring-inset xl:hidden"
                             aria-label="Open navigation"
                         >
                             <Grid3X3 className="!h-6 !w-6" />
@@ -184,7 +184,7 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
                         </div>
                     </div>
 
-                    <div className="hidden max-w-2xl flex-1 px-4 sm:block lg:px-8">
+                    <div className="hidden max-w-2xl flex-1 px-4 md:block lg:px-8">
                         <div className="relative" id="header-search-container">
                             <input
                                 type="search"
@@ -200,7 +200,7 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
                         </div>
                     </div>
 
-                    <div className="sm:hidden">
+                    <div className="md:hidden">
                         <Link
                             href="/search"
                             className="inline-flex cursor-pointer items-center rounded-full p-2 text-second-darkest transition hover:bg-secondary-hover hover:text-darkest"
@@ -210,7 +210,7 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
                         </Link>
                     </div>
 
-                    <div className="flex items-center space-x-3">
+                    <div className="flex items-center sm:space-x-3">
                         <Link
                             href="/messages"
                             type="button"
@@ -232,7 +232,7 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
                             type="button"
                             onClick={toggleTheme}
                             className={cn(
-                                'relative inline-flex h-6 w-11 cursor-pointer items-center rounded-full transition-colors focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:outline-none',
+                                'relative hidden sm:inline-flex h-6 w-11 bg-primary cursor-pointer items-center rounded-full transition-colors focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:outline-none',
                                 isDark
                                     ? 'bg-primary'
                                     : 'hover:bg-secondary-hover',
@@ -251,7 +251,7 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
                         <div className="relative" ref={userMenuRef}>
                             <button
                                 type="button"
-                                className="flex cursor-pointer items-center gap-2 rounded-full bg-card px-2 py-1 text-left shadow-sm transition hover:border-primary focus:ring-2 focus:ring-primary focus:outline-none"
+                                className="flex cursor-pointer items-center sm:gap-2 rounded-full bg-card px-1 sm:px-2 py-1 text-left shadow-sm transition hover:border-primary focus:ring-2 focus:ring-primary focus:outline-none"
                                 onClick={() => setUserMenuOpen((prev) => !prev)}
                             >
                                 <UserAvatar
@@ -306,6 +306,33 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
                                         >
                                             Account Security
                                         </Link>
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                toggleTheme();
+                                                setUserMenuOpen(false);
+                                            }}
+                                            className="flex w-full cursor-pointer items-center justify-between px-4 py-2 text-left text-sm text-darkest transition hover:bg-secondary-hover hover:text-primary sm:hidden"
+                                        >
+                                            <span>Dark Mode</span>
+                                            <div
+                                                className={cn(
+                                                    'relative inline-flex h-5 w-9 items-center rounded-full transition-colors',
+                                                    isDark
+                                                        ? 'bg-primary'
+                                                        : 'bg-gray-300 dark:bg-gray-600',
+                                                )}
+                                            >
+                                                <span
+                                                    className={cn(
+                                                        'inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition',
+                                                        isDark
+                                                            ? 'translate-x-5'
+                                                            : 'translate-x-0.5',
+                                                    )}
+                                                />
+                                            </div>
+                                        </button>
                                         <Link
                                             href="/logout"
                                             method="post"
