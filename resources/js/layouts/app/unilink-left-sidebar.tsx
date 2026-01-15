@@ -660,7 +660,14 @@ export function UnilinkLeftSidebar({
         });
     };
 
-    const isActive = (href: string) => url.startsWith(resolveUrl(href));
+    const isActive = (href: string) => {
+        const resolvedUrl = resolveUrl(href);
+        // Exact match for /university to prevent matching /university/campuses or /university/offices
+        if (resolvedUrl === '/university') {
+            return url === resolvedUrl;
+        }
+        return url.startsWith(resolvedUrl);
+    };
 
     const profileLink = (
         <Link
