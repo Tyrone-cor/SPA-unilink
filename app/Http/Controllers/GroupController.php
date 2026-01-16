@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\GroupMembershipCreated;
 use App\Models\Attachment;
 use App\Models\Group;
 use App\Models\Organization;
@@ -478,6 +479,9 @@ class GroupController extends Controller
             'status' => 'active',
             'joined_at' => now(),
         ]);
+
+        // Notify the user that they were approved
+        event(new GroupMembershipCreated($user, $group));
 
         return back()->with('success', 'Member approved successfully!');
     }

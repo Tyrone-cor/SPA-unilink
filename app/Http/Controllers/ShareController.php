@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\PostSharedEvent;
 use App\Models\Post;
 use App\Models\Share;
 use Illuminate\Http\Request;
@@ -52,6 +53,9 @@ class ShareController extends Controller
             'post.tags:id,name,color',
             'post.fileAttachments:id,post_id,original_filename,file_path,file_size,mime_type,file_type',
         ]);
+
+        // Dispatch notification event
+        event(new PostSharedEvent(Auth::user(), $post, $share));
 
         return response()->json([
             'success' => true,

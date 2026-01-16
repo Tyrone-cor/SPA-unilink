@@ -48,6 +48,9 @@ class User extends Authenticatable
         'social_links',
         'achievements',
         'profile_visibility',
+        'notification_preferences',
+        'notifications_enabled',
+        'browser_notifications_enabled',
     ];
 
     /**
@@ -78,6 +81,9 @@ class User extends Authenticatable
             'social_links' => 'array',
             'achievements' => 'array',
             'profile_visibility' => 'array',
+            'notification_preferences' => 'array',
+            'notifications_enabled' => 'boolean',
+            'browser_notifications_enabled' => 'boolean',
         ];
     }
 
@@ -720,5 +726,95 @@ class User extends Authenticatable
     public function unblock(User $user): bool
     {
         return $this->blockedUsers()->where('blocked_user_id', $user->id)->delete() > 0;
+    }
+
+    /**
+     * Get the default notification preferences.
+     *
+     * @return array<string, bool>
+     */
+    public function getDefaultNotificationPreferences(): array
+    {
+        return [
+            // Post interactions
+            'post_reactions' => true,
+            'post_comments' => true,
+            'post_shares' => true,
+
+            // Comment interactions
+            'comment_reactions' => true,
+            'comment_replies' => true,
+
+            // Share interactions
+            'share_reactions' => true,
+            'share_comments' => true,
+
+            // Social
+            'user_connections' => true,
+
+            // Groups
+            'group_posts' => true,
+            'group_membership' => true,
+            'group_mentions' => true,
+
+            // Organizations
+            'organization_posts' => true,
+            'organization_membership' => true,
+            'organization_mentions' => true,
+
+            // Messages
+            'chat_messages' => true,
+
+            // System
+            'system_announcements' => true,
+        ];
+    }
+
+    /**
+     * Get the user's notification preferences merged with defaults.
+     *
+     * @return array<string, bool>
+     */
+    public function getNotificationPreferences(): array
+    {
+        return array_merge(
+            $this->getDefaultNotificationPreferences(),
+            $this->notification_preferences ?? []
+        );
+    }
+
+    /**
+     * Check if the user wants to receive a specific type of notification.
+     */
+    public function wantsNotification(string $type): bool
+    {
+        // Master toggle check
+        if (! $this->notifications_enabled) {
+            return false;
+        }
+
+        $preferences = $this->getNotificationPreferences();
+
+        return $preferences[$type] ?? true;
+    }
+
+    /**
+     * Check if the user wants browser notifications.
+     */
+    public function wantsBrowserNotifications(): bool
+    {
+        return $this->notifications_enabled && $this->browser_notifications_enabled;
+    }
+
+    /**
+     * Get the URL for the user's notification avatar.
+     */
+    public function getNotificationAvatarUrl(): string
+    {
+        if ($this->avatar) {
+            return \Illuminate\Support\Facades\Storage::disk('public')->url($this->avatar);
+        }
+
+        return '/default-avatar.svg';
     }
 }

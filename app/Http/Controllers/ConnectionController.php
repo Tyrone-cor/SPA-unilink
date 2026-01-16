@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\UserConnectionCreated;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -27,6 +28,9 @@ class ConnectionController extends Controller
         }
 
         $currentUser->followUser($user);
+
+        // Dispatch notification event
+        event(new UserConnectionCreated($currentUser, $user));
 
         return back()->with('success', "You are now connected with {$user->name}!");
     }
@@ -98,6 +102,8 @@ class ConnectionController extends Controller
             $message = "You have disconnected from {$user->name}.";
         } else {
             $currentUser->followUser($user);
+            // Dispatch notification event
+            event(new UserConnectionCreated($currentUser, $user));
             $message = "You are now connected with {$user->name}!";
         }
 

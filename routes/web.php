@@ -160,6 +160,19 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('groups/{group}/posts/{post}/approve', [GroupController::class, 'approvePost'])->name('groups.approve-post');
     Route::post('groups/{group}/posts/{post}/reject', [GroupController::class, 'rejectPost'])->name('groups.reject-post');
 
+    // Notification routes
+    Route::get('notifications', [\App\Http\Controllers\NotificationController::class, 'index'])->name('notifications.index');
+    Route::get('api/notifications', [\App\Http\Controllers\NotificationController::class, 'list'])->name('notifications.list');
+    Route::get('api/notifications/unread-count', [\App\Http\Controllers\NotificationController::class, 'unreadCount'])->name('notifications.unread-count');
+    Route::post('notifications/{id}/read', [\App\Http\Controllers\NotificationController::class, 'markAsRead'])->name('notifications.mark-as-read');
+    Route::post('notifications/read-all', [\App\Http\Controllers\NotificationController::class, 'markAllAsRead'])->name('notifications.mark-all-as-read');
+    Route::delete('notifications/{id}', [\App\Http\Controllers\NotificationController::class, 'destroy'])->name('notifications.destroy');
+
+    // Notification preferences routes
+    Route::get('notification-preferences', [\App\Http\Controllers\NotificationPreferencesController::class, 'show'])->name('notification-preferences.show');
+    Route::get('api/notification-preferences', [\App\Http\Controllers\NotificationPreferencesController::class, 'get'])->name('notification-preferences.get');
+    Route::patch('notification-preferences', [\App\Http\Controllers\NotificationPreferencesController::class, 'update'])->name('notification-preferences.update');
+
     // Scholarship routes
     Route::get('scholarships', [ScholarshipController::class, 'index'])->name('scholarships.index');
     Route::get('scholarships/create', [ScholarshipController::class, 'create'])->name('scholarships.create');

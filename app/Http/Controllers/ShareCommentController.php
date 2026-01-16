@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\CommentReplyAdded;
+use App\Events\ShareCommentAdded;
 use App\Models\Comment;
 use App\Models\Reaction;
 use App\Models\Share;
@@ -81,6 +83,18 @@ class ShareCommentController extends Controller
         $comment->load('user', 'reactions');
 
         $this->enrichComment($comment, auth()->user());
+
+        // Dispatch notification events
+        if ($validated['parent_id'] ?? null) {
+            // This is a reply to a comment
+            $parentComment = Comment::find($validated['parent_id']);
+            if ($parentComment) {
+                event(new CommentReplyAdded(auth()->user(), $parentComment, $comment));
+            }
+        } else {
+            // This is a direct comment on the share
+            event(new ShareCommentAdded(auth()->user(), $share, $comment));
+        }
 
         if ($request->expectsJson()) {
             return response()->json([

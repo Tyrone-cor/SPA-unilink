@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\CommentReactionAdded;
+use App\Events\PostReactionAdded;
+use App\Events\ShareReactionAdded;
 use App\Models\Post;
 use App\Models\Reaction;
 use Illuminate\Http\Request;
@@ -42,11 +45,14 @@ class ReactionController extends Controller
             }
         } else {
             // Create new reaction
-            $model->reactions()->create([
+            $reaction = $model->reactions()->create([
                 'user_id' => $user->id,
                 'type' => $validated['type'],
             ]);
             $action = 'created';
+
+            // Dispatch notification events for new reactions
+            $this->dispatchReactionNotification($validated['reactable_type'], $user, $model, $reaction);
         }
 
         // Return updated counts and current user reaction
@@ -60,5 +66,14 @@ class ReactionController extends Controller
             'counts' => $counts,
             'current_reaction' => $action === 'removed' ? null : $validated['type'],
         ]);
+    }
+
+    private function dispatchReactionNotification(string $type, $user, $model, Reaction $reaction): void
+    {
+        match ($type) {
+            'post' => event(new PostReactionAdded($user, $model, $reaction)),
+            'comment' => event(new CommentReactionAdded($user, $model, $reaction)),
+            'share' => event(new ShareReactionAdded($user, $model, $reaction)),
+        };
     }
 }

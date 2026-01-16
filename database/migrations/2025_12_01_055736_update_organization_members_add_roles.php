@@ -16,8 +16,10 @@ return new class extends Migration
             $table->string('custom_role_title')->nullable()->after('role');
         });
 
-        // Update role enum - using raw SQL since Laravel doesn't support ENUM modification easily
-        DB::statement("ALTER TABLE organization_members MODIFY COLUMN role ENUM('member', 'officer', 'secretary', 'treasurer', 'vice_president', 'president') DEFAULT 'member'");
+        // Update role column - only run MySQL-specific ENUM modification for MySQL/MariaDB
+        if (DB::getDriverName() === 'mysql') {
+            DB::statement("ALTER TABLE organization_members MODIFY COLUMN role ENUM('member', 'officer', 'secretary', 'treasurer', 'vice_president', 'president') DEFAULT 'member'");
+        }
     }
 
     /**
@@ -29,6 +31,8 @@ return new class extends Migration
             $table->dropColumn('custom_role_title');
         });
 
-        DB::statement("ALTER TABLE organization_members MODIFY COLUMN role ENUM('member', 'officer', 'president') DEFAULT 'member'");
+        if (DB::getDriverName() === 'mysql') {
+            DB::statement("ALTER TABLE organization_members MODIFY COLUMN role ENUM('member', 'officer', 'president') DEFAULT 'member'");
+        }
     }
 };

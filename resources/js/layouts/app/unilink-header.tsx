@@ -1,3 +1,5 @@
+import { NotificationDropdown } from '@/components/notifications';
+import { useNotifications } from '@/hooks/use-notifications';
 import { UserAvatar } from '@/components/ui/user-avatar';
 import { cn, resolveUrl } from '@/lib/utils';
 import { type SharedData } from '@/types';
@@ -44,6 +46,21 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
     const [userMenuOpen, setUserMenuOpen] = useState(false);
     const quickLinksRef = useRef<HTMLDivElement | null>(null);
     const userMenuRef = useRef<HTMLDivElement | null>(null);
+
+    // Notifications hook
+    const {
+        notifications,
+        unreadCount,
+        isLoading: isNotificationsLoading,
+        hasPermission: hasNotificationPermission,
+        markAsRead,
+        markAllAsRead,
+        requestBrowserPermission,
+        handleNotificationClick,
+    } = useNotifications({
+        userId: auth.user.id,
+        enableBrowserNotifications: true,
+    });
 
     useEffect(() => {
         function handleClick(event: MouseEvent) {
@@ -220,13 +237,16 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
                             <MessageCircle className="!h-5 !w-5" />
                         </Link>
 
-                        <button
-                            type="button"
-                            className="relative cursor-pointer rounded-full p-2 text-second-darkest transition hover:bg-secondary-hover hover:text-darkest focus:ring-2 focus:ring-primary focus:outline-none"
-                            aria-label="Notifications"
-                        >
-                            <Bell className="!h-5 !w-5" />
-                        </button>
+                        <NotificationDropdown
+                            notifications={notifications}
+                            unreadCount={unreadCount}
+                            isLoading={isNotificationsLoading}
+                            hasPermission={hasNotificationPermission}
+                            onMarkAsRead={markAsRead}
+                            onMarkAllAsRead={markAllAsRead}
+                            onRequestPermission={requestBrowserPermission}
+                            onNotificationClick={handleNotificationClick}
+                        />
 
                         <button
                             type="button"

@@ -13,6 +13,11 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
+    ->withEvents(
+        // Completely disable event auto-discovery
+        // Listeners are manually registered in EventServiceProvider
+        discover: false,
+    )
     ->withBroadcasting(
         __DIR__.'/../routes/channels.php',
         ['middleware' => ['web', 'auth']],

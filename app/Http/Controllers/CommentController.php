@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\CommentReplyAdded;
+use App\Events\PostCommentAdded;
 use App\Models\Comment;
 use App\Models\Post;
 use App\Models\Reaction;
@@ -62,6 +64,18 @@ class CommentController extends Controller
         $comment->load('user:id,name,avatar', 'reactions');
 
         $this->enrichComment($comment, auth()->user());
+
+        // Dispatch notification events
+        if ($validated['parent_id'] ?? null) {
+            // This is a reply to a comment
+            $parentComment = Comment::find($validated['parent_id']);
+            if ($parentComment) {
+                event(new CommentReplyAdded(auth()->user(), $parentComment, $comment));
+            }
+        } else {
+            // This is a direct comment on the post
+            event(new PostCommentAdded(auth()->user(), $post, $comment));
+        }
 
         return response()->json([
             'success' => true,
