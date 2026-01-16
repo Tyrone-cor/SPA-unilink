@@ -1,5 +1,5 @@
 import { ReactionButton } from '@/components/feed/reaction-button';
-import { ReactionType } from '@/components/feed/reactions';
+import { REACTION_META, ReactionIcon, ReactionType } from '@/components/feed/reactions';
 import { cn } from '@/lib/utils';
 import { MoreVertical, Pencil, Reply, Trash2 } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
@@ -195,6 +195,42 @@ export function CommentItem({
                                 <Reply className="!h-5 !w-5" />
                                 Reply
                             </button>
+                        )}
+
+                        {/* Reaction Summary - Shows reaction count and types if reactions exist */}
+                        {comment.reactions_count > 0 && (
+                            <div className="ml-2">
+                                <div className="flex items-center gap-1">
+                                    {/* Reaction Icons */}
+                                    <div className="flex -space-x-1">
+                                        {Object.entries(comment.reaction_counts)
+                                            .filter(([, count]) => count > 0)
+                                            .sort(([, a], [, b]) => b - a)
+                                            .slice(0, 3)
+                                            .map(([type]) => (
+                                                <div
+                                                    key={type}
+                                                    className="flex !h-4 !w-4 items-center justify-center rounded-full ring-1 ring-white dark:ring-gray-800"
+                                                    style={{
+                                                        background:
+                                                            REACTION_META[
+                                                                type as ReactionType
+                                                            ].gradient,
+                                                    }}
+                                                >
+                                                    <ReactionIcon
+                                                        type={type as ReactionType}
+                                                        className="!h-3 !w-3"
+                                                    />
+                                                </div>
+                                            ))}
+                                    </div>
+                                    {/* Reaction Count */}
+                                    <span className="text-xs font-medium text-third-darkest">
+                                        {comment.reactions_count}
+                                    </span>
+                                </div>
+                            </div>
                         )}
 
                         {isEdited && (
