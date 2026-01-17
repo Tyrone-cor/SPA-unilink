@@ -812,6 +812,7 @@ class OrganizationController extends Controller
             'created_at' => optional($post->published_at ?? $post->created_at)->toISOString(),
             'data' => [
                 'id' => $post->id,
+                'uuid' => $post->uuid,
                 'title' => $post->title,
                 'content' => $post->content,
                 'body' => $post->content,

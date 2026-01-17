@@ -16,7 +16,7 @@ test('user can share a post to timeline', function () {
     ]);
 
     actingAs($user)
-        ->postJson("/posts/{$post->id}/share/timeline", [
+        ->postJson("/posts/{$post->uuid}/share/timeline", [
             'message' => 'Great post!',
             'privacy_scope' => 'public',
             'visibility' => 'public',
@@ -47,7 +47,7 @@ test('user cannot share the same post twice to timeline', function () {
     ]);
 
     actingAs($user)
-        ->postJson("/posts/{$post->id}/share/timeline", [
+        ->postJson("/posts/{$post->uuid}/share/timeline", [
             'privacy_scope' => 'public',
         ])
         ->assertStatus(422)
@@ -62,7 +62,7 @@ test('external share is recorded correctly', function () {
     $post = Post::factory()->create(['status' => 'published']);
 
     actingAs($user)
-        ->postJson("/posts/{$post->id}/share/external", [
+        ->postJson("/posts/{$post->uuid}/share/external", [
             'platform' => 'facebook',
         ])
         ->assertSuccessful()
@@ -167,7 +167,7 @@ test('shares count is returned correctly', function () {
     ]);
 
     actingAs($user)
-        ->getJson("/posts/{$post->id}/shares")
+        ->getJson("/posts/{$post->uuid}/shares")
         ->assertSuccessful()
         ->assertJsonStructure([
             'success',
@@ -192,7 +192,7 @@ test('share requires valid privacy scope', function () {
     $post = Post::factory()->create(['status' => 'published']);
 
     actingAs($user)
-        ->postJson("/posts/{$post->id}/share/timeline", [
+        ->postJson("/posts/{$post->uuid}/share/timeline", [
             'privacy_scope' => 'invalid_scope',
         ])
         ->assertStatus(422)
@@ -204,7 +204,7 @@ test('share message has maximum length', function () {
     $post = Post::factory()->create(['status' => 'published']);
 
     actingAs($user)
-        ->postJson("/posts/{$post->id}/share/timeline", [
+        ->postJson("/posts/{$post->uuid}/share/timeline", [
             'message' => str_repeat('a', 501),
             'privacy_scope' => 'public',
         ])

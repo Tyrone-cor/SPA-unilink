@@ -209,9 +209,13 @@ export function UnilinkFeed({
 
             for (const item of feedItems) {
                 const postType = item.type;
-                const postId = String(
-                    item.id ?? (item.data as any)?.id,
-                ).replace(/^(post|share)_/, '');
+                // Use UUID for posts, numeric ID for shares
+                const postId =
+                    postType === 'post' && (item.data as any)?.uuid
+                        ? (item.data as any).uuid
+                        : String(
+                              item.id ?? (item.data as any)?.id,
+                          ).replace(/^(post|share)_/, '');
                 const cacheKey = `${postType}_${postId}`;
 
                 // Only fetch if we haven't already fetched this post's comment count
@@ -802,10 +806,19 @@ export function UnilinkFeed({
                         setSharePost(null);
                     }}
                     post={{
-                        id: Number(sharePost.id.replace(/^(post|share)_/, '')),
-                        title: sharePost.title,
-                        content: sharePost.body,
-                        user: sharePost.primaryActor
+                        id: sharePost.postId ?? Number(sharePost.id.replace(/^(post|share)_/, '')),
+                        uuid: sharePost.uuid ?? '',
+                        originalPostUuid: sharePost.share?.uuid, // Pass original post UUID for shared posts
+                        // For shares, use the original post's data from sharePost.share
+                        title: sharePost.kind === 'share' && sharePost.share ? sharePost.share.title : sharePost.title,
+                        content: sharePost.kind === 'share' && sharePost.share ? sharePost.share.body : sharePost.body,
+                        user: sharePost.kind === 'share' && sharePost.share?.author
+                            ? {
+                                  id: Number(sharePost.share.author.name), // Note: This is a workaround, ideally should have author id
+                                  name: sharePost.share.author.name,
+                                  avatar: sharePost.share.author.avatar,
+                              }
+                            : sharePost.primaryActor
                             ? {
                                   id: Number(sharePost.primaryActor.name),
                                   name: sharePost.primaryActor.name,
@@ -819,14 +832,26 @@ export function UnilinkFeed({
                                   logo: sharePost.secondaryActor.avatar,
                               }
                             : undefined,
-                        images: sharePost.imageAttachments.map((a) => a.url),
-                        attachments: sharePost.attachments.map((a) => ({
-                            id: a.id,
-                            type: a.type,
-                            url: a.url,
-                            previewUrl: a.previewUrl,
-                            name: a.name,
-                        })),
+                        // For shares, use the original post's attachments
+                        images: sharePost.kind === 'share' && sharePost.share 
+                            ? sharePost.share.attachments.filter(a => a.type === 'image').map(a => a.url)
+                            : sharePost.imageAttachments.map((a) => a.url),
+                        // Exclude images from attachments to avoid duplication (images are passed separately)
+                        attachments: sharePost.kind === 'share' && sharePost.share
+                            ? sharePost.share.attachments.filter(a => a.type !== 'image').map((a) => ({
+                                  id: a.id,
+                                  type: a.type,
+                                  url: a.url,
+                                  previewUrl: a.previewUrl,
+                                  name: a.name,
+                              }))
+                            : sharePost.attachments.filter(a => a.type !== 'image').map((a) => ({
+                                  id: a.id,
+                                  type: a.type,
+                                  url: a.url,
+                                  previewUrl: a.previewUrl,
+                                  name: a.name,
+                              })),
                     }}
                     onShareSuccess={({
                         share,
@@ -1751,6 +1776,8 @@ function normalizeFeedItem(item: FeedItem): NormalizedFeedItem {
 
     return {
         id: `${item.type}_${String(item.id ?? data.id ?? cryptoRandomId())}`,
+        postId: Number(data.id),
+        uuid: (data.uuid as string | undefined) ?? undefined,
         kind: item.type,
         origin,
         primaryActor: resolvePrimaryActor({
@@ -1816,6 +1843,7 @@ function transformPostPayloadToFeedItem(
         created_at: publishedAt,
         data: {
             id: payload.id,
+            uuid: payload.uuid,
             title: payload.title ?? '',
             content: payload.content,
             body: payload.content,
@@ -1977,6 +2005,7 @@ function normalizeShare(
 
     // Extract the original post ID
     const postId = share!.id as number | string | undefined;
+    const uuid = share!.uuid as string | undefined;
 
     // Fix avatar path - ensure it has /storage/ prefix if it's just a filename
     let avatarUrl = (author as Record<string, unknown> | undefined)?.avatar as
@@ -1992,6 +2021,7 @@ function normalizeShare(
 
     return {
         postId,
+        uuid,
         author: author
             ? {
                   name: String(

@@ -41,10 +41,14 @@ class CommentReplied extends BaseNotification
     {
         // Navigate to the post/share where the comment exists
         if ($this->parentComment->commentable_type === 'App\\Models\\Post') {
-            return route('posts.show', $this->parentComment->commentable_id);
+            $post = \App\Models\Post::find($this->parentComment->commentable_id);
+
+            return route('posts.show', $post?->uuid ?? $this->parentComment->commentable_id);
         }
 
-        return route('posts.show', $this->parentComment->commentable_id);
+        $post = \App\Models\Post::find($this->parentComment->commentable_id);
+
+        return route('posts.show', $post?->uuid ?? $this->parentComment->commentable_id);
     }
 
     /**

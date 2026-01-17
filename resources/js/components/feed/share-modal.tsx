@@ -32,6 +32,7 @@ import {
     MessageCircle,
     Twitter,
     Users,
+    X,
 } from 'lucide-react';
 import { useState } from 'react';
 
@@ -57,6 +58,8 @@ interface Attachment {
 
 interface PostData {
     id: number;
+    uuid: string;
+    originalPostUuid?: string; // For shared posts, this contains the original post's UUID
     title?: string;
     content?: string;
     user?: PostAuthor;
@@ -153,8 +156,11 @@ export function ShareModal({
 
     const handleShareToTimeline = () => {
         setIsSharing(true);
+        
+        // Use the original post's UUID for shared posts, otherwise use the post's UUID
+        const postUuid = post.originalPostUuid || post.uuid;
 
-        fetch(shareToTimeline.url(post.id), {
+        fetch(shareToTimeline.url(postUuid), {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -202,7 +208,9 @@ export function ShareModal({
     const handleExternalShare = (
         platform: 'facebook' | 'twitter' | 'linkedin' | 'copy_link',
     ) => {
-        const postUrl = `${window.location.origin}/posts/${post.id}`;
+        // Use the original post's UUID for shared posts, otherwise use the post's UUID
+        const postUuid = post.originalPostUuid || post.uuid;
+        const postUrl = `${window.location.origin}/posts/${postUuid}`;
 
         // Open share window
         if (platform === 'facebook') {
@@ -231,7 +239,9 @@ export function ShareModal({
         }
 
         // Record the external share (doesn't add to feed, just increments count)
-        fetch(shareExternal.url(post.id), {
+        // Use the original post's UUID for shared posts, otherwise use the post's UUID
+        const postUuidForTracking = post.originalPostUuid || post.uuid;
+        fetch(shareExternal.url(postUuidForTracking), {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -274,10 +284,16 @@ export function ShareModal({
         <>
             <Dialog open={isOpen} onOpenChange={onClose}>
                 <DialogContent className="bg-background sm:max-w-md">
-                    <DialogHeader>
+                    <DialogHeader className="flex flex-row items-center justify-between">
                         <DialogTitle>Share Post</DialogTitle>
+                        <button
+                            onClick={onClose}
+                            className="text-muted-foreground hover:text-foreground transition-colors"
+                            aria-label="Close modal"
+                        >
+                            <X className="h-5 w-5" />
+                        </button>
                     </DialogHeader>
-
                     {/* Post Preview using SharedPostCard */}
                     <SharedPostCard
                         cardId={`share-modal-${post.id}`}

@@ -197,13 +197,36 @@ class PostController extends Controller
 
     public function show(Post $post): Response
     {
+        $user = auth()->user();
+
+        // Check if post is published
+        if ($post->status !== 'published') {
+            abort(404, 'Post not found.');
+        }
+
+        // Check if post is approved (for group posts)
+        if ($post->group_id && $post->approval_status !== 'approved') {
+            abort(404, 'Post not found.');
+        }
+
+        // Check visibility permissions
+        $canView = Post::query()
+            ->where('id', $post->id)
+            ->visibleToUser($user)
+            ->exists();
+
+        if (! $canView) {
+            abort(403, 'You do not have permission to view this post.');
+        }
+
         $post->load([
-            'user:id,name',
+            'user:id,name,avatar',
             'organization:id,name,slug',
             'group:id,name,slug',
             'postMethod:id,name,slug',
             'tags:id,name,slug,color',
-            'reactions' => fn ($query) => $query->where('user_id', auth()->id())->select('id', 'reactable_id', 'reactable_type', 'user_id', 'type'),
+            'fileAttachments:id,post_id,original_filename,file_path,file_size,mime_type,file_type',
+            'reactions' => fn ($query) => $query->where('user_id', $user?->id)->select('id', 'reactable_id', 'reactable_type', 'user_id', 'type'),
         ])
             ->loadCount([
                 'comments as comments_count' => fn ($query) => $query->whereNull('parent_id'),

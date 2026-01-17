@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Support\Str;
 
 class Post extends Model
 {
@@ -28,6 +29,7 @@ class Post extends Model
      * @var list<string>
      */
     protected $fillable = [
+        'uuid',
         'title',
         'content',
         'type',
@@ -46,6 +48,28 @@ class Post extends Model
         'group_id',
         'published_at',
     ];
+
+    /**
+     * Boot the model.
+     */
+    protected static function boot(): void
+    {
+        parent::boot();
+
+        static::creating(function (Post $post) {
+            if (empty($post->uuid)) {
+                $post->uuid = Str::uuid()->toString();
+            }
+        });
+    }
+
+    /**
+     * Get the route key for the model.
+     */
+    public function getRouteKeyName(): string
+    {
+        return 'uuid';
+    }
 
     public static function visibilityOptions(): array
     {

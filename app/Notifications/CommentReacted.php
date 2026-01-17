@@ -44,11 +44,15 @@ class CommentReacted extends BaseNotification
     {
         // Navigate to the post/share where the comment exists
         if ($this->comment->commentable_type === 'App\\Models\\Post') {
-            return route('posts.show', $this->comment->commentable_id);
+            $post = \App\Models\Post::find($this->comment->commentable_id);
+
+            return route('posts.show', $post?->uuid ?? $this->comment->commentable_id);
         }
 
         // For share comments
-        return route('posts.show', $this->comment->commentable_id);
+        $post = \App\Models\Post::find($this->comment->commentable_id);
+
+        return route('posts.show', $post?->uuid ?? $this->comment->commentable_id);
     }
 
     /**

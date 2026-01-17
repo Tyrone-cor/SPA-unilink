@@ -48,11 +48,14 @@ export function CommentModal({
         [onCommentsCountChange],
     );
 
-    // Extract numeric ID from "post_15" or "share_5" format
-    const numericPostId = post.id.replace(/^(post|share)_/, '');
-
     // Determine entity type from post.kind
     const entityType = post.kind === 'share' ? 'share' : 'post';
+
+    // Use UUID for posts, numeric ID for shares
+    const postIdentifier =
+        entityType === 'post' && post.uuid
+            ? post.uuid
+            : post.id.replace(/^(post|share)_/, '');
 
     const topReactions = Object.entries(post.reactionCounts)
         .sort(([, a], [, b]) => b - a)
@@ -257,7 +260,7 @@ export function CommentModal({
                     {/* Comments List Only */}
                     <CommentSection
                         key={`comments-${post.id}-${open}-${commentUpdateKey}`}
-                        postId={numericPostId}
+                        postId={postIdentifier}
                         commentsCount={post.stats.comments}
                         listOnly={true}
                         entityType={entityType}
@@ -267,7 +270,7 @@ export function CommentModal({
 
                 {/* Comment Form - Sticky at Bottom */}
                 <CommentSection
-                    postId={numericPostId}
+                    postId={postIdentifier}
                     commentsCount={post.stats.comments}
                     formOnly={true}
                     onCommentAdded={handleCommentAdded}

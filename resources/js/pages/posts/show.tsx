@@ -16,16 +16,56 @@ const breadcrumbs: BreadcrumbItem[] = [
 ];
 
 interface PostShowProps {
-    post: Record<string, unknown>;
+    post: { data: Record<string, unknown> };
 }
 
 export default function PostShow({ post }: PostShowProps) {
-    // Wrap the post in the FeedItem format expected by UnilinkFeed
+    // Extract the actual post data from the wrapped resource
+    const postData = post.data;
+    
+    // Transform the post data to match the expected FeedItem structure
     const feedItem: FeedItem = {
-        id: post.id as number,
+        id: postData.id as number,
         type: 'post',
-        data: post,
-        created_at: post.published_at as string,
+        created_at: (postData.published_at as string) || new Date().toISOString(),
+        data: {
+            id: postData.id as number,
+            uuid: postData.uuid as string,
+            title: (postData.title as string) || '',
+            content: postData.content as string,
+            body: postData.content as string,
+            type: (postData.type as string) || 'general',
+            visibility: postData.visibility as string,
+            status: (postData.status as string) || 'published',
+            is_pinned: (postData.is_pinned as boolean) || false,
+            published_at: (postData.published_at as string) || new Date().toISOString(),
+            images: (postData.images as string[]) || [],
+            raw_images: (postData.raw_images as string[]) || [],
+            files: (postData.files as any[]) || [],
+            facebook_embed_url: postData.facebook_embed_url as string | undefined,
+            user: postData.user as any,
+            organization: postData.organization as any,
+            group: postData.group as any,
+            post_method: postData.post_method as any,
+            tags: (postData.tags as any[]) || [],
+            comments_count: ((postData.counts as any)?.comments as number) || 0,
+            reactions_count: ((postData.counts as any)?.reactions as number) || 0,
+            shares_count: ((postData.counts as any)?.shares as number) || 0,
+            current_user_reaction: (postData.current_user_reaction as string) || null,
+            reaction_counts: (postData.reaction_counts as any) || {
+                like: 0,
+                love: 0,
+                haha: 0,
+                wow: 0,
+                sad: 0,
+                angry: 0,
+            },
+            can_edit: false,
+            can_delete: false,
+            is_saved: false,
+            is_reported: false,
+            author: ((postData.user as any)?.name as string) || 'UniLink Member',
+        },
     };
 
     return (

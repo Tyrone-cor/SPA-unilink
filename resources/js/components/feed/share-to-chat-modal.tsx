@@ -179,7 +179,7 @@ export function ShareToChatModal({
                                     ?.getAttribute('content') || '',
                         },
                         body: JSON.stringify({
-                            content: `Shared a post: ${post.title || 'Check this out!'}\n\n${window.location.origin}/posts/${post.id}`,
+                            content: `Shared a post: ${post.title || 'Check this out!'}\n\n${window.location.origin}/posts/${post.uuid}`,
                             type: 'text', // Use 'text' type, metadata will contain the shared post info
                             shared_post_id: post.id,
                         }),

@@ -40,7 +40,7 @@ class PostCommented extends BaseNotification
 
     public function getUrl(): string
     {
-        return route('posts.show', $this->post->id);
+        return route('posts.show', $this->post->uuid);
     }
 
     /**

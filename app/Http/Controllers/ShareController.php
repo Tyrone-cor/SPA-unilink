@@ -46,7 +46,7 @@ class ShareController extends Controller
         // Load all required relationships for proper display
         $share->load([
             'user:id,name,avatar',
-            'post:id,title,user_id,organization_id,group_id,published_at,content,visibility,is_pinned,images',
+            'post:id,uuid,title,user_id,organization_id,group_id,published_at,content,visibility,is_pinned,images',
             'post.user:id,name,avatar',
             'post.organization:id,name,slug,logo',
             'post.group:id,name,slug,logo',
@@ -241,6 +241,7 @@ class ShareController extends Controller
                 'can_delete' => $canEditDelete,
                 'post' => $share->post ? [
                     'id' => $share->post->id,
+                    'uuid' => $share->post->uuid,
                     'title' => $share->post->title,
                     'content' => $share->post->content,
                     'visibility' => $share->post->visibility,

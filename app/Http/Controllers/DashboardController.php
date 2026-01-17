@@ -215,7 +215,7 @@ class DashboardController extends Controller
         $query = Share::query()
             ->with([
                 'user:id,name,avatar',
-                'post:id,title,user_id,organization_id,group_id,published_at,content,visibility,is_pinned,images',
+                'post:id,uuid,title,user_id,organization_id,group_id,published_at,content,visibility,is_pinned,images',
                 'post.user:id,name,avatar',
                 'post.organization:id,name,slug,logo',
                 'post.group:id,name,slug,logo',
@@ -277,6 +277,7 @@ class DashboardController extends Controller
             'created_at' => optional($post->published_at ?? $post->created_at)->toISOString(),
             'data' => [
                 'id' => $post->id,
+                'uuid' => $post->uuid,
                 'title' => $post->title,
                 'content' => $post->content,
                 'body' => $post->content,
@@ -375,6 +376,7 @@ class DashboardController extends Controller
                 'can_delete' => $canEditDelete,
                 'post' => $share->post ? [
                     'id' => $share->post->id,
+                    'uuid' => $share->post->uuid,
                     'title' => $share->post->title,
                     'content' => $share->post->content,
                     'user' => $share->post->user ? [

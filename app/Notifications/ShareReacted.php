@@ -42,7 +42,9 @@ class ShareReacted extends BaseNotification
 
     public function getUrl(): string
     {
-        return route('posts.show', $this->share->post_id);
+        $post = \App\Models\Post::find($this->share->post_id);
+
+        return route('posts.show', $post?->uuid ?? $this->share->post_id);
     }
 
     /**

@@ -32,9 +32,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('posts', [PostController::class, 'index'])->name('posts.index');
     Route::post('posts', [PostController::class, 'store'])->name('posts.store');
-    Route::get('posts/{post}', [PostController::class, 'show'])->name('posts.show');
-    Route::put('posts/{post}', [PostController::class, 'update'])->name('posts.update');
-    Route::delete('posts/{post}', [PostController::class, 'destroy'])->name('posts.destroy');
+    Route::get('posts/{post:uuid}', [PostController::class, 'show'])->name('posts.show');
+    Route::put('posts/{post:uuid}', [PostController::class, 'update'])->name('posts.update');
+    Route::delete('posts/{post:uuid}', [PostController::class, 'destroy'])->name('posts.destroy');
 
     // Profile routes
     Route::get('profile/{user?}', [ProfileController::class, 'show'])->name('profile.show');
@@ -53,22 +53,22 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Saved posts
     Route::get('saved-posts', [SavedPostController::class, 'index'])->name('saved-posts.index');
-    Route::post('posts/{post}/save', [SavedPostController::class, 'toggle'])->name('posts.save');
+    Route::post('posts/{post:uuid}/save', [SavedPostController::class, 'toggle'])->name('posts.save');
 
     // Reported posts
-    Route::post('posts/{post}/report', [ReportedPostController::class, 'store'])->name('posts.report');
+    Route::post('posts/{post:uuid}/report', [ReportedPostController::class, 'store'])->name('posts.report');
 
     // Comment routes
-    Route::get('posts/{post}/comments', [\App\Http\Controllers\CommentController::class, 'index'])->name('posts.comments.index');
-    Route::post('posts/{post}/comments', [\App\Http\Controllers\CommentController::class, 'store'])->name('posts.comments.store');
+    Route::get('posts/{post:uuid}/comments', [\App\Http\Controllers\CommentController::class, 'index'])->name('posts.comments.index');
+    Route::post('posts/{post:uuid}/comments', [\App\Http\Controllers\CommentController::class, 'store'])->name('posts.comments.store');
     Route::put('comments/{comment}', [\App\Http\Controllers\CommentController::class, 'update'])->name('comments.update');
     Route::delete('comments/{comment}', [\App\Http\Controllers\CommentController::class, 'destroy'])->name('comments.destroy');
     Route::post('comments/{comment}/like', [\App\Http\Controllers\CommentController::class, 'toggleLike'])->name('comments.like');
 
     // Share routes
-    Route::post('posts/{post}/share/timeline', [ShareController::class, 'shareToTimeline'])->name('posts.share.timeline');
-    Route::post('posts/{post}/share/external', [ShareController::class, 'shareExternal'])->name('posts.share.external');
-    Route::get('posts/{post}/shares', [ShareController::class, 'getShares'])->name('posts.shares');
+    Route::post('posts/{post:uuid}/share/timeline', [ShareController::class, 'shareToTimeline'])->name('posts.share.timeline');
+    Route::post('posts/{post:uuid}/share/external', [ShareController::class, 'shareExternal'])->name('posts.share.external');
+    Route::get('posts/{post:uuid}/shares', [ShareController::class, 'getShares'])->name('posts.shares');
     Route::put('shares/{share}', [ShareController::class, 'update'])->name('shares.update');
     Route::delete('shares/{share}', [ShareController::class, 'destroy'])->name('shares.destroy');
 

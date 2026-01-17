@@ -36,6 +36,7 @@ export interface NormalizedTag {
 
 export interface NormalizedSharePreview {
     postId?: number | string;
+    uuid?: string;
     author?: NormalizedFeedActor;
     title?: string;
     body?: string;
@@ -46,6 +47,8 @@ export interface NormalizedSharePreview {
 
 export interface NormalizedFeedItem {
     id: string;
+    postId?: number;
+    uuid?: string;
     kind: FeedItemType;
     origin: 'user' | 'organization' | 'group';
     primaryActor: NormalizedFeedActor;
@@ -96,6 +99,7 @@ export interface PostComposerOptions {
 
 export interface PostResponsePayload {
     id: number | string;
+    uuid?: string;
     title?: string | null;
     content: string;
     type?: string | null;

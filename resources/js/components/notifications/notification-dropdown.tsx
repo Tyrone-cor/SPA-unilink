@@ -67,7 +67,7 @@ export function NotificationDropdown({
             <button
                 type="button"
                 onClick={() => setIsOpen(!isOpen)}
-                className="relative cursor-pointer rounded-full p-2 text-second-darkest transition hover:bg-secondary-hover hover:text-darkest focus:ring-2 focus:ring-primary focus:outline-none"
+                className="relative cursor-pointer rounded-full mr-2 p-2 text-second-darkest transition hover:bg-secondary-hover hover:text-darkest focus:ring-2 focus:ring-primary focus:outline-none"
                 aria-label="Notifications"
                 aria-expanded={isOpen}
                 aria-haspopup="true"
