@@ -83,7 +83,7 @@ export function NotificationDropdown({
 
             {/* Dropdown Menu */}
             {isOpen && (
-                <div className="absolute right-0 z-50 mt-2 w-80 rounded-lg border bg-card shadow-lg sm:w-96">
+                <div className="fixed sm:absolute left-1/2 sm:left-auto -translate-x-1/2 sm:translate-x-0 sm:right-0 z-50 mt-2 w-[calc(100vw-1rem)] max-w-100 sm:max-w-96 sm:w-100 rounded-lg border bg-card shadow-lg">
                     {/* Header */}
                     <div className="flex items-center justify-between border-b px-4 py-3">
                         <h3 className="text-sm font-semibold text-darkest">

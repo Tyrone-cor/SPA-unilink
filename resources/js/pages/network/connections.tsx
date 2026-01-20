@@ -105,7 +105,7 @@ export default function Connections({ followers, search }: ConnectionsProps) {
         >
             <Head title="My Connections" />
 
-            <div className="mx-auto max-w-6xl space-y-4 p-4 !px-0 sm:space-y-6 sm:p-6">
+            <div className="mx-auto max-w-6xl space-y-4 p-4 px-2 sm:px-0 sm:space-y-6 sm:p-6">
                 {/* Header */}
                 <div className="rounded-xl bg-card p-4 shadow-sm sm:p-6">
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -127,7 +127,7 @@ export default function Connections({ followers, search }: ConnectionsProps) {
                                 View Connected
                                 <ArrowRight className="!h-4 !w-4" />
                             </Link>
-                            <Button variant="outline" asChild>
+                            <Button className='bg-secondary hover:bg-secondary-hover' variant="outline" asChild>
                                 <Link href="/profile">Back to Profile</Link>
                             </Button>
                         </div>
@@ -140,7 +140,7 @@ export default function Connections({ followers, search }: ConnectionsProps) {
                         className="flex items-center gap-4"
                         ref={searchContainerRef}
                     >
-                        <div className="relative flex-1">
+                        <div className="relative border rounded-lg flex-1">
                             <Search className="absolute top-1/2 left-3 !h-5 !w-5 -translate-y-1/2 text-muted-foreground" />
                             <Input
                                 type="text"

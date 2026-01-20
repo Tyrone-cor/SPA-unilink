@@ -328,7 +328,7 @@ export default function OrganizationShow({
         >
             <Head title={organization.name} />
 
-            <div className="space-y-6 p-4 !px-0 sm:p-6">
+            <div className="space-y-3 sm:space-y-6 sm:p-4 !px-0 sm:p-6">
                 {/* Header */}
                 <OrgHeader
                     organization={organization}
@@ -337,12 +337,12 @@ export default function OrganizationShow({
                 />
 
                 {/* Main Content */}
-                <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+                <div className="grid grid-cols-1 gap-3 sm:gap-6 lg:grid-cols-3">
                     {/* Left Column - Posts */}
-                    <div className="space-y-1 lg:col-span-2">
+                    <div className="sm:space-y-1 lg:col-span-2">
                         {/* Post Composer */}
                         {canPost && postComposer && (
-                            <Card className="overflow-hidden !py-4">
+                            <Card className="overflow-hidden !rounded-none sm:!rounded-xl !py-4">
                                 <CardContent className="flex items-center gap-4">
                                     <UserAvatar
                                         avatar={auth.user.avatar}
@@ -394,7 +394,7 @@ export default function OrganizationShow({
                             }
                         >
                             {normalized.length > 0 ? (
-                                <div className="mt-4 space-y-4">
+                                <div className="mt-2 sm:mt-4 space-y-2 sm:space-y-4">
                                     {normalized.map(
                                         (post: NormalizedFeedItem) => (
                                             <PostCard
@@ -450,7 +450,7 @@ export default function OrganizationShow({
                     <div className="space-y-4">
                         {/* Officers */}
                         {officers.length > 0 && (
-                            <Card className="py-3">
+                            <Card className="py-3 rounded-none sm:rounded-xl">
                                 <CardHeader className="border-b">
                                     <CardTitle className="text-lg font-semibold">
                                         Officers
@@ -466,7 +466,7 @@ export default function OrganizationShow({
                         )}
 
                         {/* Members */}
-                        <Card className="py-3">
+                        <Card className="py-3 rounded-none sm:rounded-xl">
                             <CardHeader className="border-b">
                                 <CardTitle className="text-lg font-semibold">
                                     Members ({members.length})

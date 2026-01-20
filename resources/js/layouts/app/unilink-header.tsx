@@ -269,23 +269,36 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
                         </button>
 
                         <div className="relative" ref={userMenuRef}>
-                            <button
+
+                           <button
                                 type="button"
-                                className="flex cursor-pointer items-center sm:gap-2 rounded-full bg-card px-1 sm:px-2 py-1 text-left shadow-sm transition hover:border-primary focus:ring-2 focus:ring-primary focus:outline-none"
+                                className="flex cursor-pointer items-center sm:gap-2 rounded-full bg-card px-1 sm:px-2 py-1 text-left shadow-sm transition hover:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
                                 onClick={() => setUserMenuOpen((prev) => !prev)}
                             >
-                                <UserAvatar
-                                    avatar={auth.user.avatar}
-                                    name={auth.user.name}
-                                    size="md"
-                                />
+                                {/* Avatar wrapper */}
+                                <div className="relative overflow-hidden rounded-full">
+                                    <UserAvatar
+                                        avatar={auth.user.avatar}
+                                        name={auth.user.name}
+                                        size="md"
+                                    />
+
+                                    {/* Mobile-only bottom overlay (30%) */}
+                                    <div className="absolute bottom-0 left-0 flex h-[30%] w-full items-center justify-center bg-black/40 sm:hidden">
+                                        <ChevronDown className="h-4 w-4 text-white" />
+                                    </div>
+                                </div>
+
+                                {/* Text (hidden on mobile) */}
                                 <span className="hidden text-sm font-medium text-darkest sm:flex sm:flex-col">
                                     {auth.user.name}
                                     <span className="text-xs font-normal text-second-darkest">
                                         View profile
                                     </span>
                                 </span>
-                                <ChevronDown className="!h-4 !w-4 text-second-darkest" />
+
+                                {/* Desktop-only original arrow */}
+                                <ChevronDown className="hidden h-4 w-4 text-second-darkest sm:block" />
                             </button>
 
                             {userMenuOpen && (

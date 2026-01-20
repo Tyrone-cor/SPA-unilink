@@ -62,7 +62,7 @@ export function GroupHeader({
     };
 
     return (
-        <div className="overflow-hidden rounded-xl bg-card shadow-sm">
+        <div className="overflow-hidden sm:rounded-xl bg-card shadow-sm">
             {/* Cover Image */}
             <div className="relative h-48 bg-gradient-to-r from-primary/60 to-primary/40 sm:h-64">
                 {group.cover_image_url && (

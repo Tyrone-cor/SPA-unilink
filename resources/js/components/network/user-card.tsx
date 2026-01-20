@@ -177,7 +177,7 @@ export function UserCard({
                         variant="compact"
                     />
                 )}
-                <Button variant="outline" size="sm" asChild>
+                <Button className='bg-secondary hover:bg-secondary-hover' variant="outline" size="sm" asChild>
                     <Link href={show.url(user.id)}>View</Link>
                 </Button>
             </div>

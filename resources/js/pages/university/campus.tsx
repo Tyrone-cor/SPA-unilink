@@ -57,97 +57,100 @@ export default function CampusShow({
         >
             <Head title={campus.name} />
 
-            <div className="mt-6 space-y-6">
-                {/* Campus Header */}
-                <div className="overflow-hidden rounded-lg bg-card shadow-sm">
-                    {/* Campus Image */}
-                    <div className="relative h-48 bg-secondary sm:h-64">
-                        <img
-                            src={campus.image_path}
-                            alt={campus.name}
-                            className="h-full w-full object-cover"
-                            loading="eager"
-                        />
-                        {campus.is_main_campus && (
-                            <div className="absolute top-4 left-4">
-                                <span className="inline-flex items-center rounded-full bg-primary px-3 py-1 text-sm font-medium text-primary-foreground">
-                                    Main Campus
-                                </span>
-                            </div>
-                        )}
-                    </div>
+            <div className="mt-2 sm:mt-6 sm:mx-0 space-y-3 sm:space-y-6">
+                <div className='mx-2'>
+                    {/* Campus Header */}
+                    <div className="overflow-hidden mb-2 rounded-lg bg-card shadow-sm">
+                        {/* Campus Image */}
+                        <div className="relative h-48 bg-secondary sm:h-64">
+                            <img
+                                src={campus.image_path}
+                                alt={campus.name}
+                                className="h-full w-full object-cover"
+                                loading="eager"
+                            />
+                            {campus.is_main_campus && (
+                                <div className="absolute top-4 left-4">
+                                    <span className="inline-flex items-center rounded-full bg-primary px-3 py-1 text-sm font-medium text-primary-foreground">
+                                        Main Campus
+                                    </span>
+                                </div>
+                            )}
+                        </div>
 
-                    {/* Campus Info */}
-                    <div className="p-4 sm:p-6">
-                        <h1 className="mb-2 text-2xl font-bold text-foreground sm:text-3xl">
-                            {campus.name}
-                        </h1>
-                        {campus.description && (
-                            <p className="mb-4 text-muted-foreground">
-                                {campus.description}
-                            </p>
-                        )}
-                        {campus.address && (
-                            <div className="flex items-start gap-2">
-                                <MapPin className="mt-0.5 h-5 w-5 text-muted-foreground" />
-                                <p className="text-muted-foreground">
-                                    {campus.address}
+                        {/* Campus Info */}
+                        <div className="p-4 sm:p-6">
+                            <h1 className="mb-2 text-2xl font-bold text-foreground sm:text-3xl">
+                                {campus.name}
+                            </h1>
+                            {campus.description && (
+                                <p className="mb-4 text-muted-foreground">
+                                    {campus.description}
                                 </p>
-                            </div>
-                        )}
+                            )}
+                            {campus.address && (
+                                <div className="flex items-start gap-2">
+                                    <MapPin className="mt-0.5 h-5 w-5 text-muted-foreground" />
+                                    <p className="text-muted-foreground">
+                                        {campus.address}
+                                    </p>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+
+                    {/* Statistics Cards */}
+                    <div className="grid grid-cols-2 gap-2 lg:grid-cols-5">
+                        <StatCard
+                            icon={
+                                <Users className="h-6 w-6 text-blue-600 dark:text-blue-400" />
+                            }
+                            bgColor="bg-blue-100 dark:bg-blue-900/30"
+                            label="Students"
+                            value={stats.total_students}
+                        />
+                        <StatCard
+                            icon={
+                                <Building2 className="h-6 w-6 text-green-600 dark:text-green-400" />
+                            }
+                            bgColor="bg-green-100 dark:bg-green-900/30"
+                            label="Organizations"
+                            value={stats.total_organizations}
+                        />
+                        <StatCard
+                            icon={
+                                <Users className="h-6 w-6 text-purple-600 dark:text-purple-400" />
+                            }
+                            bgColor="bg-purple-100 dark:bg-purple-900/30"
+                            label="Groups"
+                            value={stats.total_groups}
+                        />
+                        <StatCard
+                            icon={
+                                <Award className="h-6 w-6 text-indigo-600 dark:text-indigo-400" />
+                            }
+                            bgColor="bg-indigo-100 dark:bg-indigo-900/30"
+                            label="Officers"
+                            value={stats.total_officers}
+                        />
+                        <StatCard
+                            icon={
+                                <MessageSquare className="h-6 w-6 text-orange-600 dark:text-orange-400" />
+                            }
+                            bgColor="bg-orange-100 dark:bg-orange-900/30"
+                            label="Recent Posts"
+                            value={stats.recent_posts}
+                            colSpan
+                        />
                     </div>
                 </div>
-
-                {/* Statistics Cards */}
-                <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-                    <StatCard
-                        icon={
-                            <Users className="h-6 w-6 text-blue-600 dark:text-blue-400" />
-                        }
-                        bgColor="bg-blue-100 dark:bg-blue-900/30"
-                        label="Students"
-                        value={stats.total_students}
-                    />
-                    <StatCard
-                        icon={
-                            <Building2 className="h-6 w-6 text-green-600 dark:text-green-400" />
-                        }
-                        bgColor="bg-green-100 dark:bg-green-900/30"
-                        label="Organizations"
-                        value={stats.total_organizations}
-                    />
-                    <StatCard
-                        icon={
-                            <Users className="h-6 w-6 text-purple-600 dark:text-purple-400" />
-                        }
-                        bgColor="bg-purple-100 dark:bg-purple-900/30"
-                        label="Groups"
-                        value={stats.total_groups}
-                    />
-                    <StatCard
-                        icon={
-                            <Award className="h-6 w-6 text-indigo-600 dark:text-indigo-400" />
-                        }
-                        bgColor="bg-indigo-100 dark:bg-indigo-900/30"
-                        label="Officers"
-                        value={stats.total_officers}
-                    />
-                    <StatCard
-                        icon={
-                            <MessageSquare className="h-6 w-6 text-orange-600 dark:text-orange-400" />
-                        }
-                        bgColor="bg-orange-100 dark:bg-orange-900/30"
-                        label="Recent Posts"
-                        value={stats.recent_posts}
-                        colSpan
-                    />
-                </div>
+                
 
                 {/* Tabbed Content */}
                 <Tabs
                     value={activeTab}
                     onValueChange={setActiveTab}
-                    className="rounded-lg bg-card shadow-sm"
+                    className="sm:rounded-lg bg-card shadow-sm"
                 >
                     <TabsList className="h-auto w-full justify-start overflow-x-auto rounded-none border-b bg-transparent p-0">
                         <TabsTrigger
@@ -182,7 +185,7 @@ export default function CampusShow({
                         </TabsTrigger>
                     </TabsList>
 
-                    <div className="bg-background p-4 sm:p-6">
+                    <div className="bg-background p-2 sm:p-6">
                         {/* Posts Tab */}
                         <TabsContent value="posts" className="m-0">
                             <PostsTab posts={posts} />
@@ -225,7 +228,7 @@ interface StatCardProps {
 function StatCard({ icon, bgColor, label, value, colSpan }: StatCardProps) {
     return (
         <div
-            className={`rounded-lg bg-card p-4 shadow-sm ${colSpan ? 'col-span-2 lg:col-span-1' : ''}`}
+            className={`rounded-lg bg-card p-2 sm:p-4 shadow-sm ${colSpan ? 'col-span-2 lg:col-span-1' : ''}`}
         >
             <div className="flex items-center gap-4">
                 <div className={`rounded-full p-3 ${bgColor}`}>{icon}</div>

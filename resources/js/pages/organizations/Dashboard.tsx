@@ -120,7 +120,7 @@ export default function OrganizationDashboard({
         >
             <Head title={`${organization.name} Dashboard`} />
 
-            <div className="space-y-6 p-4 !px-0 sm:p-6">
+            <div className="space-y-3 mx-2 sm:mx-0 sm:space-y-6 p-2 !px-0 sm:p-6">
                 {/* Header */}
                 <div className="flex items-center justify-between">
                     <div>
@@ -165,7 +165,7 @@ export default function OrganizationDashboard({
                 </div>
 
                 {/* Stats Cards */}
-                <div className="grid grid-cols-2 gap-4 md:grid-cols-5">
+                <div className="grid grid-cols-2 gap-2 sm:gap-4 md:grid-cols-5">
                     <Card>
                         <CardContent className="p-4">
                             <div className="flex items-center gap-3">

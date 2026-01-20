@@ -21,7 +21,7 @@ export default function MyGroups({ myGroups, pendingGroups }: MyGroupsProps) {
         >
             <Head title="My Groups" />
 
-            <div className="space-y-6 p-4 !px-0 sm:p-6">
+            <div className="space-y-6 p-4 px-2 sm:px-0 sm:p-6">
                 {/* Header */}
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>

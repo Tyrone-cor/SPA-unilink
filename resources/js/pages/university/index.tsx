@@ -16,25 +16,27 @@ export default function UniversityIndex({
         <AppLayout breadcrumbs={[{ title: 'University', href: '/university' }]}>
             <Head title={`University - ${school.name}`} />
 
-            <div className="mt-6 space-y-6">
+            <div className="mt-2 sm:mt-6 mx-2 sm:mx-0 space-y-3 sm:space-y-6">
                 {/* University Header */}
                 <div className="rounded-lg bg-card p-4 shadow-sm sm:p-6">
                     <div className="flex items-center gap-4">
-                        {school.logo ? (
-                            <img
-                                src={school.logo}
-                                alt={school.name}
-                                className="h-16 w-16 rounded-lg object-cover"
-                            />
-                        ) : (
-                            <div className="flex h-16 w-16 items-center justify-center rounded-lg bg-primary/10">
-                                <GraduationCap className="h-8 w-8 text-primary" />
-                            </div>
-                        )}
                         <div>
-                            <h1 className="text-2xl font-bold text-foreground sm:text-3xl">
-                                {school.name}
-                            </h1>
+                            <div className="flex items-center gap-4">   
+                                {school.logo ? (
+                                    <img
+                                        src={school.logo}
+                                        alt={school.name}
+                                        className="h-16 w-16 rounded-lg object-cover"
+                                    />
+                                ) : (
+                                    <div className="flex h-16 w-16 items-center justify-center rounded-lg bg-primary/10">
+                                        <GraduationCap className="h-8 w-8 text-primary" />
+                                    </div>
+                                )}
+                                <h1 className="text-2xl font-bold text-foreground sm:text-3xl">
+                                    {school.name}
+                                </h1>
+                            </div>
                             <p className="mt-1 text-muted-foreground">
                                 {school.code}
                             </p>
@@ -48,7 +50,7 @@ export default function UniversityIndex({
                 </div>
 
                 {/* Statistics Cards */}
-                <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+                <div className="grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-4">
                     <StatCard
                         icon={
                             <Users className="h-6 w-6 text-blue-600 dark:text-blue-400" />
@@ -186,7 +188,7 @@ interface StatCardProps {
 
 function StatCard({ icon, label, value, bgColor }: StatCardProps) {
     return (
-        <div className="rounded-lg bg-card p-4 shadow-sm sm:p-6">
+        <div className="rounded-lg bg-card p-2 shadow-sm sm:p-6">
             <div className="flex items-center gap-4">
                 <div className={`rounded-full p-3 ${bgColor}`}>{icon}</div>
                 <div>

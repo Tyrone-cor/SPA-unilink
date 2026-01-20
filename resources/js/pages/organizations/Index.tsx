@@ -80,7 +80,7 @@ export default function OrganizationsIndex({
         >
             <Head title="Organizations" />
 
-            <div className="space-y-6 p-4 !px-0 sm:p-6">
+            <div className="pt-2 sm:pt-6 mx-2 sm:mx-0 space-y-3 sm:space-y-6">
                 {/* Header */}
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>

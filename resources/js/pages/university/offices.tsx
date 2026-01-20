@@ -25,7 +25,7 @@ export default function OfficesIndex({ school, offices }: OfficesIndexProps) {
         >
             <Head title={`Offices & Directory - ${school.code}`} />
 
-            <div className="mt-6 space-y-6">
+            <div className="mt-2 sm:mt-6 mx-2 sm:mx-0 space-y-3 sm:space-y-6">
                 {/* Header */}
                 <div>
                     <h1 className="text-2xl font-bold text-foreground sm:text-3xl">

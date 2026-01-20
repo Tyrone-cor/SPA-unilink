@@ -358,7 +358,7 @@ export default function GroupShow({
         >
             <Head title={group.name} />
 
-            <div className="space-y-6 p-4 !px-0 sm:p-6">
+            <div className="space-y-3 sm:space-y-6 sm:p-4 !px-0 sm:p-6">
                 {/* Header */}
                 <GroupHeader
                     group={group}
@@ -367,13 +367,13 @@ export default function GroupShow({
                 />
 
                 {/* Main Content */}
-                <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+                <div className="grid grid-cols-1 gap-3 sm:gap-6 lg:grid-cols-3">
                     {/* Left Column - Posts */}
                     <div className="space-y-1 lg:col-span-2">
                         {/* Post Composer */}
                         {canPost && postComposer && (
-                            <Card className="overflow-hidden !py-4">
-                                <CardContent className="flex items-center gap-4">
+                            <Card className="overflow-hidden rounded-none sm:rounded-xl !py-4">
+                                <CardContent className="flex !px-2 items-center gap-4">
                                     <UserAvatar
                                         avatar={auth.user.avatar}
                                         name={auth.user.name}
@@ -409,7 +409,7 @@ export default function GroupShow({
                         )}
 
                         {/* Feed Header */}
-                        <Card className="mt-4">
+                        <Card className="mt-3 !rounded-none sm:rounded-xl pt-2 sm:pt-4 sm:mt-4">
                             <CardHeader className="flex flex-row items-center justify-between border-b">
                                 <CardTitle className="text-lg font-semibold">
                                     Recent Posts
@@ -496,7 +496,7 @@ export default function GroupShow({
                     <div className="space-y-4">
                         {/* Moderators */}
                         {moderators.length > 0 && (
-                            <Card className="py-3">
+                            <Card className="py-3 rounded-none sm:rounded-xl">
                                 <CardHeader className="border-b">
                                     <CardTitle className="text-lg font-semibold">
                                         Moderators
@@ -512,7 +512,7 @@ export default function GroupShow({
                         )}
 
                         {/* Members */}
-                        <Card className="py-3">
+                        <Card className="py-3 rounded-none sm:rounded-xl">
                             <CardHeader className="flex flex-row items-center justify-between border-b">
                                 <CardTitle className="text-lg font-semibold">
                                     Members ({members.length})

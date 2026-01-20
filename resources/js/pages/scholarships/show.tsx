@@ -61,7 +61,7 @@ export default function ScholarshipShow({
         >
             <Head title={scholarship.title} />
 
-            <div className="space-y-6 p-4 !px-0 sm:p-6">
+            <div className="space-y-6 p-4 px-2 sm:px-0 sm:p-6">
                 {/* Page Header */}
                 <div className="flex items-center justify-between">
                     <div className="flex items-center space-x-4">
@@ -81,7 +81,7 @@ export default function ScholarshipShow({
                         </div>
                     </div>
                     {canManage && (
-                        <div className="flex gap-2">
+                        <div className="flex flex-col sm:flex-row gap-2">
                             <Button asChild variant="outline" size="sm">
                                 <Link
                                     href={`/scholarships/${scholarship.id}/edit`}
@@ -126,7 +126,7 @@ export default function ScholarshipShow({
 
                 <div className="mx-auto max-w-5xl">
                     <div className="overflow-hidden rounded-2xl border bg-card shadow-lg">
-                        <div className="px-6 py-8 sm:px-10 sm:py-10">
+                        <div className="px-3 sm:px-6 py-4 sm:py-8">
                             {/* Header */}
                             <header className="mb-6">
                                 <h1 className="text-2xl font-semibold text-foreground sm:text-3xl">
