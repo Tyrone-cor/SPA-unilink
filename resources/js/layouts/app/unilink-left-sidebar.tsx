@@ -1,7 +1,7 @@
 import { cn, resolveUrl } from '@/lib/utils';
 import { type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, LogOut } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { SvgIcon } from '@/components/ui/svg-icon';
 
@@ -1472,7 +1472,8 @@ export function UnilinkLeftSidebar({
                 </Link>
             </div>
 
-            <div className="border-t px-4 py-4">
+            <div className=" flex items-center border-t px-4 py-4">
+                <LogOut className="!h-6 !w-6" />
                 <Link
                     href="/logout"
                     method="post"
