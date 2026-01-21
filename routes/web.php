@@ -13,6 +13,7 @@ use App\Http\Controllers\QrCodeController;
 use App\Http\Controllers\ReportedPostController;
 use App\Http\Controllers\SavedPostController;
 use App\Http\Controllers\ScholarshipController;
+use App\Http\Controllers\SearchController;
 use App\Http\Controllers\ShareCommentController;
 use App\Http\Controllers\ShareController;
 use App\Http\Controllers\SidebarController;
@@ -23,6 +24,10 @@ Route::redirect('/', '/dashboard')->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
+
+    // Search routes
+    Route::get('search', [SearchController::class, 'index'])->name('search.index');
+    Route::get('api/search/suggestions', [SearchController::class, 'suggestions'])->name('search.suggestions');
 
     // University routes
     Route::get('university', [UniversityController::class, 'index'])->name('university.index');

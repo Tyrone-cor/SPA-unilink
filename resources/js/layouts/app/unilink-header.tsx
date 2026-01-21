@@ -1,3 +1,4 @@
+import { GlobalSearch } from '@/components/global-search';
 import { NotificationDropdown } from '@/components/notifications';
 import { useNotifications } from '@/hooks/use-notifications';
 import { UserAvatar } from '@/components/ui/user-avatar';
@@ -5,7 +6,6 @@ import { cn, resolveUrl } from '@/lib/utils';
 import { type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
 import {
-    Bell,
     ChevronDown,
     Grid3X3,
     MessageCircle,
@@ -44,6 +44,7 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
     });
     const [quickLinksOpen, setQuickLinksOpen] = useState(false);
     const [userMenuOpen, setUserMenuOpen] = useState(false);
+    const [isMobileSearchExpanded, setIsMobileSearchExpanded] = useState(false);
     const quickLinksRef = useRef<HTMLDivElement | null>(null);
     const userMenuRef = useRef<HTMLDivElement | null>(null);
 
@@ -116,11 +117,17 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
         <nav className="theme-transition fixed top-0 z-50 w-full border-b bg-secondary">
             <div className="mx-auto max-w-screen-2xl px-2 sm:px-4">
                 <div className="flex h-14 items-center justify-between sm:h-16">
-                    <div className="flex items-center xl:gap-4">
+                    <div className={cn(
+                        'flex items-center xl:gap-4 transition-opacity duration-200',
+                        isMobileSearchExpanded ? 'pointer-events-none opacity-0 md:pointer-events-auto md:opacity-100' : ''
+                    )}>
                         <button
                             type="button"
                             onClick={onToggleSidebar}
-                            className="inline-flex h-10 w-10 cursor-pointer -mx-2 mr-1 items-center justify-center rounded-md text-second-darkest transition hover:bg-secondary-hover focus:ring-2 focus:ring-primary focus:outline-none focus:ring-inset xl:hidden"
+                            className={cn(
+                                'inline-flex h-10 w-10 cursor-pointer -mx-2 mr-1 items-center justify-center rounded-md text-second-darkest transition hover:bg-secondary-hover focus:ring-2 focus:ring-primary focus:outline-none focus:ring-inset xl:hidden',
+                                isMobileSearchExpanded && 'hidden md:inline-flex'
+                            )}
                             aria-label="Open navigation"
                         >
                             <Grid3X3 className="!h-6 !w-6" />
@@ -128,7 +135,10 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
 
                         <Link
                             href="/dashboard"
-                            className="flex cursor-pointer items-center text-2xl font-bold text-darkest"
+                            className={cn(
+                                'flex cursor-pointer items-center text-2xl font-bold text-darkest',
+                                isMobileSearchExpanded && 'hidden md:flex'
+                            )}
                         >
                             <svg
                                 xmlns="http://www.w3.org/2000/svg"
@@ -201,52 +211,65 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
                         </div>
                     </div>
 
+                    {/* Desktop Search */}
                     <div className="hidden max-w-2xl flex-1 px-4 md:block lg:px-8">
-                        <div className="relative" id="header-search-container">
-                            <input
-                                type="search"
-                                placeholder="Search users, organizations, groups, scholarships..."
-                                className="w-full rounded-full border bg-tertiary py-2 pr-12 pl-4 text-sm text-darkest placeholder:text-second-darkest focus:ring-2 focus:ring-primary focus:outline-none"
+                        <GlobalSearch />
+                    </div>
+
+                    {/* Mobile Search - Expandable */}
+                    <div
+                        className={cn(
+                            'md:hidden transition-all duration-300 ease-in-out',
+                            isMobileSearchExpanded
+                                ? 'absolute inset-x-0 top-0 z-50 flex h-14 items-center bg-secondary px-2 sm:h-16'
+                                : 'relative'
+                        )}
+                    >
+                        {isMobileSearchExpanded ? (
+                            <GlobalSearch
+                                isMobileExpanded={true}
+                                onMobileToggle={setIsMobileSearchExpanded}
+                                className="flex-1"
                             />
+                        ) : (
                             <button
                                 type="button"
-                                className="absolute inset-y-0 right-0 flex cursor-pointer items-center pr-3 text-second-darkest transition hover:text-primary"
+                                onClick={() => setIsMobileSearchExpanded(true)}
+                                className="inline-flex cursor-pointer items-center rounded-full p-2 text-second-darkest transition hover:bg-secondary-hover hover:text-darkest"
+                                aria-label="Search"
                             >
-                                <Search className="!h-5 !w-5" />
+                                <Search className="!h-6 !w-6" />
                             </button>
-                        </div>
+                        )}
                     </div>
 
-                    <div className="md:hidden">
-                        <Link
-                            href="/search"
-                            className="inline-flex cursor-pointer items-center rounded-full p-2 text-second-darkest transition hover:bg-secondary-hover hover:text-darkest"
-                            aria-label="Search"
-                        >
-                            <Search className="!h-6 !w-6" />
-                        </Link>
-                    </div>
-
-                    <div className="flex items-center sm:space-x-3">
+                    <div className={cn(
+                        'flex items-center sm:space-x-3 transition-opacity duration-200',
+                        isMobileSearchExpanded ? 'pointer-events-none opacity-0 md:pointer-events-auto md:opacity-100' : ''
+                    )}>
                         <Link
                             href="/messages"
-                            type="button"
-                            className="relative cursor-pointer rounded-full p-2 text-second-darkest transition hover:bg-secondary-hover hover:text-darkest focus:ring-2 focus:ring-primary focus:outline-none"
+                            className={cn(
+                                'relative cursor-pointer rounded-full p-2 text-second-darkest transition hover:bg-secondary-hover hover:text-darkest focus:ring-2 focus:ring-primary focus:outline-none',
+                                isMobileSearchExpanded && 'hidden md:block'
+                            )}
                             aria-label="Messages"
                         >
                             <MessageCircle className="!h-5 !w-5" />
                         </Link>
 
-                        <NotificationDropdown
-                            notifications={notifications}
-                            unreadCount={unreadCount}
-                            isLoading={isNotificationsLoading}
-                            hasPermission={hasNotificationPermission}
-                            onMarkAsRead={markAsRead}
-                            onMarkAllAsRead={markAllAsRead}
-                            onRequestPermission={requestBrowserPermission}
-                            onNotificationClick={handleNotificationClick}
-                        />
+                        <div className={cn(isMobileSearchExpanded && 'hidden md:block')}>
+                            <NotificationDropdown
+                                notifications={notifications}
+                                unreadCount={unreadCount}
+                                isLoading={isNotificationsLoading}
+                                hasPermission={hasNotificationPermission}
+                                onMarkAsRead={markAsRead}
+                                onMarkAllAsRead={markAllAsRead}
+                                onRequestPermission={requestBrowserPermission}
+                                onNotificationClick={handleNotificationClick}
+                            />
+                        </div>
 
                         <button
                             type="button"
@@ -272,7 +295,7 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
 
                            <button
                                 type="button"
-                                className="flex cursor-pointer items-center sm:gap-2 rounded-full bg-card px-1 sm:px-2 py-1 text-left shadow-sm transition hover:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
+                                className="flex cursor-pointer items-center sm:gap-2 rounded-full bg-card sm:px-2 text-left shadow-sm transition hover:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
                                 onClick={() => setUserMenuOpen((prev) => !prev)}
                             >
                                 {/* Avatar wrapper */}
