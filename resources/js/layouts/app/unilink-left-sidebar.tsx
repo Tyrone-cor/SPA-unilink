@@ -1507,7 +1507,7 @@ export function UnilinkLeftSidebar({
         >
             <div
                 className={cn(
-                    'sidebar-stable absolute top-0 bottom-0 left-0 flex min-h-full w-80 max-w-full -translate-x-full flex-col shadow-lg transition-transform duration-300 xl:flex dark:bg-card',
+                    'sidebar-stable absolute top-0 bottom-0 left-0 flex min-h-full w-80 max-w-full -translate-x-full flex-col shadow-lg transition-transform duration-300 xl:flex bg-card',
                     open && 'translate-x-0',
                 )}
                 onClick={(event) => event.stopPropagation()}

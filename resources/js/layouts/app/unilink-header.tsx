@@ -1,15 +1,16 @@
 import { GlobalSearch } from '@/components/global-search';
 import { NotificationDropdown } from '@/components/notifications';
 import { useNotifications } from '@/hooks/use-notifications';
+import { useConversations } from '@/hooks/use-chat';
 import { UserAvatar } from '@/components/ui/user-avatar';
 import { cn, resolveUrl } from '@/lib/utils';
 import { type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
 import {
     ChevronDown,
-    Grid3X3,
     MessageCircle,
     Search,
+    SquareMenu,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
@@ -62,6 +63,13 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
         userId: auth.user.id,
         enableBrowserNotifications: true,
     });
+
+    // Conversations hook for unread message count
+    const { conversations } = useConversations(auth.user.id);
+    const totalUnreadMessages = useMemo(
+        () => conversations.reduce((sum, conv) => sum + (conv.unread_count || 0), 0),
+        [conversations],
+    );
 
     useEffect(() => {
         function handleClick(event: MouseEvent) {
@@ -125,12 +133,12 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
                             type="button"
                             onClick={onToggleSidebar}
                             className={cn(
-                                'inline-flex h-10 w-10 cursor-pointer -mx-2 mr-1 items-center justify-center rounded-md text-second-darkest transition hover:bg-secondary-hover focus:ring-2 focus:ring-primary focus:outline-none focus:ring-inset xl:hidden',
+                                'inline-flex h-8 w-8 cursor-pointer -mx-1 mr-1 items-center justify-center rounded-md text-second-darkest transition hover:bg-secondary-hover focus:ring-2 focus:ring-primary focus:outline-none focus:ring-inset xl:hidden',
                                 isMobileSearchExpanded && 'hidden md:inline-flex'
                             )}
                             aria-label="Open navigation"
                         >
-                            <Grid3X3 className="!h-6 !w-6" />
+                            <SquareMenu className="!h-7 !w-7" />
                         </button>
 
                         <Link
@@ -256,6 +264,12 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
                             aria-label="Messages"
                         >
                             <MessageCircle className="!h-5 !w-5" />
+                            {/* Unread message badge */}
+                            {totalUnreadMessages > 0 && (
+                                <span className="absolute -top-0.5 -right-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-xs font-bold text-white">
+                                    {totalUnreadMessages > 99 ? '99+' : totalUnreadMessages}
+                                </span>
+                            )}
                         </Link>
 
                         <div className={cn(isMobileSearchExpanded && 'hidden md:block')}>
