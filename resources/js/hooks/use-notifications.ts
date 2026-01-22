@@ -72,7 +72,7 @@ function getNotificationUrl(notification: Notification): string | null {
             break;
         case 'new_chat_message':
             if (data && 'conversation_uuid' in data) {
-                return `/messages/${data.conversation_uuid}`;
+                return `/messages/conversations/${data.conversation_uuid}`;
             }
             break;
         case 'share_reacted':

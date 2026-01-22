@@ -21,6 +21,7 @@ class ProfileController extends Controller
     {
         // If no user specified, show current user's profile
         $profileUser = $user ?? $request->user();
+        $currentUser = $request->user();
 
         // Load user relationships
         $profileUser->load([
@@ -42,6 +43,15 @@ class ProfileController extends Controller
         // Load school and campus relationships
         $profileUser->load(['school', 'campusRelation']);
 
+        // Determine connection status
+        $isConnected = false;
+        $isFollowing = false;
+
+        if ($currentUser && ! $profileUser->is($currentUser)) {
+            $isConnected = $currentUser->isConnectedWith($profileUser);
+            $isFollowing = $currentUser->isFollowingUser($profileUser);
+        }
+
         // Format user data for frontend
         $userData = [
             'id' => $profileUser->id,
@@ -55,6 +65,8 @@ class ProfileController extends Controller
             'role' => $profileUser->role ?? null,
             'created_at' => $profileUser->created_at->format('M Y'),
             'is_own_profile' => auth()->id() === $profileUser->id,
+            'is_connected' => $isConnected,
+            'is_following' => $isFollowing,
             // Academic information
             'school_id' => $profileUser->school_id,
             'school' => $profileUser->school ? [

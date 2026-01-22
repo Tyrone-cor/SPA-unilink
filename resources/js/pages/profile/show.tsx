@@ -24,6 +24,8 @@ interface UserProfile {
     role: string | null;
     created_at: string;
     is_own_profile: boolean;
+    is_connected: boolean;
+    is_following: boolean;
     // Academic information
     school_id: number | null;
     school: { id: number; name: string; code: string } | null;
@@ -553,6 +555,8 @@ export default function ProfileShow({
     );
     const [backgroundPhotoInput, setBackgroundPhotoInput] =
         useState<HTMLInputElement | null>(null);
+    const [isConnected, setIsConnected] = useState(user.is_connected);
+    const [isLoadingConnection, setIsLoadingConnection] = useState(false);
 
     const handleBackgroundPhotoChange = (
         e: React.ChangeEvent<HTMLInputElement>,
@@ -572,6 +576,79 @@ export default function ProfileShow({
     const handleDeleteBackgroundPhoto = () => {
         if (confirm('Are you sure you want to remove your background photo?')) {
             router.delete('/profile/background-photo');
+        }
+    };
+
+    const handleMessage = async () => {
+        try {
+            const token = document.querySelector(
+                'meta[name="csrf-token"]',
+            ) as HTMLMetaElement;
+
+            const response = await fetch(
+                `/messages/conversations/private`,
+                {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-Token': token?.content || '',
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        user_id: user.id,
+                    }),
+                },
+            );
+
+            if (!response.ok) {
+                throw new Error('Failed to start conversation');
+            }
+
+            const data = await response.json();
+            if (data.conversation) {
+                router.visit(
+                    `/messages/${data.conversation.uuid}`,
+                );
+            }
+        } catch (error) {
+            console.error('Message error:', error);
+        }
+    };
+
+    const handleConnect = async () => {
+        setIsLoadingConnection(true);
+        try {
+            const token = document.querySelector(
+                'meta[name="csrf-token"]',
+            ) as HTMLMetaElement;
+
+            const response = await fetch(
+                `/users/${user.id}/toggle-follow`,
+                {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-Token': token?.content || '',
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify({}),
+                },
+            );
+
+            if (!response.ok) {
+                throw new Error('Failed to update connection status');
+            }
+
+            const data = await response.json();
+            if (data.success) {
+                setIsConnected(data.is_connected);
+            }
+        } catch (error) {
+            console.error('Connection error:', error);
+        } finally {
+            setIsLoadingConnection(false);
         }
     };
 
@@ -686,12 +763,30 @@ export default function ProfileShow({
                                     <div className="mt-4 flex space-x-2 sm:mt-0 sm:ml-4">
                                         {!user.is_own_profile ? (
                                             <>
-                                                <button className="hover:bg-opacity-90 inline-flex cursor-pointer items-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white shadow-sm transition-all hover:shadow-md">
+                                                <button
+                                                    onClick={handleMessage}
+                                                    className="hover:bg-opacity-90 inline-flex cursor-pointer items-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white shadow-sm transition-all hover:shadow-md"
+                                                >
                                                     <MessageCircle className="mr-1 h-4 w-4" />
                                                     Message
                                                 </button>
-                                                <button className="cursor-pointer rounded-lg bg-secondary px-4 py-2 text-sm font-medium text-second-darkest transition-all hover:bg-secondary-hover">
-                                                    Connect
+                                                <button
+                                                    onClick={handleConnect}
+                                                    disabled={isLoadingConnection}
+                                                    className="cursor-pointer rounded-lg bg-secondary px-4 py-2 text-sm font-medium text-second-darkest transition-all hover:bg-secondary-hover disabled:opacity-50 disabled:cursor-not-allowed"
+                                                >
+                                                    {isLoadingConnection ? (
+                                                        <>
+                                                            <Loader2 className="mr-1 inline h-4 w-4 animate-spin" />
+                                                            {isConnected
+                                                                ? 'Disconnecting...'
+                                                                : 'Connecting...'}
+                                                        </>
+                                                    ) : isConnected ? (
+                                                        'Disconnect'
+                                                    ) : (
+                                                        'Connect'
+                                                    )}
                                                 </button>
                                             </>
                                         ) : (
