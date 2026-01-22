@@ -162,15 +162,14 @@ describe('profile routing', function () {
         $response->assertOk();
     });
 
-    it('redirects legacy id route to username route', function () {
+    it('blocks legacy id route to prevent username enumeration', function () {
         $user = User::factory()->create(['username' => 'testuser']);
 
         $this->actingAs($user);
 
         $response = $this->get('/user/'.$user->id);
 
-        $response->assertRedirect('/u/testuser');
-        $response->assertStatus(301);
+        $response->assertNotFound();
     });
 
     it('returns 404 for non-existent username', function () {

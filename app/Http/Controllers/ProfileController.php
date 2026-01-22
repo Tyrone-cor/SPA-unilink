@@ -476,16 +476,20 @@ class ProfileController extends Controller
     }
 
     /**
-     * Redirect legacy ID-based profile URL to username-based URL.
+     * Block legacy ID-based profile URL access.
      */
     public function redirectLegacy(int $id): RedirectResponse
     {
-        $user = User::find($id);
+        // Return 404 to prevent username enumeration through ID guessing
+        abort(404);
+    }
 
-        if (! $user || ! $user->username) {
-            abort(404);
-        }
-
-        return redirect()->route('profile.username', ['username' => $user->username], 301);
+    /**
+     * Block /profile/{user} access to prevent username enumeration.
+     */
+    public function redirectToUsername(User $user): RedirectResponse
+    {
+        // Return 404 to prevent username enumeration through ID guessing
+        abort(404);
     }
 }

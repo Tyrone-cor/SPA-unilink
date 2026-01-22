@@ -42,8 +42,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::put('posts/{post:uuid}', [PostController::class, 'update'])->name('posts.update');
     Route::delete('posts/{post:uuid}', [PostController::class, 'destroy'])->name('posts.destroy');
 
-    // Profile routes
-    Route::get('profile/{user?}', [ProfileController::class, 'show'])->name('profile.show');
+    // Profile routes - /profile shows own profile, /profile/{id} redirects to username URL
+    Route::get('profile', [ProfileController::class, 'show'])->name('profile.show');
+    Route::get('profile/{user}', [ProfileController::class, 'redirectToUsername'])->name('profile.redirect');
     Route::patch('profile/background-photo', [ProfileController::class, 'uploadBackgroundPhoto'])->name('profile.background-photo.upload');
     Route::delete('profile/background-photo', [ProfileController::class, 'deleteBackgroundPhoto'])->name('profile.background-photo.delete');
     Route::post('profile/qr-code/generate', [QrCodeController::class, 'generate'])->name('profile.qr-code.generate');
