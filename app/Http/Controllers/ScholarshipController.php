@@ -205,4 +205,24 @@ class ScholarshipController extends Controller
             abort(403, 'Unauthorized to manage scholarships.');
         }
     }
+
+    /**
+     * Redirect numeric ID-based URL to slug-based URL
+     */
+    public function redirectToSlug(int $id): RedirectResponse
+    {
+        $scholarship = Scholarship::findOrFail($id);
+
+        return redirect()->route('scholarships.show', $scholarship->slug, 301);
+    }
+
+    /**
+     * Redirect numeric ID-based edit URL to slug-based URL
+     */
+    public function redirectToSlugEdit(int $id): RedirectResponse
+    {
+        $scholarship = Scholarship::findOrFail($id);
+
+        return redirect()->route('scholarships.edit', $scholarship->slug, 301);
+    }
 }

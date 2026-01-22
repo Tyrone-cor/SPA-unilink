@@ -418,7 +418,7 @@ function ScholarshipCard({
                 {/* Actions */}
                 <div className="flex gap-2">
                     <Button asChild className="flex-1" size="sm">
-                        <Link href={`/scholarships/${scholarship.id}`}>
+                        <Link href={`/scholarships/${scholarship.slug}`}>
                             View Details
                         </Link>
                     </Button>

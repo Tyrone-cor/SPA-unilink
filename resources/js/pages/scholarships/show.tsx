@@ -46,7 +46,7 @@ export default function ScholarshipShow({
     };
 
     const handleDelete = () => {
-        router.delete(`/scholarships/${scholarship.id}`);
+        router.delete(`/scholarships/${scholarship.slug}`);
     };
 
     return (
@@ -55,7 +55,7 @@ export default function ScholarshipShow({
                 { title: 'Scholarships', href: '/scholarships' },
                 {
                     title: scholarship.title,
-                    href: `/scholarships/${scholarship.id}`,
+                    href: `/scholarships/${scholarship.slug}`,
                 },
             ]}
         >
@@ -84,7 +84,7 @@ export default function ScholarshipShow({
                         <div className="flex flex-col sm:flex-row gap-2">
                             <Button asChild variant="outline" size="sm">
                                 <Link
-                                    href={`/scholarships/${scholarship.id}/edit`}
+                                    href={`/scholarships/${scholarship.slug}/edit`}
                                 >
                                     <Pencil className="mr-1 h-4 w-4" />
                                     Edit

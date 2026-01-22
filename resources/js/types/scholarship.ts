@@ -1,6 +1,7 @@
 export interface Scholarship {
     id: number;
     title: string;
+    slug: string;
     description: string;
     amount: number | null;
     provider: string;

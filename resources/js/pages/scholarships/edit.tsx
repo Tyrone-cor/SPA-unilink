@@ -48,7 +48,7 @@ export default function ScholarshipEdit({ scholarship }: ScholarshipEditProps) {
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        put(`/scholarships/${scholarship.id}`);
+        put(`/scholarships/${scholarship.slug}`);
     };
 
     const addEligibilityCriteria = () => {
@@ -98,9 +98,9 @@ export default function ScholarshipEdit({ scholarship }: ScholarshipEditProps) {
                 { title: 'Scholarships', href: '/scholarships' },
                 {
                     title: scholarship.title,
-                    href: `/scholarships/${scholarship.id}`,
+                    href: `/scholarships/${scholarship.slug}`,
                 },
-                { title: 'Edit', href: `/scholarships/${scholarship.id}/edit` },
+                { title: 'Edit', href: `/scholarships/${scholarship.slug}/edit` },
             ]}
         >
             <Head title={`Edit ${scholarship.title}`} />

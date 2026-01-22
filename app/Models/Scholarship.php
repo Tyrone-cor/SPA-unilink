@@ -2,14 +2,19 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Support\Str;
 
 class Scholarship extends Model
 {
+    use HasFactory;
+
     protected $fillable = [
         'title',
+        'slug',
         'description',
         'amount',
         'provider',
@@ -36,6 +41,51 @@ class Scholarship extends Model
             'eligibility_criteria' => 'array',
             'required_documents' => 'array',
         ];
+    }
+
+    /**
+     * Get the route key for the model.
+     */
+    public function getRouteKeyName(): string
+    {
+        return 'slug';
+    }
+
+    /**
+     * Boot the model.
+     */
+    protected static function boot(): void
+    {
+        parent::boot();
+
+        static::creating(function ($scholarship) {
+            if (empty($scholarship->slug)) {
+                $scholarship->slug = static::generateUniqueSlug($scholarship->title);
+            }
+        });
+
+        static::updating(function ($scholarship) {
+            if ($scholarship->isDirty('title') && empty($scholarship->slug)) {
+                $scholarship->slug = static::generateUniqueSlug($scholarship->title);
+            }
+        });
+    }
+
+    /**
+     * Generate a unique slug from the title.
+     */
+    protected static function generateUniqueSlug(string $title): string
+    {
+        $slug = Str::slug($title);
+        $originalSlug = $slug;
+        $count = 1;
+
+        while (static::where('slug', $slug)->exists()) {
+            $slug = $originalSlug.'-'.$count;
+            $count++;
+        }
+
+        return $slug;
     }
 
     /**

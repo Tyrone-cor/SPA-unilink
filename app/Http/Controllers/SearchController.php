@@ -104,7 +104,7 @@ class SearchController extends Controller
             })
             ->where('status', 'active')
             ->where('deadline', '>=', now())
-            ->select(['id', 'title', 'provider', 'deadline', 'amount'])
+            ->select(['id', 'slug', 'title', 'provider', 'deadline', 'amount'])
             ->limit($limit)
             ->get()
             ->map(fn ($scholarship) => [
@@ -113,7 +113,7 @@ class SearchController extends Controller
                 'avatar' => null,
                 'subtitle' => $scholarship->provider,
                 'type' => 'scholarship',
-                'url' => route('scholarships.show', $scholarship->id),
+                'url' => route('scholarships.show', $scholarship->slug),
             ]);
 
         return response()->json([
@@ -225,7 +225,7 @@ class SearchController extends Controller
                     })
                     ->where('status', 'active')
                     ->where('deadline', '>=', now())
-                    ->select(['id', 'title', 'provider', 'deadline', 'amount', 'description'])
+                    ->select(['id', 'slug', 'title', 'provider', 'deadline', 'amount', 'description'])
                     ->orderBy('deadline')
                     ->paginate($type === 'scholarships' ? $perPage : 6, ['*'], 'scholarships_page')
                     ->through(fn ($scholarship) => [
@@ -236,7 +236,7 @@ class SearchController extends Controller
                         'extra' => $scholarship->deadline ? 'Deadline: '.$scholarship->deadline->format('M d, Y') : null,
                         'amount' => $scholarship->amount ? '₱'.number_format($scholarship->amount, 0) : null,
                         'type' => 'scholarship',
-                        'url' => route('scholarships.show', $scholarship->id),
+                        'url' => route('scholarships.show', $scholarship->slug),
                     ]);
             }
         }

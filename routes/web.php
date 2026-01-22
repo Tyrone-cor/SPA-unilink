@@ -188,10 +188,19 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('scholarships', [ScholarshipController::class, 'index'])->name('scholarships.index');
     Route::get('scholarships/create', [ScholarshipController::class, 'create'])->name('scholarships.create');
     Route::post('scholarships', [ScholarshipController::class, 'store'])->name('scholarships.store');
-    Route::get('scholarships/{scholarship}', [ScholarshipController::class, 'show'])->name('scholarships.show');
-    Route::get('scholarships/{scholarship}/edit', [ScholarshipController::class, 'edit'])->name('scholarships.edit');
-    Route::put('scholarships/{scholarship}', [ScholarshipController::class, 'update'])->name('scholarships.update');
-    Route::delete('scholarships/{scholarship}', [ScholarshipController::class, 'destroy'])->name('scholarships.destroy');
+
+    // Backward compatibility: Redirect numeric ID routes to slug-based routes
+    Route::get('scholarships/{id}', [ScholarshipController::class, 'redirectToSlug'])
+        ->where('id', '[0-9]+')
+        ->name('scholarships.redirect');
+    Route::get('scholarships/{id}/edit', [ScholarshipController::class, 'redirectToSlugEdit'])
+        ->where('id', '[0-9]+');
+
+    // Slug-based routes
+    Route::get('scholarships/{scholarship:slug}', [ScholarshipController::class, 'show'])->name('scholarships.show');
+    Route::get('scholarships/{scholarship:slug}/edit', [ScholarshipController::class, 'edit'])->name('scholarships.edit');
+    Route::put('scholarships/{scholarship:slug}', [ScholarshipController::class, 'update'])->name('scholarships.update');
+    Route::delete('scholarships/{scholarship:slug}', [ScholarshipController::class, 'destroy'])->name('scholarships.destroy');
 
     // Chat/Messaging routes
     Route::prefix('messages')->name('chat.')->group(function () {
