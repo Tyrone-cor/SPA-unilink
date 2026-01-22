@@ -11,7 +11,7 @@ import { Loader2 } from 'lucide-react';
 const breadcrumbs: BreadcrumbItem[] = [
     {
         title: 'Dashboard',
-        href: '/dashboard',
+        href: '/',
     },
     {
         title: 'Saved posts',

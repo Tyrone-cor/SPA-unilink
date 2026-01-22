@@ -19,7 +19,7 @@ interface UnilinkHeaderProps {
 }
 
 const mainNav = [
-    { label: 'Home', href: '/dashboard' },
+    { label: 'Home', href: '/' },
     { label: 'My Organizations', href: '/organizations/my' },
     { label: 'My Groups', href: '/groups/my' },
 ];

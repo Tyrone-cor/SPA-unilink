@@ -11,7 +11,7 @@ describe('username registration', function () {
             'password_confirmation' => 'password123',
         ]);
 
-        $response->assertRedirect('/dashboard');
+        $response->assertRedirect('/');
 
         $user = User::where('email', 'test@example.com')->first();
         expect($user)->not->toBeNull();
@@ -200,7 +200,7 @@ describe('username confirmation middleware', function () {
         $this->actingAs($user);
 
         // Test that confirmed users can access protected routes
-        $response = $this->get('/dashboard');
+        $response = $this->get('/');
         $response->assertOk();
     });
 });

@@ -21,10 +21,9 @@ use App\Http\Controllers\UniversityController;
 use App\Http\Controllers\UsernameController;
 use Illuminate\Support\Facades\Route;
 
-Route::redirect('/', '/dashboard')->name('home');
-
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::get('dashboard', DashboardController::class)->name('dashboard');
+    Route::get('/', DashboardController::class)->name('home');
+    Route::redirect('/dashboard', '/')->name('dashboard');
 
     // Search routes
     Route::get('search', [SearchController::class, 'index'])->name('search.index');

@@ -1,7 +1,7 @@
 <?php
 
-it('redirects visitors to the dashboard entry point', function () {
+it('redirects visitors to login when not authenticated', function () {
     $response = $this->get('/');
 
-    $response->assertRedirect('/dashboard');
+    $response->assertRedirect(route('login'));
 });

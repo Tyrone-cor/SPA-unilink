@@ -17,7 +17,7 @@ it('creates a personal post from the dashboard composer', function (): void {
         'content' => 'Hello UniLink!',
     ]);
 
-    $response->assertRedirect(route('dashboard'));
+    $response->assertRedirect(route('home'));
 
     $post = Post::query()->first();
 
@@ -40,7 +40,7 @@ it('stores uploaded media alongside the post', function (): void {
         'attachments' => [UploadedFile::fake()->create('syllabus.pdf', 512)],
     ]);
 
-    $response->assertRedirect(route('dashboard'));
+    $response->assertRedirect(route('home'));
 
     $post = Post::with('fileAttachments')->first();
 

@@ -27,7 +27,7 @@ class EnsureUsernameIsConfirmed
             }
 
             // For web requests, redirect to dashboard with a flag to show the modal
-            return redirect()->route('dashboard')->with('show_username_confirmation', true);
+            return redirect()->route('home')->with('show_username_confirmation', true);
         }
 
         return $next($request);

@@ -192,7 +192,7 @@ class PostController extends Controller
 
         $message = $needsApproval ? 'Post submitted for approval.' : 'Post created successfully!';
 
-        return redirect()->route('dashboard')->with('success', $message);
+        return redirect()->route('home')->with('success', $message);
     }
 
     public function show(Post $post): Response
@@ -354,7 +354,7 @@ class PostController extends Controller
             ]);
         }
 
-        return redirect()->route('dashboard')->with('success', 'Post deleted successfully.');
+        return redirect()->route('home')->with('success', 'Post deleted successfully.');
     }
 
     protected function resolveOrganization(?int $organizationId): ?Organization
