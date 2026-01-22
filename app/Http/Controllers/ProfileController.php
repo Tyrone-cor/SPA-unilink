@@ -161,8 +161,13 @@ class ProfileController extends Controller
             ->get()
             ->map(fn (Share $share) => $this->presentShare($share, $currentUser));
 
-        // Merge and sort by created_at descending
-        $items = $posts->merge($shares)->sortByDesc('created_at')->values();
+        // Combine posts and shares, then sort by created_at descending
+        $items = collect()
+            ->merge($posts)
+            ->merge($shares)
+            ->sortByDesc('created_at')
+            ->values();
+
         $totalItems = $items->count();
 
         // Paginate the combined collection
