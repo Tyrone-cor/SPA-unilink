@@ -568,7 +568,7 @@ function UserCard({ user }: UserCardProps) {
             {/* Action Buttons */}
             <div className="space-y-2">
                 <Button asChild size="sm" className="w-full">
-                    <Link href={`/profile/${user.id}`}>View Profile</Link>
+                    <Link href={user.profile_url}>View Profile</Link>
                 </Button>
                 {user.is_following ? (
                     <Button
@@ -676,7 +676,7 @@ function OfficerCard({ officer }: OfficerCardProps) {
             {/* Action Buttons */}
             <div className="space-y-2">
                 <Button asChild size="sm" className="w-full">
-                    <Link href={`/profile/${officer.id}`}>View Profile</Link>
+                    <Link href={officer.profile_url}>View Profile</Link>
                 </Button>
                 {officer.is_following ? (
                     <Button

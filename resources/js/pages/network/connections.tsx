@@ -128,7 +128,7 @@ export default function Connections({ followers, search }: ConnectionsProps) {
                                 <ArrowRight className="!h-4 !w-4" />
                             </Link>
                             <Button className='bg-secondary hover:bg-secondary-hover' variant="outline" asChild>
-                                <Link href="/profile">Back to Profile</Link>
+                                <Link href={auth.user.profile_url ?? '/profile'}>Back to Profile</Link>
                             </Button>
                         </div>
                     </div>

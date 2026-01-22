@@ -1,4 +1,3 @@
-import { show } from '@/actions/App/Http/Controllers/ProfileController';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -46,7 +45,7 @@ export function UserCard({
         <div className="flex flex-col border-b p-4 transition-colors last:border-b-0 hover:bg-muted/50 sm:flex-row sm:items-center sm:justify-between sm:p-6">
             {/* Profile Info */}
             <div className="flex items-start gap-4 sm:items-center">
-                <Link href={show.url(user.id)}>
+                <Link href={user.profile_url}>
                     <Avatar className="h-14 w-14 shrink-0 sm:h-16 sm:w-16">
                         <AvatarImage
                             src={user.avatar_url || DEFAULT_AVATAR}
@@ -66,7 +65,7 @@ export function UserCard({
                     <div className="flex flex-wrap items-center gap-2">
                         <h3 className="truncate text-base font-semibold text-foreground sm:text-lg">
                             <Link
-                                href={show.url(user.id)}
+                                href={user.profile_url}
                                 className="transition-colors hover:text-primary"
                             >
                                 {user.name}
@@ -178,7 +177,7 @@ export function UserCard({
                     />
                 )}
                 <Button className='bg-secondary hover:bg-secondary-hover' variant="outline" size="sm" asChild>
-                    <Link href={show.url(user.id)}>View</Link>
+                    <Link href={user.profile_url}>View</Link>
                 </Button>
             </div>
         </div>

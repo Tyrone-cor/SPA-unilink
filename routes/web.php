@@ -18,6 +18,7 @@ use App\Http\Controllers\ShareCommentController;
 use App\Http\Controllers\ShareController;
 use App\Http\Controllers\SidebarController;
 use App\Http\Controllers\UniversityController;
+use App\Http\Controllers\UsernameController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/dashboard')->name('home');
@@ -47,6 +48,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('profile/background-photo', [ProfileController::class, 'deleteBackgroundPhoto'])->name('profile.background-photo.delete');
     Route::post('profile/qr-code/generate', [QrCodeController::class, 'generate'])->name('profile.qr-code.generate');
     Route::get('profile/qr-code/download', [QrCodeController::class, 'download'])->name('profile.qr-code.download');
+
+    // Username routes
+    Route::get('api/username/check', [UsernameController::class, 'check'])->name('username.check');
+    Route::get('api/username/suggestions', [UsernameController::class, 'suggestions'])->name('username.suggestions');
+    Route::post('username/confirm', [UsernameController::class, 'confirm'])->name('username.confirm');
 
     // API Routes for School and Campus
     Route::get('api/schools/{school}/campuses', function ($schoolId) {
@@ -237,6 +243,20 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Conversation-specific page (URL-based navigation) - must be LAST as it's a catch-all
         Route::get('/{conversation}', [ChatController::class, 'showPage'])->name('conversation');
     });
+});
+
+// Public profile route using username format (must be outside the auth middleware)
+// This route needs auth but allows viewing profiles without username confirmation
+Route::middleware(['auth', 'verified'])->group(function () {
+    // Username-based profile route: /u/username
+    Route::get('u/{username}', [ProfileController::class, 'showByUsername'])
+        ->name('profile.username')
+        ->where('username', '[a-z][a-z0-9._]*');
+
+    // Legacy ID-based profile redirect (redirects to username-based URL)
+    Route::get('user/{id}', [ProfileController::class, 'redirectLegacy'])
+        ->name('profile.legacy')
+        ->where('id', '[0-9]+');
 });
 
 require __DIR__.'/settings.php';

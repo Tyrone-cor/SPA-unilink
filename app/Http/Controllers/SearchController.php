@@ -49,7 +49,7 @@ class SearchController extends Controller
                 'avatar' => $user->avatar ? \Illuminate\Support\Facades\Storage::disk('public')->url($user->avatar) : null,
                 'subtitle' => $user->course_program,
                 'type' => 'user',
-                'url' => route('profile.show', ['user' => $user->id]),
+                'url' => $user->profile_url,
             ]);
 
         $organizations = Organization::query()
@@ -161,7 +161,7 @@ class SearchController extends Controller
                         'subtitle' => $user->course_program,
                         'extra' => $user->college_department,
                         'type' => 'user',
-                        'url' => route('profile.show', ['user' => $user->id]),
+                        'url' => $user->profile_url,
                     ]);
             }
 

@@ -48,12 +48,17 @@ class HandleInertiaRequests extends Middleware
                 'user' => $user ? [
                     'id' => $user->id,
                     'name' => $user->name,
+                    'username' => $user->username,
                     'email' => $user->email,
                     'avatar' => $user->avatar ? \Storage::disk('public')->url($user->avatar) : null,
                     'background_photo' => $user->background_photo ? \Storage::disk('public')->url($user->background_photo) : null,
+                    'username_confirmed' => $user->hasConfirmedUsername(),
+                    'profile_url' => $user->profile_url,
                 ] : null,
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+            'showUsernameConfirmation' => $request->session()->get('show_username_confirmation', false) ||
+                ($user && ! $user->hasConfirmedUsername()),
         ];
     }
 }

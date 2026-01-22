@@ -1,10 +1,12 @@
 export interface ConnectionUser {
     id: number;
     name: string;
+    username: string;
     email: string;
     bio: string | null;
     avatar: string | null;
     avatar_url: string;
+    profile_url: string;
     connections_count: number;
     connected_count: number;
     posts_count: number;

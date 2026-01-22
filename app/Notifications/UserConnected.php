@@ -26,7 +26,7 @@ class UserConnected extends BaseNotification
 
     public function getUrl(): string
     {
-        return route('profile.show', $this->actor->id);
+        return $this->actor->profile_url;
     }
 
     /**

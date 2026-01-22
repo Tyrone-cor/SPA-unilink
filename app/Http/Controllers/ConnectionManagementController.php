@@ -73,7 +73,7 @@ class ConnectionManagementController extends Controller
                     'avatar_url' => $follower->avatar
                         ? Storage::disk('public')->url($follower->avatar)
                         : '/default-avatar.svg',
-                    'profile_url' => route('profile.show', $follower),
+                    'profile_url' => $follower->profile_url,
                     'has_complete_profile' => $follower->hasCompleteProfile(),
                 ];
             });
@@ -143,7 +143,7 @@ class ConnectionManagementController extends Controller
                     'avatar_url' => $connectedUser->avatar
                         ? Storage::disk('public')->url($connectedUser->avatar)
                         : '/default-avatar.svg',
-                    'profile_url' => route('profile.show', $connectedUser),
+                    'profile_url' => $connectedUser->profile_url,
                     'type' => 'user',
                     'has_complete_profile' => $connectedUser->hasCompleteProfile(),
                 ];
@@ -226,7 +226,7 @@ class ConnectionManagementController extends Controller
                     'avatar_url' => $discoverUser->avatar
                         ? Storage::disk('public')->url($discoverUser->avatar)
                         : '/default-avatar.svg',
-                    'profile_url' => route('profile.show', $discoverUser),
+                    'profile_url' => $discoverUser->profile_url,
                     'connections_count' => $discoverUser->connections()->count(),
                     'type' => 'discover_user',
                     'has_complete_profile' => $discoverUser->hasCompleteProfile(),
@@ -430,12 +430,14 @@ class ConnectionManagementController extends Controller
         return [
             'id' => $user->id,
             'name' => $user->name,
+            'username' => $user->username,
             'email' => $user->email,
             'bio' => $user->bio,
             'avatar' => $user->avatar,
             'avatar_url' => $user->avatar
                 ? Storage::disk('public')->url($user->avatar)
                 : '/default-avatar.svg',
+            'profile_url' => $user->profile_url,
             'connections_count' => $user->connections()->count(),
             'connected_count' => $user->connectedWith()->count(),
             'posts_count' => $user->posts()->count(),

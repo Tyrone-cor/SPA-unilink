@@ -372,7 +372,9 @@ class UniversityController extends Controller
         return [
             'id' => $user->id,
             'name' => $user->name,
+            'username' => $user->username,
             'avatar' => $user->avatar ? Storage::disk('public')->url($user->avatar) : null,
+            'profile_url' => $user->profile_url,
             'course_program' => $user->course_program,
             'year_level' => $user->year_level,
             'college_department' => $user->college_department,

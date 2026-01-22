@@ -3,6 +3,7 @@
 namespace App\Actions\Fortify;
 
 use App\Models\User;
+use App\Services\UsernameService;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Laravel\Fortify\Contracts\CreatesNewUsers;
@@ -10,6 +11,8 @@ use Laravel\Fortify\Contracts\CreatesNewUsers;
 class CreateNewUser implements CreatesNewUsers
 {
     use PasswordValidationRules;
+
+    public function __construct(protected UsernameService $usernameService) {}
 
     /**
      * Validate and create a newly registered user.
@@ -30,8 +33,12 @@ class CreateNewUser implements CreatesNewUsers
             'password' => $this->passwordRules(),
         ])->validate();
 
+        // Generate a unique username from the user's name
+        $username = $this->usernameService->generateFromName($input['name']);
+
         return User::create([
             'name' => $input['name'],
+            'username' => $username,
             'email' => $input['email'],
             'password' => $input['password'],
         ]);

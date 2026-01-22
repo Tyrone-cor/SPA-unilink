@@ -27,15 +27,19 @@ export interface SharedData {
     quote: { message: string; author: string };
     auth: Auth;
     sidebarOpen: boolean;
+    showUsernameConfirmation?: boolean;
     [key: string]: unknown;
 }
 
 export interface User {
     id: number;
     name: string;
+    username?: string;
     email: string;
     avatar?: string;
     email_verified_at: string | null;
+    username_confirmed?: boolean;
+    profile_url?: string;
     two_factor_enabled?: boolean;
     created_at: string;
     updated_at: string;

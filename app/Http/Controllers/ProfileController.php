@@ -6,6 +6,7 @@ use App\Models\Attachment;
 use App\Models\Post;
 use App\Models\Share;
 use App\Models\User;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Storage;
@@ -457,5 +458,34 @@ class ProfileController extends Controller
         $path = Storage::disk('public')->path($user->qr_code_path);
 
         return response()->download($path, 'qr_code_'.$user->id.'.png');
+    }
+
+    /**
+     * Display profile by username.
+     */
+    public function showByUsername(Request $request, string $username): Response|RedirectResponse
+    {
+        $user = User::where('username', $username)->first();
+
+        if (! $user) {
+            abort(404);
+        }
+
+        // Delegate to the existing show method
+        return $this->show($request, $user);
+    }
+
+    /**
+     * Redirect legacy ID-based profile URL to username-based URL.
+     */
+    public function redirectLegacy(int $id): RedirectResponse
+    {
+        $user = User::find($id);
+
+        if (! $user || ! $user->username) {
+            abort(404);
+        }
+
+        return redirect()->route('profile.username', ['username' => $user->username], 301);
     }
 }

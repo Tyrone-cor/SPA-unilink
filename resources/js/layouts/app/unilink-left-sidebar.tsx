@@ -751,10 +751,10 @@ export function UnilinkLeftSidebar({
 
     const profileLink = (
         <Link
-            href="/profile"
+            href={auth.user.profile_url ?? '/profile'}
             className={cn(
                 'theme-transition flex cursor-pointer items-center rounded-lg px-3 py-2 text-sm font-medium',
-                isActive('/profile')
+                isActive('/profile') || url.startsWith('/@')
                     ? 'bg-secondary text-primary dark:text-primary'
                     : 'text-darkest hover:bg-secondary hover:text-primary',
             )}

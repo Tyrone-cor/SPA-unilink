@@ -61,7 +61,7 @@ class SidebarController extends Controller
                     'avatar_url' => $user->avatar
                         ? Storage::disk('public')->url($user->avatar)
                         : '/default-avatar.svg',
-                    'profile_url' => route('profile.show', $user),
+                    'profile_url' => $user->profile_url,
                     'connections_count' => $user->followers_count ?? 0,
                     'posts_count' => $user->posts_count ?? 0,
                     'mutual_connections_count' => $mutualConnectionsCount,

@@ -1,3 +1,4 @@
+import { UsernameConfirmationModal } from '@/components/username-confirmation-modal';
 import { cn } from '@/lib/utils';
 import { type BreadcrumbItem } from '@/types';
 import { type PropsWithChildren, useState } from 'react';
@@ -66,6 +67,9 @@ export default function AppSidebarLayout({
                 open={mobileSidebarOpen}
                 onClose={() => setMobileSidebarOpen(false)}
             />
+
+            {/* Username confirmation modal - shown on first login */}
+            <UsernameConfirmationModal />
         </div>
     );
 }

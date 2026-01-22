@@ -81,7 +81,9 @@ export interface CampusGroup {
 export interface CampusStudent {
     id: number;
     name: string;
+    username: string;
     avatar: string | null;
+    profile_url: string;
     course_program: string | null;
     year_level: string | null;
     college_department: string | null;

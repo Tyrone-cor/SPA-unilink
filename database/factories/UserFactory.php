@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Services\UsernameService;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
 
@@ -22,16 +23,30 @@ class UserFactory extends Factory
      */
     public function definition(): array
     {
+        $name = fake()->name();
+
         return [
-            'name' => fake()->name(),
+            'name' => $name,
+            'username' => $this->generateUsername($name),
             'email' => fake()->unique()->safeEmail(),
             'email_verified_at' => now(),
+            'username_confirmed_at' => now(),
             'password' => static::$password ??= 'password',
             'remember_token' => Str::random(10),
             'two_factor_secret' => Str::random(10),
             'two_factor_recovery_codes' => Str::random(10),
             'two_factor_confirmed_at' => now(),
         ];
+    }
+
+    /**
+     * Generate a unique username from a name.
+     */
+    protected function generateUsername(string $name): string
+    {
+        $usernameService = app(UsernameService::class);
+
+        return $usernameService->generateFromName($name);
     }
 
     /**
@@ -53,6 +68,16 @@ class UserFactory extends Factory
             'two_factor_secret' => null,
             'two_factor_recovery_codes' => null,
             'two_factor_confirmed_at' => null,
+        ]);
+    }
+
+    /**
+     * Indicate that the user has not confirmed their username.
+     */
+    public function unconfirmedUsername(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'username_confirmed_at' => null,
         ]);
     }
 }

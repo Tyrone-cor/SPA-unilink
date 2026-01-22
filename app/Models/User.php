@@ -74,6 +74,7 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'username_confirmed_at' => 'datetime',
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
             'birthdate' => 'date',
@@ -85,6 +86,63 @@ class User extends Authenticatable
             'notifications_enabled' => 'boolean',
             'browser_notifications_enabled' => 'boolean',
         ];
+    }
+
+    /**
+     * Check if the user has confirmed their username.
+     */
+    public function hasConfirmedUsername(): bool
+    {
+        return $this->username_confirmed_at !== null;
+    }
+
+    /**
+     * Mark the username as confirmed.
+     */
+    public function confirmUsername(): bool
+    {
+        return $this->forceFill([
+            'username_confirmed_at' => now(),
+        ])->save();
+    }
+
+    /**
+     * Get the public profile URL for this user.
+     */
+    public function getProfileUrlAttribute(): string
+    {
+        return $this->username
+            ? route('profile.username', ['username' => $this->username])
+            : route('profile.show', ['user' => $this->id]);
+    }
+
+    /**
+     * Get the route key for the model.
+     * This allows route model binding to use username.
+     */
+    public function getRouteKeyName(): string
+    {
+        return 'username';
+    }
+
+    /**
+     * Retrieve the model for a bound value.
+     * Supports both username and ID for backward compatibility.
+     */
+    public function resolveRouteBinding($value, $field = null): ?self
+    {
+        // If field is explicitly set, use parent behavior
+        if ($field !== null) {
+            return parent::resolveRouteBinding($value, $field);
+        }
+
+        // Try to find by username first (if value is not numeric)
+        if (! is_numeric($value)) {
+            return $this->where('username', $value)->first();
+        }
+
+        // Fall back to ID for backward compatibility
+        return $this->where('id', $value)->first();
     }
 
     public function posts(): HasMany
