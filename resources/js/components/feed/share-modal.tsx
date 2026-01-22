@@ -238,25 +238,10 @@ export function ShareModal({
             });
         }
 
-        // Record the external share (doesn't add to feed, just increments count)
-        // Use the original post's UUID for shared posts, otherwise use the post's UUID
-        const postUuidForTracking = post.originalPostUuid || post.uuid;
-        fetch(shareExternal.url(postUuidForTracking), {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN':
-                    document
-                        .querySelector('meta[name="csrf-token"]')
-                        ?.getAttribute('content') || '',
-            },
-            body: JSON.stringify({ platform }),
-        })
-            .then((res) => res.json())
-            .then((result) => {
-                // External shares don't add to feed, but we could update the share count
-                // For now, we don't need to do anything special
-            });
+        // Note: We don't record external shares since we can't verify if the user
+        // actually completed the share action on the external platform.
+        // External shares are for sharing outside UniLink and should not create
+        // internal share records that appear in feeds.
     };
 
     const selectedOption = VISIBILITY_OPTIONS.find(

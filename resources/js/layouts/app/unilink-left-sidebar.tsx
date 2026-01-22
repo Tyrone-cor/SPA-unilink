@@ -1472,13 +1472,13 @@ export function UnilinkLeftSidebar({
                 </Link>
             </div>
 
-            <div className=" flex items-center border-t px-4 py-4">
+            <div className=" flex rounded-lg items-center border-t px-4 py-4 hover:bg-secondary hover:text-primary">
                 <LogOut className="!h-6 !w-6" />
                 <Link
                     href="/logout"
                     method="post"
                     as="button"
-                    className="flex w-full items-center rounded-lg px-3 py-2 text-left text-sm font-medium text-darkest transition hover:bg-secondary hover:text-primary"
+                    className="flex w-full items-center px-3 py-2 text-left text-sm font-medium text-darkest transition hover:text-primary"
                     onClick={onClose}
                 >
                     Logout
