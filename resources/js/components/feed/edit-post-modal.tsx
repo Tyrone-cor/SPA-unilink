@@ -141,7 +141,8 @@ export function EditPostModal({
             return;
         }
 
-        const numericId = post.id.replace(/^(post|share)_/, '');
+        // Use uuid for the route (required by posts/{post:uuid})
+        const postIdentifier = post.uuid ?? post.id.replace(/^(post|share)_/, '');
 
         const csrfToken = document
             .querySelector('meta[name="csrf-token"]')
@@ -188,7 +189,7 @@ export function EditPostModal({
         });
 
         try {
-            const response = await fetch(`/posts/${numericId}`, {
+            const response = await fetch(`/posts/${postIdentifier}`, {
                 method: 'POST',
                 headers: {
                     Accept: 'application/json',
