@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Scholarship;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateScholarshipRequest extends FormRequest
 {
@@ -50,6 +52,7 @@ class UpdateScholarshipRequest extends FormRequest
             'eligibility_criteria.*' => ['string', 'max:255'],
             'required_documents' => ['nullable', 'array'],
             'required_documents.*' => ['string', 'max:255'],
+            'visibility' => ['nullable', Rule::in(Scholarship::VISIBILITY_OPTIONS)],
         ];
     }
 

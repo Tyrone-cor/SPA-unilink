@@ -196,6 +196,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('scholarships/{id}/edit', [ScholarshipController::class, 'redirectToSlugEdit'])
         ->where('id', '[0-9]+');
 
+    // Scholarship comment routes (use numeric ID, not slug)
+    Route::get('scholarships/{scholarshipId}/comments', [\App\Http\Controllers\ScholarshipCommentController::class, 'index'])
+        ->where('scholarshipId', '[0-9]+')
+        ->name('scholarships.comments.index');
+    Route::post('scholarships/{scholarshipId}/comments', [\App\Http\Controllers\ScholarshipCommentController::class, 'store'])
+        ->where('scholarshipId', '[0-9]+')
+        ->name('scholarships.comments.store');
+
     // Slug-based routes
     Route::get('scholarships/{scholarship:slug}', [ScholarshipController::class, 'show'])->name('scholarships.show');
     Route::get('scholarships/{scholarship:slug}/edit', [ScholarshipController::class, 'edit'])->name('scholarships.edit');

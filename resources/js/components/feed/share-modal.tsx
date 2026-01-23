@@ -60,6 +60,8 @@ interface PostData {
     id: number;
     uuid: string;
     originalPostUuid?: string; // For shared posts, this contains the original post's UUID
+    kind?: 'post' | 'share' | 'scholarship'; // Type of the item being shared
+    scholarshipSlug?: string; // Slug for scholarship items
     title?: string;
     content?: string;
     user?: PostAuthor;
@@ -208,9 +210,15 @@ export function ShareModal({
     const handleExternalShare = (
         platform: 'facebook' | 'twitter' | 'linkedin' | 'copy_link',
     ) => {
-        // Use the original post's UUID for shared posts, otherwise use the post's UUID
-        const postUuid = post.originalPostUuid || post.uuid;
-        const postUrl = `${window.location.origin}/posts/${postUuid}`;
+        // Generate the correct URL based on item type
+        let postUrl: string;
+        if (post.kind === 'scholarship' && post.scholarshipSlug) {
+            postUrl = `${window.location.origin}/scholarships/${post.scholarshipSlug}`;
+        } else {
+            // Use the original post's UUID for shared posts, otherwise use the post's UUID
+            const postUuid = post.originalPostUuid || post.uuid;
+            postUrl = `${window.location.origin}/posts/${postUuid}`;
+        }
 
         // Open share window
         if (platform === 'facebook') {

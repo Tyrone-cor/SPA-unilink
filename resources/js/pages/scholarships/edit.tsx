@@ -1,11 +1,18 @@
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/app-layout';
 import { Scholarship } from '@/types/scholarship';
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ArrowLeft, Plus, Trash2 } from 'lucide-react';
+import { ArrowLeft, Globe, Plus, School, Trash2 } from 'lucide-react';
 
 interface ScholarshipEditProps {
     scholarship: Scholarship;
@@ -22,7 +29,23 @@ interface FormData {
     required_documents: string[];
     application_process: string;
     application_url: string;
+    visibility: 'public' | 'same_school_only';
 }
+
+const VISIBILITY_OPTIONS = [
+    {
+        value: 'public',
+        label: 'Public',
+        description: 'Visible to all users',
+        icon: Globe,
+    },
+    {
+        value: 'same_school_only',
+        label: 'Same School Only',
+        description: 'Visible only to users from the same school',
+        icon: School,
+    },
+] as const;
 
 export default function ScholarshipEdit({ scholarship }: ScholarshipEditProps) {
     const { data, setData, put, processing, errors } = useForm<FormData>({
@@ -44,6 +67,7 @@ export default function ScholarshipEdit({ scholarship }: ScholarshipEditProps) {
                 : [''],
         application_process: scholarship.application_process,
         application_url: scholarship.application_url || '',
+        visibility: scholarship.visibility || 'public',
     });
 
     const handleSubmit = (e: React.FormEvent) => {
@@ -256,6 +280,54 @@ export default function ScholarshipEdit({ scholarship }: ScholarshipEditProps) {
                                         </p>
                                     )}
                                 </div>
+                            </div>
+
+                            {/* Visibility */}
+                            <div>
+                                <Label htmlFor="visibility">Visibility</Label>
+                                <Select
+                                    value={data.visibility}
+                                    onValueChange={(
+                                        value: 'public' | 'same_school_only',
+                                    ) => setData('visibility', value)}
+                                >
+                                    <SelectTrigger
+                                        id="visibility"
+                                        className={
+                                            errors.visibility
+                                                ? 'border-red-500'
+                                                : ''
+                                        }
+                                    >
+                                        <SelectValue placeholder="Select visibility" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {VISIBILITY_OPTIONS.map((option) => (
+                                            <SelectItem
+                                                key={option.value}
+                                                value={option.value}
+                                            >
+                                                <div className="flex items-center gap-2">
+                                                    <option.icon className="h-4 w-4 text-muted-foreground" />
+                                                    <span>{option.label}</span>
+                                                </div>
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                                <p className="mt-1 text-xs text-muted-foreground">
+                                    {
+                                        VISIBILITY_OPTIONS.find(
+                                            (opt) =>
+                                                opt.value === data.visibility,
+                                        )?.description
+                                    }
+                                </p>
+                                {errors.visibility && (
+                                    <p className="mt-1 text-sm text-red-600">
+                                        {errors.visibility}
+                                    </p>
+                                )}
                             </div>
                         </div>
                     </div>

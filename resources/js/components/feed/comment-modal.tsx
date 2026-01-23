@@ -49,13 +49,18 @@ export function CommentModal({
     );
 
     // Determine entity type from post.kind
-    const entityType = post.kind === 'share' ? 'share' : 'post';
+    const entityType: 'post' | 'share' | 'scholarship' =
+        post.kind === 'share'
+            ? 'share'
+            : post.kind === 'scholarship'
+              ? 'scholarship'
+              : 'post';
 
-    // Use UUID for posts, numeric ID for shares
+    // Use UUID for posts, numeric ID for shares and scholarships
     const postIdentifier =
         entityType === 'post' && post.uuid
             ? post.uuid
-            : post.id.replace(/^(post|share)_/, '');
+            : post.id.replace(/^(post|share|scholarship)_/, '');
 
     const topReactions = Object.entries(post.reactionCounts)
         .sort(([, a], [, b]) => b - a)

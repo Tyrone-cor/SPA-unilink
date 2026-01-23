@@ -111,7 +111,7 @@ interface CommentSectionProps {
     formOnly?: boolean;
     onCommentAdded?: (comment: CommentData) => void;
     onCommentsCountChange?: (nextCount: number) => void;
-    entityType?: 'post' | 'share'; // Determines which API to use
+    entityType?: 'post' | 'share' | 'scholarship'; // Determines which API to use
 }
 
 export function CommentSection({
@@ -198,10 +198,14 @@ export function CommentSection({
         setIsLoading(true);
         try {
             // Use different endpoint based on entity type
-            const endpoint =
-                entityType === 'share'
-                    ? `/shares/${postId}/comments?sort=${sortBy}`
-                    : `/posts/${postId}/comments?sort=${sortBy}`;
+            let endpoint: string;
+            if (entityType === 'share') {
+                endpoint = `/shares/${postId}/comments?sort=${sortBy}`;
+            } else if (entityType === 'scholarship') {
+                endpoint = `/scholarships/${postId}/comments?sort=${sortBy}`;
+            } else {
+                endpoint = `/posts/${postId}/comments?sort=${sortBy}`;
+            }
 
             const response = await fetch(endpoint, {
                 headers: {
@@ -238,10 +242,14 @@ export function CommentSection({
 
         try {
             // Use different endpoint based on entity type
-            const endpoint =
-                entityType === 'share'
-                    ? `/shares/${postId}/comments`
-                    : `/posts/${postId}/comments`;
+            let endpoint: string;
+            if (entityType === 'share') {
+                endpoint = `/shares/${postId}/comments`;
+            } else if (entityType === 'scholarship') {
+                endpoint = `/scholarships/${postId}/comments`;
+            } else {
+                endpoint = `/posts/${postId}/comments`;
+            }
 
             const response = await fetch(endpoint, {
                 method: 'POST',
@@ -277,10 +285,14 @@ export function CommentSection({
 
         try {
             // Use different endpoint based on entity type
-            const endpoint =
-                entityType === 'share'
-                    ? `/shares/${postId}/comments`
-                    : `/posts/${postId}/comments`;
+            let endpoint: string;
+            if (entityType === 'share') {
+                endpoint = `/shares/${postId}/comments`;
+            } else if (entityType === 'scholarship') {
+                endpoint = `/scholarships/${postId}/comments`;
+            } else {
+                endpoint = `/posts/${postId}/comments`;
+            }
 
             const response = await fetch(endpoint, {
                 method: 'POST',

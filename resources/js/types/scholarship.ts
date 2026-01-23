@@ -12,6 +12,7 @@ export interface Scholarship {
     eligibility_criteria: string[] | null;
     required_documents: string[] | null;
     status: 'active' | 'expired' | 'draft';
+    visibility: 'public' | 'same_school_only';
     created_by: number;
     created_at: string;
     updated_at: string;

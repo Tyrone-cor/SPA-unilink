@@ -9,6 +9,7 @@ import {
     ReactionIcon,
     ReactionType,
 } from '@/components/feed/reactions';
+import { ScholarshipPostCard } from '@/components/feed/scholarship-post-card';
 import { ShareModal } from '@/components/feed/share-modal';
 import { SharedPostCard } from '@/components/feed/shared-post-card';
 import {
@@ -69,6 +70,9 @@ import React, {
     useRef,
     useState,
 } from 'react';
+
+// Re-export ScholarshipPostCard for convenience
+export { ScholarshipPostCard } from '@/components/feed/scholarship-post-card';
 
 interface UnilinkFeedProps {
     items: FeedItem[];
@@ -209,13 +213,13 @@ export function UnilinkFeed({
 
             for (const item of feedItems) {
                 const postType = item.type;
-                // Use UUID for posts, numeric ID for shares
+                // Use UUID for posts, numeric ID for shares and scholarships
                 const postId =
                     postType === 'post' && (item.data as any)?.uuid
                         ? (item.data as any).uuid
                         : String(
                               item.id ?? (item.data as any)?.id,
-                          ).replace(/^(post|share)_/, '');
+                          ).replace(/^(post|share|scholarship)_/, '');
                 const cacheKey = `${postType}_${postId}`;
 
                 // Only fetch if we haven't already fetched this post's comment count
@@ -227,10 +231,14 @@ export function UnilinkFeed({
 
             // Fetch all new posts in parallel for better performance
             const fetchPromises = postsToFetch.map(({ postId, postType }) => {
-                const endpoint =
-                    postType === 'share'
-                        ? `/shares/${postId}/comments`
-                        : `/posts/${postId}/comments`;
+                let endpoint: string;
+                if (postType === 'share') {
+                    endpoint = `/shares/${postId}/comments`;
+                } else if (postType === 'scholarship') {
+                    endpoint = `/scholarships/${postId}/comments`;
+                } else {
+                    endpoint = `/posts/${postId}/comments`;
+                }
 
                 return fetch(endpoint, {
                     headers: {
@@ -296,15 +304,15 @@ export function UnilinkFeed({
 
     const handleReaction = useCallback(
         async (postId: string, type: ReactionType, kind: FeedItemType) => {
-            // Extract numeric ID from prefixed ID (e.g., "post_1" -> "1")
-            const numericId = postId.replace(/^(post|share)_/, '');
+            // Extract numeric ID from prefixed ID (e.g., "post_1" -> "1", "scholarship_1" -> "1")
+            const numericId = postId.replace(/^(post|share|scholarship)_/, '');
 
             // Optimistic update
             setFeedItems((prev) => {
                 return prev.map((item) => {
                     const itemNumericId = String(
                         item.id ?? item.data?.id,
-                    ).replace(/^(post|share)_/, '');
+                    ).replace(/^(post|share|scholarship)_/, '');
                     if (itemNumericId !== numericId || item.type !== kind) {
                         return item;
                     }
@@ -348,13 +356,19 @@ export function UnilinkFeed({
 
             try {
                 const url = toggleReaction.url();
+                // Map frontend kind to backend reactable_type
+                const reactableTypeMap: Record<FeedItemType, string> = {
+                    post: 'post',
+                    share: 'share',
+                    scholarship: 'scholarship',
+                };
                 const response = await fetch(url, {
                     method: 'POST',
                     headers: getFetchHeaders(),
                     credentials: 'include',
                     body: JSON.stringify({
                         reactable_id: numericId,
-                        reactable_type: kind === 'share' ? 'share' : 'post',
+                        reactable_type: reactableTypeMap[kind],
                         type,
                     }),
                 });
@@ -388,14 +402,19 @@ export function UnilinkFeed({
     );
 
     const handleDeletePost = useCallback(async (post: NormalizedFeedItem) => {
-        const numericId = post.id.replace(/^(post|share)_/, '');
-        const itemType = post.kind; // 'post' or 'share'
+        const numericId = post.id.replace(/^(post|share|scholarship)_/, '');
+        const itemType = post.kind; // 'post', 'share', or 'scholarship'
 
-        if (!window.confirm('Delete this post? This cannot be undone.')) {
+        const deleteMessage =
+            itemType === 'scholarship'
+                ? 'Delete this scholarship? This cannot be undone.'
+                : 'Delete this post? This cannot be undone.';
+
+        if (!window.confirm(deleteMessage)) {
             return;
         }
 
-        // Optimistic remove - only remove the specific item (post OR share)
+        // Optimistic remove - only remove the specific item (post OR share OR scholarship)
         setFeedItems(
             (prev) =>
                 prev
@@ -435,10 +454,17 @@ export function UnilinkFeed({
         );
 
         try {
-            const endpoint =
-                itemType === 'share'
-                    ? `/shares/${numericId}`
-                    : `/posts/${numericId}`;
+            let endpoint: string;
+            if (itemType === 'scholarship') {
+                // Scholarships use slug-based routes, so we need the slug
+                // For now, use the numeric ID and let the backend handle it
+                endpoint = `/scholarships/${post.scholarship?.slug ?? numericId}`;
+            } else if (itemType === 'share') {
+                endpoint = `/shares/${numericId}`;
+            } else {
+                endpoint = `/posts/${numericId}`;
+            }
+
             const response = await fetch(endpoint, {
                 method: 'DELETE',
                 headers: getFetchHeaders(false),
@@ -456,6 +482,14 @@ export function UnilinkFeed({
 
     const handleToggleSavePost = useCallback(
         async (post: NormalizedFeedItem) => {
+            // Scholarships don't support saving yet
+            if (post.kind === 'scholarship') {
+                console.info(
+                    '[Post Save] Scholarship saving not yet implemented',
+                );
+                return;
+            }
+
             const numericId = post.id.replace(/^(post|share)_/, '');
 
             try {
@@ -570,7 +604,37 @@ export function UnilinkFeed({
                 {filtered.length === 0 ? (
                     <EmptyFeedState />
                 ) : (
-                    filtered.map((post) => (
+                    filtered.map((post) =>
+                        post.kind === 'scholarship' ? (
+                            <ScholarshipPostCard
+                                key={post.id}
+                                post={post}
+                                onReact={(type) =>
+                                    handleReaction(post.id, type, post.kind)
+                                }
+                                onCommentClick={() => {
+                                    setSelectedPost(post);
+                                    setCommentModalOpen(true);
+                                }}
+                                onEdit={() => {
+                                    if (post.canEdit && post.scholarship?.slug) {
+                                        window.location.href = `/scholarships/${post.scholarship.slug}/edit`;
+                                    }
+                                }}
+                                onDelete={() => {
+                                    if (post.canDelete) {
+                                        handleDeletePost(post);
+                                    }
+                                }}
+                                onToggleSave={() => {
+                                    handleToggleSavePost(post);
+                                }}
+                                onShareClick={() => {
+                                    setSharePost(post);
+                                    setShareModalOpen(true);
+                                }}
+                            />
+                        ) : (
                         <PostCard
                             key={post.id}
                             post={post}
@@ -677,7 +741,8 @@ export function UnilinkFeed({
                                 }
                             }}
                         />
-                    ))
+                        )
+                    )
                 )}
             </div>
 
@@ -806,9 +871,11 @@ export function UnilinkFeed({
                         setSharePost(null);
                     }}
                     post={{
-                        id: sharePost.postId ?? Number(sharePost.id.replace(/^(post|share)_/, '')),
+                        id: sharePost.postId ?? Number(sharePost.id.replace(/^(post|share|scholarship)_/, '')),
                         uuid: sharePost.uuid ?? '',
                         originalPostUuid: sharePost.share?.uuid, // Pass original post UUID for shared posts
+                        kind: sharePost.kind, // Pass the item type for URL generation
+                        scholarshipSlug: sharePost.scholarship?.slug, // Pass scholarship slug for scholarship items
                         // For shares, use the original post's data from sharePost.share
                         title: sharePost.kind === 'share' && sharePost.share ? sharePost.share.title : sharePost.title,
                         content: sharePost.kind === 'share' && sharePost.share ? sharePost.share.body : sharePost.body,
@@ -1774,6 +1841,24 @@ function normalizeFeedItem(item: FeedItem): NormalizedFeedItem {
     const facebookEmbedUrl =
         (data.facebook_embed_url as string | undefined) ?? undefined;
 
+    // Handle scholarship-specific data
+    const scholarship =
+        item.type === 'scholarship'
+            ? {
+                  slug: (data.slug as string) ?? '',
+                  provider: (data.provider as string) ?? '',
+                  amount: (data.amount as number | null) ?? null,
+                  deadline: (data.deadline as string) ?? '',
+                  applicationUrl:
+                      (data.application_url as string | null) ?? null,
+                  eligibilityCriteria:
+                      (data.eligibility_criteria as string[] | null) ?? null,
+                  requiredDocuments:
+                      (data.required_documents as string[] | null) ?? null,
+                  visibility: (data.visibility as string | undefined) ?? 'public',
+              }
+            : undefined;
+
     return {
         id: `${item.type}_${String(item.id ?? data.id ?? cryptoRandomId())}`,
         postId: Number(data.id),
@@ -1821,6 +1906,7 @@ function normalizeFeedItem(item: FeedItem): NormalizedFeedItem {
         rawImages,
         status,
         facebookEmbedUrl,
+        scholarship,
     };
 }
 

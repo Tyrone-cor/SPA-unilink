@@ -7,6 +7,7 @@ use App\Events\PostReactionAdded;
 use App\Events\ShareReactionAdded;
 use App\Models\Post;
 use App\Models\Reaction;
+use App\Models\Scholarship;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -16,7 +17,7 @@ class ReactionController extends Controller
     {
         $validated = $request->validate([
             'reactable_id' => 'required|integer',
-            'reactable_type' => 'required|string|in:post,comment,share',
+            'reactable_type' => 'required|string|in:post,comment,share,scholarship',
             'type' => ['required', Rule::in(Reaction::getAvailableTypes())],
         ]);
 
@@ -25,6 +26,7 @@ class ReactionController extends Controller
             'post' => Post::class,
             'comment' => \App\Models\Comment::class,
             'share' => \App\Models\Share::class,
+            'scholarship' => Scholarship::class,
         ];
         $modelClass = $modelMap[$validated['reactable_type']];
         $model = $modelClass::findOrFail($validated['reactable_id']);
@@ -74,6 +76,7 @@ class ReactionController extends Controller
             'post' => event(new PostReactionAdded($user, $model, $reaction)),
             'comment' => event(new CommentReactionAdded($user, $model, $reaction)),
             'share' => event(new ShareReactionAdded($user, $model, $reaction)),
+            'scholarship' => null, // Scholarships don't dispatch reaction notifications yet
         };
     }
 }

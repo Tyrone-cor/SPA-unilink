@@ -1,10 +1,40 @@
-export type FeedItemType = 'post' | 'share';
+export type FeedItemType = 'post' | 'share' | 'scholarship';
 
 export interface FeedItem {
     id?: number | string;
     type: FeedItemType;
     data: Record<string, unknown>;
     created_at?: string;
+}
+
+/**
+ * Scholarship-specific data for feed items
+ */
+export interface ScholarshipFeedData {
+    id: number;
+    slug: string;
+    title: string;
+    description: string;
+    provider: string;
+    amount: number | null;
+    deadline: string;
+    status: 'active' | 'expired' | 'draft';
+    application_url: string | null;
+    eligibility_criteria: string[] | null;
+    required_documents: string[] | null;
+    creator?: {
+        id: number;
+        name: string;
+        avatar?: string;
+    };
+    reactions_count?: number;
+    comments_count?: number;
+    shares_count?: number;
+    current_user_reaction?: string | null;
+    reaction_counts?: Record<string, number>;
+    can_edit?: boolean;
+    can_delete?: boolean;
+    is_saved?: boolean;
 }
 
 /**
@@ -80,6 +110,17 @@ export interface NormalizedFeedItem {
     rawImages?: string[];
     status?: string;
     facebookEmbedUrl?: string | null;
+    // Scholarship-specific fields
+    scholarship?: {
+        slug: string;
+        provider: string;
+        amount: number | null;
+        deadline: string;
+        applicationUrl: string | null;
+        eligibilityCriteria: string[] | null;
+        requiredDocuments: string[] | null;
+        visibility?: string;
+    };
 }
 
 export interface PostComposerOptions {

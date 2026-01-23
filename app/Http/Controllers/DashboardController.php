@@ -7,6 +7,7 @@ use App\Models\Group;
 use App\Models\Organization;
 use App\Models\Post;
 use App\Models\PostMethod;
+use App\Models\Scholarship;
 use App\Models\Share;
 use App\Models\Tag;
 use App\Models\User;
@@ -37,7 +38,7 @@ class DashboardController extends Controller
     protected function resolveFilters(Request $request): array
     {
         $type = $request->get('type', 'all');
-        $allowedTypes = ['all', 'posts', 'shares'];
+        $allowedTypes = ['all', 'posts', 'shares', 'scholarships'];
         $orgFilter = $request->string('organization_filter')->trim()->toString();
 
         return [
@@ -97,6 +98,18 @@ class DashboardController extends Controller
                 ->map(fn (Share $share) => $this->presentShare($share));
 
             $items = $items->merge($shares);
+        }
+
+        // Include scholarships in the feed
+        if ($filters['type'] === 'all' || $filters['type'] === 'scholarships') {
+            $scholarshipsQuery = $this->applyScholarshipFilters($filters, $user);
+            $totalItems += $scholarshipsQuery->count();
+
+            $scholarships = (clone $scholarshipsQuery)
+                ->get()
+                ->map(fn (Scholarship $scholarship) => $this->presentScholarship($scholarship, $user));
+
+            $items = $items->merge($scholarships);
         }
 
         // Sort combined items by created_at descending
@@ -265,6 +278,87 @@ class DashboardController extends Controller
         }
 
         return $query;
+    }
+
+    /**
+     * Apply filters for scholarships query.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return \Illuminate\Database\Eloquent\Builder<Scholarship>
+     */
+    protected function applyScholarshipFilters(array $filters, ?User $user)
+    {
+        $query = Scholarship::query()
+            ->with([
+                'creator:id,name,avatar,school_id',
+                'reactions' => fn ($query) => $query->where('user_id', $user?->id)->select('id', 'reactable_id', 'reactable_type', 'user_id', 'type'),
+            ])
+            ->withCount([
+                'comments as comments_count' => fn ($commentQuery) => $commentQuery->whereNull('parent_id'),
+                'reactions',
+                'reactions as likes_count' => fn ($query) => $query->where('type', 'like'),
+                'reactions as loves_count' => fn ($query) => $query->where('type', 'love'),
+                'reactions as hahas_count' => fn ($query) => $query->where('type', 'haha'),
+                'reactions as wows_count' => fn ($query) => $query->where('type', 'wow'),
+                'reactions as sads_count' => fn ($query) => $query->where('type', 'sad'),
+                'reactions as angrys_count' => fn ($query) => $query->where('type', 'angry'),
+            ])
+            ->active()
+            ->notExpired()
+            ->visibleToUser($user)
+            ->latest('created_at');
+
+        return $query;
+    }
+
+    /**
+     * Present a scholarship for the feed.
+     */
+    protected function presentScholarship(Scholarship $scholarship, ?User $user): array
+    {
+        $canEditDelete = $user && $user->id === $scholarship->created_by;
+
+        return [
+            'id' => $scholarship->id,
+            'type' => 'scholarship',
+            'created_at' => optional($scholarship->created_at)->toISOString(),
+            'data' => [
+                'id' => $scholarship->id,
+                'slug' => $scholarship->slug,
+                'title' => $scholarship->title,
+                'description' => $scholarship->description,
+                'content' => $scholarship->description,
+                'body' => $scholarship->description,
+                'provider' => $scholarship->provider,
+                'amount' => $scholarship->amount,
+                'deadline' => optional($scholarship->deadline)->toISOString(),
+                'status' => $scholarship->status,
+                'application_url' => $scholarship->application_url,
+                'eligibility_criteria' => $scholarship->eligibility_criteria,
+                'required_documents' => $scholarship->required_documents,
+                'user' => $scholarship->creator ? [
+                    'id' => $scholarship->creator->id,
+                    'name' => $scholarship->creator->name,
+                    'avatar' => $scholarship->creator->avatar ? Storage::disk('public')->url($scholarship->creator->avatar) : null,
+                ] : null,
+                'visibility' => $scholarship->visibility ?? 'public',
+                'reactions_count' => $scholarship->reactions_count ?? 0,
+                'comments_count' => $scholarship->comments_count ?? 0,
+                'shares_count' => 0,
+                'current_user_reaction' => $scholarship->reactions->first()?->type,
+                'reaction_counts' => [
+                    'like' => $scholarship->likes_count ?? 0,
+                    'love' => $scholarship->loves_count ?? 0,
+                    'haha' => $scholarship->hahas_count ?? 0,
+                    'wow' => $scholarship->wows_count ?? 0,
+                    'sad' => $scholarship->sads_count ?? 0,
+                    'angry' => $scholarship->angrys_count ?? 0,
+                ],
+                'can_edit' => $canEditDelete,
+                'can_delete' => $canEditDelete,
+                'is_saved' => false, // TODO: Implement scholarship saving feature
+            ],
+        ];
     }
 
     protected function presentPost(Post $post): array

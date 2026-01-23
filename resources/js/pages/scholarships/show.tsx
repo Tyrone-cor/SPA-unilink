@@ -11,17 +11,38 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
+import { cn } from '@/lib/utils';
 import { Scholarship } from '@/types/scholarship';
 import { Head, Link, router } from '@inertiajs/react';
 import {
     ArrowLeft,
+    Building2,
     Calendar,
     ExternalLink,
     FileText,
+    Globe,
     List,
     Pencil,
     Trash2,
 } from 'lucide-react';
+
+const VISIBILITY_CONFIG: Record<
+    string,
+    { label: string; toneClass: string; icon: typeof Globe }
+> = {
+    public: {
+        label: 'Public',
+        toneClass:
+            'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300',
+        icon: Globe,
+    },
+    same_school_only: {
+        label: 'Same School Only',
+        toneClass:
+            'bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300',
+        icon: Building2,
+    },
+};
 
 interface ScholarshipShowProps {
     scholarship: Scholarship;
@@ -138,7 +159,7 @@ export default function ScholarshipShow({
                                         {formatAmount(scholarship.amount)}
                                     </span>
                                 </p>
-                                <div className="mt-3 flex items-center space-x-3">
+                                <div className="mt-3 flex flex-wrap items-center gap-3">
                                     <span className="inline-flex items-center rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-800 dark:bg-green-900/30 dark:text-green-400">
                                         {scholarship.status
                                             ? scholarship.status
@@ -147,6 +168,11 @@ export default function ScholarshipShow({
                                               scholarship.status.slice(1)
                                             : 'Active'}
                                     </span>
+                                    <VisibilityBadge
+                                        visibility={
+                                            scholarship.visibility || 'public'
+                                        }
+                                    />
                                     <time className="flex items-center gap-1 text-xs text-muted-foreground">
                                         <Calendar className="h-3 w-3" />
                                         Deadline:{' '}
@@ -196,13 +222,13 @@ export default function ScholarshipShow({
                                             </h4>
                                             <dl className="mt-3 text-sm text-muted-foreground">
                                                 <div className="flex justify-between py-1">
-                                                    <dt>Provider</dt>
-                                                    <dd className="font-medium text-foreground">
+                                                    <dt>Provider:</dt>
+                                                    <dd className="font-medium ml-1 text-foreground">
                                                         {scholarship.provider}
                                                     </dd>
                                                 </div>
                                                 <div className="flex justify-between py-1">
-                                                    <dt>Amount</dt>
+                                                    <dt>Amount:</dt>
                                                     <dd className="font-medium text-foreground">
                                                         {formatAmount(
                                                             scholarship.amount,
@@ -210,7 +236,7 @@ export default function ScholarshipShow({
                                                     </dd>
                                                 </div>
                                                 <div className="flex justify-between py-1">
-                                                    <dt>Deadline</dt>
+                                                    <dt>Deadline:</dt>
                                                     <dd className="font-medium text-foreground">
                                                         {formatDate(
                                                             scholarship.deadline,
@@ -301,5 +327,26 @@ export default function ScholarshipShow({
                 </div>
             </div>
         </AppLayout>
+    );
+}
+
+function VisibilityBadge({
+    visibility,
+}: {
+    visibility: string;
+}) {
+    const config = VISIBILITY_CONFIG[visibility];
+    if (!config) return null;
+
+    const Icon = config.icon;
+
+    return (
+        <span className={cn(
+            'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold',
+            config.toneClass,
+        )}>
+            <Icon className="!h-3 !w-3" />
+            {config.label}
+        </span>
     );
 }

@@ -12,6 +12,14 @@ class Scholarship extends Model
 {
     use HasFactory;
 
+    /**
+     * Available visibility options for scholarships.
+     */
+    public const VISIBILITY_OPTIONS = [
+        'public',
+        'same_school_only',
+    ];
+
     protected $fillable = [
         'title',
         'slug',
@@ -25,6 +33,7 @@ class Scholarship extends Model
         'eligibility_criteria',
         'required_documents',
         'status',
+        'visibility',
         'created_by',
     ];
 
@@ -105,6 +114,14 @@ class Scholarship extends Model
     }
 
     /**
+     * Get all reactions for this scholarship
+     */
+    public function reactions(): MorphMany
+    {
+        return $this->morphMany(Reaction::class, 'reactable');
+    }
+
+    /**
      * Scope for active scholarships
      *
      * @param  \Illuminate\Database\Eloquent\Builder<Scholarship>  $query
@@ -124,5 +141,58 @@ class Scholarship extends Model
     public function scopeNotExpired($query)
     {
         return $query->where('deadline', '>=', now());
+    }
+
+    /**
+     * Get the visibility options for scholarships.
+     *
+     * @return array<string>
+     */
+    public static function visibilityOptions(): array
+    {
+        return self::VISIBILITY_OPTIONS;
+    }
+
+    /**
+     * Get the default visibility for scholarships.
+     */
+    public static function getDefaultVisibility(): string
+    {
+        return 'public';
+    }
+
+    /**
+     * Scope for scholarships visible to a specific user.
+     * Applies visibility rules similar to posts.
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder<Scholarship>  $query
+     * @return \Illuminate\Database\Eloquent\Builder<Scholarship>
+     */
+    public function scopeVisibleToUser($query, ?User $user)
+    {
+        // If no user, only show public scholarships
+        if (! $user) {
+            return $query->where('visibility', 'public');
+        }
+
+        return $query->where(function ($visibilityQuery) use ($user) {
+            // Public scholarships are visible to everyone
+            $visibilityQuery->where('visibility', 'public')
+                // Creator can always see their own scholarships
+                ->orWhere('created_by', $user->id)
+                // Same school only: visible to users from the same school
+                ->orWhere(function ($sameSchoolQuery) use ($user) {
+                    $sameSchoolQuery->where('visibility', 'same_school_only')
+                        ->whereHas('creator', function ($creatorQuery) use ($user) {
+                            // Only if both users have a school and they match
+                            if ($user->school_id) {
+                                $creatorQuery->where('school_id', $user->school_id);
+                            } else {
+                                // User has no school, can't see same_school_only posts
+                                $creatorQuery->whereRaw('1 = 0');
+                            }
+                        });
+                });
+        });
     }
 }
