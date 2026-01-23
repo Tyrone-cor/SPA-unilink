@@ -10,6 +10,7 @@ import {
     ReactionType,
 } from '@/components/feed/reactions';
 import { ScholarshipPostCard } from '@/components/feed/scholarship-post-card';
+import { ScholarshipSharePostCard } from '@/components/feed/scholarship-share-post-card';
 import { ShareModal } from '@/components/feed/share-modal';
 import { SharedPostCard } from '@/components/feed/shared-post-card';
 import {
@@ -874,8 +875,8 @@ export function UnilinkFeed({
                         id: sharePost.postId ?? Number(sharePost.id.replace(/^(post|share|scholarship)_/, '')),
                         uuid: sharePost.uuid ?? '',
                         originalPostUuid: sharePost.share?.uuid, // Pass original post UUID for shared posts
-                        kind: sharePost.kind, // Pass the item type for URL generation
-                        scholarshipSlug: sharePost.scholarship?.slug, // Pass scholarship slug for scholarship items
+                        kind: sharePost.share?.isScholarship ? 'scholarship' : sharePost.kind, // If sharing a scholarship, mark as scholarship
+                        scholarshipSlug: sharePost.share?.scholarship?.slug || sharePost.scholarship?.slug, // Pass scholarship slug (from share or direct)
                         // For shares, use the original post's data from sharePost.share
                         title: sharePost.kind === 'share' && sharePost.share ? sharePost.share.title : sharePost.title,
                         content: sharePost.kind === 'share' && sharePost.share ? sharePost.share.body : sharePost.body,
@@ -919,6 +920,16 @@ export function UnilinkFeed({
                                   previewUrl: a.previewUrl,
                                   name: a.name,
                               })),
+                        // Pass scholarship data for scholarship items
+                        scholarship: sharePost.kind === 'scholarship' && sharePost.scholarship
+                            ? {
+                                  slug: sharePost.scholarship.slug,
+                                  provider: sharePost.scholarship.provider,
+                                  amount: sharePost.scholarship.amount,
+                                  deadline: sharePost.scholarship.deadline,
+                                  applicationUrl: sharePost.scholarship.applicationUrl,
+                              }
+                            : undefined,
                     }}
                     onShareSuccess={({
                         share,
@@ -1308,15 +1319,28 @@ export function PostCard({
             {/* Share Preview */}
             {post.share && (
                 <div className="mx-2 mb-3 sm:mx-3">
-                    <SharedPostCard
-                        cardId={`feed-${post.id}`}
-                        author={post.share.author}
-                        title={post.share.title}
-                        body={post.share.body}
-                        attachments={post.share.attachments}
-                        publishedAt={post.share.publishedAt}
-                        isDeleted={post.share.isDeleted}
-                    />
+                    {post.share.isScholarship ? (
+                        <ScholarshipSharePostCard
+                            cardId={`feed-${post.id}`}
+                            author={post.share.author}
+                            title={post.share.title}
+                            body={post.share.body}
+                            attachments={post.share.attachments}
+                            publishedAt={post.share.publishedAt}
+                            isDeleted={post.share.isDeleted}
+                            scholarship={post.share.scholarship}
+                        />
+                    ) : (
+                        <SharedPostCard
+                            cardId={`feed-${post.id}`}
+                            author={post.share.author}
+                            title={post.share.title}
+                            body={post.share.body}
+                            attachments={post.share.attachments}
+                            publishedAt={post.share.publishedAt}
+                            isDeleted={post.share.isDeleted}
+                        />
+                    )}
                 </div>
             )}
 
@@ -2063,8 +2087,11 @@ function normalizeShare(
         (data.post as Record<string, unknown> | undefined) ||
         undefined;
 
+    // Check if this is a scholarship share
+    const scholarship = data.shared_scholarship as Record<string, unknown> | undefined;
+
     // If no share data exists, this isn't a share item - return null
-    if (!share && !isDeleted) {
+    if (!share && !scholarship && !isDeleted) {
         return null;
     }
 
@@ -2077,21 +2104,29 @@ function normalizeShare(
             attachments: [],
             publishedAt: undefined,
             isDeleted: true,
+            isScholarship: Boolean(scholarship),
         };
     }
 
-    const author = share!.user || share!.author;
-    const attachments = normalizeAttachments(share!);
+    // Determine if this is a scholarship share
+    const isScholarship = Boolean(scholarship) ||
+        (share && share.type === 'scholarship') ||
+        Boolean(share?.slug && share?.provider);
+
+    // Use scholarship data if available, otherwise use share data
+    const sourceData = scholarship || share;
+    const author = sourceData!.user || sourceData!.author || sourceData!.creator;
+    const attachments = normalizeAttachments(sourceData!);
 
     // Get published_at from the original post
     const publishedAt =
-        (share!.published_at as string) ||
-        (share!.created_at as string) ||
+        (sourceData!.published_at as string) ||
+        (sourceData!.created_at as string) ||
         undefined;
 
     // Extract the original post ID
-    const postId = share!.id as number | string | undefined;
-    const uuid = share!.uuid as string | undefined;
+    const postId = sourceData!.id as number | string | undefined;
+    const uuid = sourceData!.uuid as string | undefined;
 
     // Fix avatar path - ensure it has /storage/ prefix if it's just a filename
     let avatarUrl = (author as Record<string, unknown> | undefined)?.avatar as
@@ -2105,6 +2140,15 @@ function normalizeShare(
         avatarUrl = `/storage/${avatarUrl}`;
     }
 
+    // Extract scholarship-specific fields
+    const scholarshipData = isScholarship ? {
+        slug: (sourceData!.slug as string) || '',
+        provider: (sourceData!.provider as string) || undefined,
+        amount: (sourceData!.amount as number | null) ?? null,
+        deadline: (sourceData!.deadline as string) || undefined,
+        applicationUrl: (sourceData!.application_url as string | null) ?? null,
+    } : undefined;
+
     return {
         postId,
         uuid,
@@ -2116,15 +2160,18 @@ function normalizeShare(
                   avatar: avatarUrl,
               }
             : undefined,
-        title: (share!.title as string) || undefined,
+        title: (sourceData!.title as string) || undefined,
         body:
-            (share!.body as string) ||
-            (share!.content as string) ||
-            (share!.caption as string) ||
+            (sourceData!.body as string) ||
+            (sourceData!.content as string) ||
+            (sourceData!.description as string) ||
+            (sourceData!.caption as string) ||
             undefined,
         attachments,
         publishedAt: publishedAt ? formatRelativeTime(publishedAt) : undefined,
         isDeleted: false,
+        isScholarship,
+        scholarship: scholarshipData,
     };
 }
 

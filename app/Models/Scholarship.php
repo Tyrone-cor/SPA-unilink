@@ -122,6 +122,14 @@ class Scholarship extends Model
     }
 
     /**
+     * Get all shares for this scholarship
+     */
+    public function shares()
+    {
+        return $this->hasMany(Share::class);
+    }
+
+    /**
      * Scope for active scholarships
      *
      * @param  \Illuminate\Database\Eloquent\Builder<Scholarship>  $query

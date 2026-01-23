@@ -78,6 +78,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Share routes
     Route::post('posts/{post:uuid}/share/timeline', [ShareController::class, 'shareToTimeline'])->name('posts.share.timeline');
+    Route::post('scholarships/{scholarship:slug}/share/timeline', [ShareController::class, 'shareScholarshipToTimeline'])->name('scholarships.share.timeline');
     Route::post('posts/{post:uuid}/share/external', [ShareController::class, 'shareExternal'])->name('posts.share.external');
     Route::get('posts/{post:uuid}/shares', [ShareController::class, 'getShares'])->name('posts.shares');
     Route::put('shares/{share}', [ShareController::class, 'update'])->name('shares.update');

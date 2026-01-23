@@ -2,6 +2,7 @@ import {
     shareExternal,
     shareToTimeline,
 } from '@/actions/App/Http/Controllers/ShareController';
+import { ScholarshipSharePostCard } from '@/components/feed/scholarship-share-post-card';
 import { ShareToChatModal } from '@/components/feed/share-to-chat-modal';
 import { SharedPostCard } from '@/components/feed/shared-post-card';
 import type { FeedItem } from '@/components/feed/types';
@@ -68,6 +69,14 @@ interface PostData {
     organization?: Organization;
     attachments?: Attachment[];
     images?: string[];
+    /** Scholarship-specific data when sharing a scholarship */
+    scholarship?: {
+        slug: string;
+        provider?: string;
+        amount?: number | null;
+        deadline?: string;
+        applicationUrl?: string | null;
+    };
 }
 
 interface ShareSuccessData {
@@ -159,10 +168,29 @@ export function ShareModal({
     const handleShareToTimeline = () => {
         setIsSharing(true);
         
-        // Use the original post's UUID for shared posts, otherwise use the post's UUID
-        const postUuid = post.originalPostUuid || post.uuid;
+        // Determine the correct identifier and endpoint based on item type
+        let postIdentifier: string;
+        let endpoint: string;
+        
+        if (post.kind === 'scholarship') {
+            // For scholarships, use the slug and scholarship endpoint
+            postIdentifier = post.scholarshipSlug || post.scholarship?.slug || '';
+            endpoint = `/scholarships/${postIdentifier}/share/timeline`;
+        } else {
+            // For posts/shares, use the UUID (original post UUID for shares, otherwise post UUID)
+            postIdentifier = post.originalPostUuid || post.uuid || '';
+            endpoint = `/posts/${postIdentifier}/share/timeline`;
+        }
 
-        fetch(shareToTimeline.url(postUuid), {
+        // Validate that we have a valid identifier
+        if (!postIdentifier) {
+            console.error('Share error: No valid identifier found', { post });
+            alert('Cannot share this item. Missing required identifier.');
+            setIsSharing(false);
+            return;
+        }
+
+        fetch(endpoint, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -278,7 +306,7 @@ export function ShareModal({
             <Dialog open={isOpen} onOpenChange={onClose}>
                 <DialogContent className="bg-background sm:max-w-md">
                     <DialogHeader className="flex flex-row items-center justify-between">
-                        <DialogTitle>Share Post</DialogTitle>
+                        <DialogTitle>Share {post.kind === 'scholarship' ? 'Scholarship' : 'Post'}</DialogTitle>
                         <button
                             onClick={onClose}
                             className="text-muted-foreground hover:text-foreground transition-colors"
@@ -287,26 +315,50 @@ export function ShareModal({
                             <X className="h-5 w-5" />
                         </button>
                     </DialogHeader>
-                    {/* Post Preview using SharedPostCard */}
-                    <SharedPostCard
-                        cardId={`share-modal-${post.id}`}
-                        author={
-                            post.organization
-                                ? {
-                                      name: post.organization.name,
-                                      avatar: post.organization.logo,
-                                  }
-                                : post.user
-                                  ? {
-                                        name: post.user.name,
-                                        avatar: post.user.avatar,
-                                    }
-                                  : undefined
-                        }
-                        body={post.content || post.title}
-                        attachments={postAttachments}
-                        className="mb-4"
-                    />
+                    {/* Post Preview using SharedPostCard or ScholarshipSharePostCard */}
+                    {post.kind === 'scholarship' ? (
+                        <ScholarshipSharePostCard
+                            cardId={`share-modal-${post.id}`}
+                            author={
+                                post.organization
+                                    ? {
+                                          name: post.organization.name,
+                                          avatar: post.organization.logo,
+                                      }
+                                    : post.user
+                                      ? {
+                                            name: post.user.name,
+                                            avatar: post.user.avatar,
+                                        }
+                                      : undefined
+                            }
+                            title={post.title}
+                            body={post.content}
+                            attachments={postAttachments}
+                            scholarship={post.scholarship}
+                            className="mb-4"
+                        />
+                    ) : (
+                        <SharedPostCard
+                            cardId={`share-modal-${post.id}`}
+                            author={
+                                post.organization
+                                    ? {
+                                          name: post.organization.name,
+                                          avatar: post.organization.logo,
+                                      }
+                                    : post.user
+                                      ? {
+                                            name: post.user.name,
+                                            avatar: post.user.avatar,
+                                        }
+                                      : undefined
+                            }
+                            body={post.content || post.title}
+                            attachments={postAttachments}
+                            className="mb-4"
+                        />
+                    )}
 
                     {/* Share Options */}
                     <div className="space-y-3">

@@ -6,7 +6,10 @@ import {
     ReactionIcon,
     ReactionType,
 } from '@/components/feed/reactions';
+import { ScholarshipSharePostCard } from '@/components/feed/scholarship-share-post-card';
+import { SharedPostCard } from '@/components/feed/shared-post-card';
 import { NormalizedFeedItem } from '@/components/feed/types';
+import { Button } from '@/components/ui/button';
 import {
     Dialog,
     DialogContent,
@@ -14,10 +17,72 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { MessageCircle, Share2, X } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { Link } from '@inertiajs/react';
+import {
+    Calendar,
+    DollarSign,
+    ExternalLink,
+    GraduationCap,
+    MessageCircle,
+    Share2,
+    User,
+    X,
+} from 'lucide-react';
 import { useCallback, useState } from 'react';
 
 const DEFAULT_AVATAR = '/default-avatar.svg';
+
+// Format amount for display
+const formatAmount = (amount: number | null | undefined): string => {
+    if (!amount) return 'Variable';
+    return `₱${amount.toLocaleString('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    })}`;
+};
+
+// Format deadline for display
+const formatDeadline = (dateString?: string): string => {
+    if (!dateString) return 'N/A';
+    const date = new Date(dateString);
+    const now = new Date();
+    const diffTime = date.getTime() - now.getTime();
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+    const formattedDate = date.toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+    });
+
+    if (diffDays < 0) {
+        return `Expired ${formattedDate}`;
+    } else if (diffDays === 0) {
+        return 'Deadline Today!';
+    } else if (diffDays <= 7) {
+        return `${diffDays} day${diffDays > 1 ? 's' : ''} left`;
+    }
+    return formattedDate;
+};
+
+// Get deadline urgency class
+const getDeadlineUrgency = (dateString?: string): string => {
+    if (!dateString) return 'text-muted-foreground';
+    const date = new Date(dateString);
+    const now = new Date();
+    const diffTime = date.getTime() - now.getTime();
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+    if (diffDays < 0) {
+        return 'text-muted-foreground';
+    } else if (diffDays <= 3) {
+        return 'text-red-600 dark:text-red-400';
+    } else if (diffDays <= 7) {
+        return 'text-amber-600 dark:text-amber-400';
+    }
+    return 'text-emerald-600 dark:text-emerald-400';
+};
 
 interface CommentModalProps {
     open: boolean;
@@ -121,12 +186,104 @@ export function CommentModal({
                             </div>
                         </div>
 
+                        {/* Scholarship Banner - Only for scholarship posts */}
+                        {post.kind === 'scholarship' && post.scholarship && (
+                            <div className="relative -mx-4 mb-4 bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 px-4 py-2">
+                                <div className="flex items-center justify-between">
+                                    <div className="flex items-center gap-2">
+                                        <div className="flex h-6 w-6 items-center justify-center rounded-full bg-white/20 backdrop-blur-sm">
+                                            <GraduationCap className="h-4 w-4 text-white" />
+                                        </div>
+                                        <span className="text-sm font-semibold text-white">
+                                            Scholarship Opportunity
+                                        </span>
+                                    </div>
+                                    {post.scholarship.deadline &&
+                                    new Date(post.scholarship.deadline) <
+                                        new Date() ? (
+                                        <span className="rounded-full bg-red-500/80 px-2.5 py-0.5 text-xs font-medium text-white">
+                                            Expired
+                                        </span>
+                                    ) : (
+                                        <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-xs font-medium text-white backdrop-blur-sm">
+                                            Open
+                                        </span>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+
                         {/* Post Title and Content */}
                         {post.title && (
                             <h4 className="mb-2 text-base font-semibold text-darkest sm:text-xl">
                                 {post.title}
                             </h4>
                         )}
+
+                        {/* Scholarship Provider */}
+                        {post.kind === 'scholarship' &&
+                            post.scholarship?.provider && (
+                                <p className="mb-3 text-sm font-medium text-emerald-700 dark:text-emerald-400">
+                                    by {post.scholarship.provider}
+                                </p>
+                            )}
+
+                        {/* Scholarship Key Info - Amount and Deadline */}
+                        {post.kind === 'scholarship' && post.scholarship && (
+                            <div className="mb-4 grid grid-cols-2 gap-3">
+                                {/* Amount */}
+                                <div className="rounded-lg bg-emerald-100/50 p-3 dark:bg-emerald-900/30">
+                                    <div className="flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                                        <DollarSign className="h-3.5 w-3.5" />
+                                        Amount
+                                    </div>
+                                    <div className="mt-1 text-base font-bold text-emerald-800 dark:text-emerald-200">
+                                        {formatAmount(post.scholarship.amount)}
+                                    </div>
+                                </div>
+
+                                {/* Deadline */}
+                                <div
+                                    className={cn(
+                                        'rounded-lg p-3',
+                                        post.scholarship.deadline &&
+                                            new Date(
+                                                post.scholarship.deadline,
+                                            ) < new Date()
+                                            ? 'bg-gray-100/50 dark:bg-gray-900/30'
+                                            : 'bg-amber-100/50 dark:bg-amber-900/30',
+                                    )}
+                                >
+                                    <div
+                                        className={cn(
+                                            'flex items-center gap-1 text-xs font-medium',
+                                            post.scholarship.deadline &&
+                                                new Date(
+                                                    post.scholarship.deadline,
+                                                ) < new Date()
+                                                ? 'text-gray-600 dark:text-gray-400'
+                                                : 'text-amber-700 dark:text-amber-300',
+                                        )}
+                                    >
+                                        <Calendar className="h-3.5 w-3.5" />
+                                        Deadline
+                                    </div>
+                                    <div
+                                        className={cn(
+                                            'mt-1 text-base font-bold',
+                                            getDeadlineUrgency(
+                                                post.scholarship.deadline,
+                                            ),
+                                        )}
+                                    >
+                                        {formatDeadline(
+                                            post.scholarship.deadline,
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
                         {post.body && (
                             <div className="mb-4 text-sm whitespace-pre-line text-second-darkest sm:text-base">
                                 {post.body}
@@ -175,6 +332,86 @@ export function CommentModal({
                                 )}
                             </div>
                         )}
+
+                        {/* Scholarship Action Buttons */}
+                        {post.kind === 'scholarship' && post.scholarship && (
+                            <div className="mb-4 flex flex-wrap gap-2">
+                                <Button
+                                    asChild
+                                    size="sm"
+                                    className="bg-primary text-white hover:bg-primary-dark"
+                                >
+                                    <Link
+                                        href={`/scholarships/${post.scholarship.slug}`}
+                                    >
+                                        <User className="mr-1.5 h-4 w-4" />
+                                        View Details
+                                    </Link>
+                                </Button>
+                                {post.scholarship.applicationUrl &&
+                                    !(
+                                        post.scholarship.deadline &&
+                                        new Date(post.scholarship.deadline) <
+                                            new Date()
+                                    ) && (
+                                        <Button asChild variant="outline" size="sm">
+                                            <a
+                                                href={
+                                                    post.scholarship
+                                                        .applicationUrl
+                                                }
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                            >
+                                                <ExternalLink className="mr-1.5 h-4 w-4" />
+                                                Apply Now
+                                            </a>
+                                        </Button>
+                                    )}
+                            </div>
+                        )}
+
+                        {/* Shared Post Card - For share posts that reference a regular post */}
+                        {post.kind === 'share' &&
+                            post.share &&
+                            !post.share.isScholarship && (
+                                <div className="mb-4">
+                                    <SharedPostCard
+                                        cardId={`modal-share-${post.id}`}
+                                        author={post.share.author}
+                                        title={post.share.title}
+                                        body={post.share.body}
+                                        attachments={post.share.attachments}
+                                        publishedAt={post.share.publishedAt}
+                                        postUrl={
+                                            post.share.uuid
+                                                ? `/posts/${post.share.uuid}`
+                                                : undefined
+                                        }
+                                        isDeleted={post.share.isDeleted}
+                                    />
+                                </div>
+                            )}
+
+                        {/* Scholarship Share Card - For share posts that reference a scholarship */}
+                        {post.kind === 'share' &&
+                            post.share &&
+                            post.share.isScholarship &&
+                            post.share.scholarship && (
+                                <div className="mb-4">
+                                    <ScholarshipSharePostCard
+                                        cardId={`modal-scholarship-share-${post.id}`}
+                                        author={post.share.author}
+                                        title={post.share.title}
+                                        body={post.share.body}
+                                        attachments={post.share.attachments}
+                                        publishedAt={post.share.publishedAt}
+                                        postUrl={`/scholarships/${post.share.scholarship.slug}`}
+                                        isDeleted={post.share.isDeleted}
+                                        scholarship={post.share.scholarship}
+                                    />
+                                </div>
+                            )}
                     </div>
 
                     {/* Summary Bar */}

@@ -1,3 +1,4 @@
+import { ScholarshipSharePostCard } from '@/components/feed/scholarship-share-post-card';
 import { SharedPostCard } from '@/components/feed/shared-post-card';
 import type { NormalizedFeedItem } from '@/components/feed/types';
 import { Button } from '@/components/ui/button';
@@ -203,18 +204,32 @@ export function EditShareModal({
                     {share.share && (
                         <div>
                             <label className="mb-2 block text-sm font-medium text-foreground">
-                                Shared post preview
+                                Shared {share.share.isScholarship ? 'scholarship' : 'post'} preview
                             </label>
-                            <SharedPostCard
-                                cardId={`edit-share-modal-${share.id}`}
-                                author={share.share.author}
-                                title={share.share.title}
-                                body={share.share.body}
-                                attachments={share.share.attachments}
-                                publishedAt={share.share.publishedAt}
-                                isDeleted={share.share.isDeleted}
-                                compact
-                            />
+                            {share.share.isScholarship ? (
+                                <ScholarshipSharePostCard
+                                    cardId={`edit-share-modal-${share.id}`}
+                                    author={share.share.author}
+                                    title={share.share.title}
+                                    body={share.share.body}
+                                    attachments={share.share.attachments}
+                                    publishedAt={share.share.publishedAt}
+                                    isDeleted={share.share.isDeleted}
+                                    scholarship={share.share.scholarship}
+                                    compact
+                                />
+                            ) : (
+                                <SharedPostCard
+                                    cardId={`edit-share-modal-${share.id}`}
+                                    author={share.share.author}
+                                    title={share.share.title}
+                                    body={share.share.body}
+                                    attachments={share.share.attachments}
+                                    publishedAt={share.share.publishedAt}
+                                    isDeleted={share.share.isDeleted}
+                                    compact
+                                />
+                            )}
                         </div>
                     )}
                 </div>

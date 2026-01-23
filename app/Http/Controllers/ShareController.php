@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Events\PostSharedEvent;
 use App\Models\Post;
+use App\Models\Scholarship;
 use App\Models\Share;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -62,6 +63,62 @@ class ShareController extends Controller
             'message' => 'Post shared successfully!',
             'share' => $this->presentShareForFeed($share),
             'shares_count' => $post->shares()->count(),
+        ]);
+    }
+
+    /**
+     * Share a scholarship to user's timeline
+     */
+    public function shareScholarshipToTimeline(Request $request, Scholarship $scholarship)
+    {
+        $validated = $request->validate([
+            'message' => 'nullable|string|max:500',
+            'privacy_scope' => 'required|in:public,friends,only_me,custom',
+            'visibility' => 'nullable|in:public,connections_only,same_school_only,same_campus_only,private,organization_only,officers_only,group_members_only',
+        ]);
+
+        // Check if user already shared this scholarship to timeline
+        $existingShare = Share::where('user_id', Auth::id())
+            ->where('scholarship_id', $scholarship->id)
+            ->where('share_type', 'direct')
+            ->first();
+
+        if ($existingShare) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You have already shared this scholarship!',
+            ], 422);
+        }
+
+        $share = Share::create([
+            'user_id' => Auth::id(),
+            'scholarship_id' => $scholarship->id,
+            'post_id' => null,
+            'message' => $validated['message'] ?? null,
+            'share_type' => 'direct',
+            'privacy_scope' => $validated['privacy_scope'],
+            'visibility' => $validated['visibility'] ?? null,
+        ]);
+
+        // Load relationships for proper display
+        $share->load([
+            'user:id,name,avatar',
+            'scholarship:id,slug,title,description,provider,amount,deadline,status,application_url,eligibility_criteria,required_documents,created_by',
+            'scholarship.creator:id,name,avatar',
+        ]);
+
+        // Dispatch notification event for scholarship share
+        // Note: PostSharedEvent currently expects a Post, but scholarships don't have posts
+        // We'll trigger the event with scholarship data so followers/connections get notified
+        if ($scholarship->creator) {
+            event(new PostSharedEvent(Auth::user(), null, $share, $scholarship));
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Scholarship shared successfully!',
+            'share' => $this->presentScholarshipShareForFeed($share),
+            'shares_count' => $scholarship->shares()->count(),
         ]);
     }
 
@@ -278,6 +335,79 @@ class ShareController extends Controller
                         'name' => $tag->name,
                         'color' => $tag->color,
                     ])->all(),
+                ] : null,
+            ],
+        ];
+    }
+
+    /**
+     * Format a scholarship share for the feed
+     */
+    protected function presentScholarshipShareForFeed(Share $share): array
+    {
+        $canEditDelete = true; // The current user created this share
+
+        // Compute visibility from privacy_scope
+        $visibility = match ($share->privacy_scope) {
+            'public' => 'public',
+            'friends' => 'connections_only',
+            'only_me' => 'private',
+            'custom' => $share->visibility ?? ($share->scholarship?->visibility ?? 'public'),
+            default => 'public',
+        };
+
+        // Override with explicit visibility if set
+        if ($share->visibility) {
+            $visibility = $share->visibility;
+        }
+
+        return [
+            'id' => $share->id,
+            'type' => 'share',
+            'created_at' => optional($share->created_at)->toISOString(),
+            'data' => [
+                'id' => $share->id,
+                'user' => $share->user ? [
+                    'id' => $share->user->id,
+                    'name' => $share->user->name,
+                    'avatar' => $share->user->avatar ? \Storage::disk('public')->url($share->user->avatar) : null,
+                ] : null,
+                'author' => $share->user?->name,
+                'message' => $share->message,
+                'share_type' => $share->share_type,
+                'privacy_scope' => $share->privacy_scope,
+                'visibility' => $visibility,
+                'reactions_count' => 0,
+                'comments_count' => 0,
+                'current_user_reaction' => null,
+                'reaction_counts' => [
+                    'like' => 0,
+                    'love' => 0,
+                    'haha' => 0,
+                    'wow' => 0,
+                    'sad' => 0,
+                    'angry' => 0,
+                ],
+                'can_edit' => $canEditDelete,
+                'can_delete' => $canEditDelete,
+                'shared_scholarship' => $share->scholarship ? [
+                    'id' => $share->scholarship->id,
+                    'slug' => $share->scholarship->slug,
+                    'title' => $share->scholarship->title,
+                    'description' => $share->scholarship->description,
+                    'provider' => $share->scholarship->provider,
+                    'amount' => $share->scholarship->amount,
+                    'deadline' => optional($share->scholarship->deadline)->toISOString(),
+                    'status' => $share->scholarship->status,
+                    'application_url' => $share->scholarship->application_url,
+                    'eligibility_criteria' => $share->scholarship->eligibility_criteria,
+                    'required_documents' => $share->scholarship->required_documents,
+                    'visibility' => $share->scholarship->visibility,
+                    'creator' => $share->scholarship->creator ? [
+                        'id' => $share->scholarship->creator->id,
+                        'name' => $share->scholarship->creator->name,
+                        'avatar' => $share->scholarship->creator->avatar ? \Storage::disk('public')->url($share->scholarship->creator->avatar) : null,
+                    ] : null,
                 ] : null,
             ],
         ];

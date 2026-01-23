@@ -234,6 +234,8 @@ class DashboardController extends Controller
                 'post.group:id,name,slug,logo',
                 'post.tags:id,name,color',
                 'post.fileAttachments:id,post_id,original_filename,file_path,file_size,mime_type,file_type',
+                'scholarship:id,slug,title,description,provider,amount,deadline,status,application_url,eligibility_criteria,required_documents,created_by',
+                'scholarship.creator:id,name,avatar',
                 'reactions' => fn ($query) => $query->where('user_id', $user?->id)->select('id', 'reactable_id', 'reactable_type', 'user_id', 'type'),
             ])
             ->withCount([
@@ -493,6 +495,24 @@ class DashboardController extends Controller
                     ] : null,
                     'images' => $this->formatImages($share->post->images ?? []),
                     'files' => $share->post->fileAttachments->map(fn ($attachment) => $this->formatAttachment($attachment))->all(),
+                ] : null,
+                'shared_scholarship' => $share->scholarship ? [
+                    'id' => $share->scholarship->id,
+                    'slug' => $share->scholarship->slug,
+                    'title' => $share->scholarship->title,
+                    'description' => $share->scholarship->description,
+                    'provider' => $share->scholarship->provider,
+                    'amount' => $share->scholarship->amount,
+                    'deadline' => optional($share->scholarship->deadline)->toISOString(),
+                    'status' => $share->scholarship->status,
+                    'application_url' => $share->scholarship->application_url,
+                    'eligibility_criteria' => $share->scholarship->eligibility_criteria,
+                    'required_documents' => $share->scholarship->required_documents,
+                    'creator' => $share->scholarship->creator ? [
+                        'id' => $share->scholarship->creator->id,
+                        'name' => $share->scholarship->creator->name,
+                        'avatar' => $share->scholarship->creator->avatar ? Storage::disk('public')->url($share->scholarship->creator->avatar) : null,
+                    ] : null,
                 ] : null,
             ],
         ];

@@ -14,6 +14,7 @@ class Share extends Model
     protected $fillable = [
         'user_id',
         'post_id',
+        'scholarship_id',
         'message',
         'share_type',
         'privacy_scope',
@@ -39,6 +40,11 @@ class Share extends Model
     public function post(): BelongsTo
     {
         return $this->belongsTo(Post::class);
+    }
+
+    public function scholarship(): BelongsTo
+    {
+        return $this->belongsTo(Scholarship::class);
     }
 
     public function comments(): MorphMany

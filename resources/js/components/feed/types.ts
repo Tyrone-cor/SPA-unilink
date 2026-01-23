@@ -73,6 +73,16 @@ export interface NormalizedSharePreview {
     attachments: NormalizedAttachment[];
     publishedAt?: string;
     isDeleted?: boolean;
+    /** Indicates if this share references a scholarship */
+    isScholarship?: boolean;
+    /** Scholarship-specific data when share references a scholarship */
+    scholarship?: {
+        slug: string;
+        provider?: string;
+        amount?: number | null;
+        deadline?: string;
+        applicationUrl?: string | null;
+    };
 }
 
 export interface NormalizedFeedItem {
