@@ -670,23 +670,87 @@ export function UnilinkFeed({
                             }}
                             onViewOriginal={() => {
                                 // For shared posts, open the comment modal with the original post data
-                                if (
-                                    post.kind === 'share' &&
-                                    post.share &&
-                                    post.share.postId
-                                ) {
-                                    // Fix avatar path - ensure it has /storage/ prefix if it's just a filename
-                                    let avatarUrl = post.share.author?.avatar;
-                                    if (
-                                        avatarUrl &&
-                                        !avatarUrl.startsWith('/') &&
-                                        !avatarUrl.startsWith('http')
-                                    ) {
-                                        avatarUrl = `/storage/${avatarUrl}`;
+                                if (post.kind === 'share' && post.share) {
+                                    // Handle scholarship shares differently
+                                    if (post.share.isScholarship && post.share.scholarship) {
+                                        // Create a scholarship post object for the modal
+                                        let avatarUrl = post.share.author?.avatar;
+                                        if (
+                                            avatarUrl &&
+                                            !avatarUrl.startsWith('/') &&
+                                            !avatarUrl.startsWith('http')
+                                        ) {
+                                            avatarUrl = `/storage/${avatarUrl}`;
+                                        }
+
+                                        const originalScholarship: NormalizedFeedItem = {
+                                            ...post,
+                                            id: `scholarship_${post.share.scholarship.id}`,
+                                            kind: 'scholarship',
+                                            origin: 'user',
+                                            title: post.share.title,
+                                            body: post.share.body,
+                                            imageAttachments:
+                                                post.share.attachments?.filter(
+                                                    (a: NormalizedAttachment) =>
+                                                        a.type === 'image',
+                                                ) || [],
+                                            fileAttachments:
+                                                post.share.attachments?.filter(
+                                                    (a: NormalizedAttachment) =>
+                                                        a.type === 'file',
+                                                ) || [],
+                                            attachments:
+                                                post.share.attachments || [],
+                                            primaryActor: {
+                                                name:
+                                                    post.share.author?.name ||
+                                                    'Unknown',
+                                                avatar: avatarUrl,
+                                            },
+                                            publishedAtLabel:
+                                                post.share.publishedAt,
+                                            secondaryActor: undefined,
+                                            share: undefined,
+                                            scholarship: post.share.scholarship,
+                                            stats: {
+                                                reactions: 0,
+                                                comments: 0,
+                                                shares: 0,
+                                            },
+                                            reactionCounts: {
+                                                like: 0,
+                                                love: 0,
+                                                haha: 0,
+                                                wow: 0,
+                                                sad: 0,
+                                                angry: 0,
+                                            },
+                                            currentUserReaction: null,
+                                            canEdit: false,
+                                            canDelete: false,
+                                            isSaved: false,
+                                            isReported: false,
+                                        };
+                                        setSelectedPost(originalScholarship);
+                                        setCommentModalOpen(true);
+                                        return;
                                     }
 
-                                    // Create a normalized feed item for the original post
-                                    const originalPost: NormalizedFeedItem = {
+                                    // Handle regular post shares
+                                    if (post.share.postId) {
+                                        // Fix avatar path - ensure it has /storage/ prefix if it's just a filename
+                                        let avatarUrl = post.share.author?.avatar;
+                                        if (
+                                            avatarUrl &&
+                                            !avatarUrl.startsWith('/') &&
+                                            !avatarUrl.startsWith('http')
+                                        ) {
+                                            avatarUrl = `/storage/${avatarUrl}`;
+                                        }
+
+                                        // Create a normalized feed item for the original post
+                                        const originalPost: NormalizedFeedItem = {
                                         ...post,
                                         id: `post_${post.share.postId}`,
                                         kind: 'post',
@@ -733,12 +797,13 @@ export function UnilinkFeed({
                                         canEdit: false,
                                         canDelete: false,
                                         isSaved: false,
-                                        isReported: false,
-                                        // Add a marker to identify this as a reconstructed post
-                                        rawImages: ['__view_original__'], // Use rawImages as a marker since it's optional
-                                    };
-                                    setSelectedPost(originalPost);
-                                    setCommentModalOpen(true);
+                                            isReported: false,
+                                            // Add a marker to identify this as a reconstructed post
+                                            rawImages: ['__view_original__'], // Use rawImages as a marker since it's optional
+                                        };
+                                        setSelectedPost(originalPost);
+                                        setCommentModalOpen(true);
+                                    }
                                 }
                             }}
                         />
@@ -2142,6 +2207,7 @@ function normalizeShare(
 
     // Extract scholarship-specific fields
     const scholarshipData = isScholarship ? {
+        id: (sourceData!.id as number) || 0,
         slug: (sourceData!.slug as string) || '',
         provider: (sourceData!.provider as string) || undefined,
         amount: (sourceData!.amount as number | null) ?? null,

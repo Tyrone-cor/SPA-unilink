@@ -77,11 +77,14 @@ export interface NormalizedSharePreview {
     isScholarship?: boolean;
     /** Scholarship-specific data when share references a scholarship */
     scholarship?: {
+        id: number;
         slug: string;
         provider?: string;
         amount?: number | null;
         deadline?: string;
         applicationUrl?: string | null;
+        eligibilityCriteria?: string[] | null;
+        requiredDocuments?: string[] | null;
     };
 }
 
@@ -123,12 +126,12 @@ export interface NormalizedFeedItem {
     // Scholarship-specific fields
     scholarship?: {
         slug: string;
-        provider: string;
-        amount: number | null;
-        deadline: string;
-        applicationUrl: string | null;
-        eligibilityCriteria: string[] | null;
-        requiredDocuments: string[] | null;
+        provider?: string;
+        amount?: number | null;
+        deadline?: string;
+        applicationUrl?: string | null;
+        eligibilityCriteria?: string[] | null;
+        requiredDocuments?: string[] | null;
         visibility?: string;
     };
 }
