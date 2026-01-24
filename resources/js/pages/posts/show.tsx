@@ -46,6 +46,10 @@ export default function PostShow({ post }: PostShowProps) {
             user: postData.user as any,
             organization: postData.organization as any,
             group: postData.group as any,
+            // Include organization_id and group_id so the feed can determine the correct origin
+            // This enables proper profile display (org/group profile instead of user profile)
+            organization_id: (postData.organization as any)?.id ?? null,
+            group_id: (postData.group as any)?.id ?? null,
             post_method: postData.post_method as any,
             tags: (postData.tags as any[]) || [],
             comments_count: ((postData.counts as any)?.comments as number) || 0,
