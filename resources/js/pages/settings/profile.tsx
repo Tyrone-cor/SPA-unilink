@@ -247,7 +247,7 @@ export default function Profile({
                                     ),
                                 )}
 
-                                <div className="rounded-xl border p-6 shadow-sm">
+                                <div className="rounded-xl bg-card p-6 shadow-sm">
                                     <div className="mb-4 flex items-center">
                                         <div className="mr-3 flex !h-8 !w-8 items-center justify-center rounded-lg bg-blue-100 dark:bg-blue-900">
                                             <svg
@@ -353,7 +353,7 @@ export default function Profile({
                                     </div>
                                 </div>
 
-                                <div className="rounded-xl border p-6 shadow-sm">
+                                <div className="rounded-xl bg-card p-6 shadow-sm">
                                     <div className="mb-4 flex items-center">
                                         <div className="mr-3 flex !h-8 !w-8 items-center justify-center rounded-lg bg-green-100 dark:bg-green-900">
                                             <svg
@@ -439,7 +439,7 @@ export default function Profile({
                                     </div>
                                 </div>
 
-                                <div className="rounded-xl border p-6 shadow-sm">
+                                <div className="rounded-xl bg-card p-6 shadow-sm">
                                     <div className="mb-4 flex items-center justify-between">
                                         <div className="flex items-center">
                                             <div className="mr-3 flex !h-8 !w-8 items-center justify-center rounded-lg bg-blue-100 dark:bg-blue-900">
@@ -515,7 +515,7 @@ export default function Profile({
                                             <select
                                                 id="school_id"
                                                 name="school_id"
-                                                className="mt-1 block w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm focus-visible:ring-1 focus-visible:ring-primary focus-visible:outline-none"
+                                                className="mt-1 block w-full rounded-md border bg-secondary border px-3 py-2 text-sm shadow-sm focus-visible:ring-1 focus-visible:ring-primary focus-visible:outline-none"
                                                 defaultValue={user.school_id}
                                                 onChange={(e) =>
                                                     loadCampuses(e.target.value)
@@ -550,7 +550,7 @@ export default function Profile({
                                             <select
                                                 id="campus_id"
                                                 name="campus_id"
-                                                className="mt-1 block w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm focus-visible:ring-1 focus-visible:ring-primary focus-visible:outline-none"
+                                                className="mt-1 block w-full rounded-md bg-secondary border px-3 py-2 text-sm shadow-sm focus-visible:ring-1 focus-visible:ring-primary focus-visible:outline-none"
                                                 defaultValue={user.campus_id}
                                                 required
                                             >
@@ -609,7 +609,7 @@ export default function Profile({
                                                     <select
                                                         id="year_level"
                                                         name="year_level"
-                                                        className="mt-1 block w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm focus-visible:ring-1 focus-visible:ring-primary focus-visible:outline-none"
+                                                        className="mt-1 block w-full rounded-md bg-secondary border px-3 py-2 text-sm shadow-sm focus-visible:ring-1 focus-visible:ring-primary focus-visible:outline-none"
                                                         defaultValue={
                                                             user.year_level
                                                         }
@@ -679,7 +679,7 @@ export default function Profile({
                                                     <select
                                                         id="enrollment_status"
                                                         name="enrollment_status"
-                                                        className="mt-1 block w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm focus-visible:ring-1 focus-visible:ring-primary focus-visible:outline-none"
+                                                        className="mt-1 block w-full rounded-md bg-secondary border px-3 py-2 text-sm shadow-sm focus-visible:ring-1 focus-visible:ring-primary focus-visible:outline-none"
                                                         defaultValue={
                                                             user.enrollment_status
                                                         }
@@ -772,7 +772,7 @@ export default function Profile({
                                     </div>
                                 </div>
 
-                                <div className="rounded-xl border p-6 shadow-sm">
+                                <div className="rounded-xl bg-card p-6 shadow-sm">
                                     <div className="mb-4 flex items-center justify-between">
                                         <div className="flex items-center">
                                             <div className="mr-3 flex !h-8 !w-8 items-center justify-center rounded-lg bg-purple-100 dark:bg-purple-900">
@@ -907,7 +907,7 @@ export default function Profile({
                                     </div>
                                 </div>
 
-                                <div className="rounded-xl border p-6 shadow-sm">
+                                <div className="rounded-xl bg-card p-6 shadow-sm">
                                     <div className="mb-4 flex items-center justify-between">
                                         <div className="flex items-center">
                                             <div className="mr-3 flex !h-8 !w-8 items-center justify-center rounded-lg bg-indigo-100 dark:bg-indigo-900">
@@ -1025,7 +1025,7 @@ export default function Profile({
                                     </div>
                                 </div>
 
-                                <div className="rounded-xl border p-6 shadow-sm">
+                                <div className="rounded-xl bg-card p-6 shadow-sm">
                                     <div className="mb-4 flex items-center">
                                         <div className="mr-3 flex !h-8 !w-8 items-center justify-center rounded-lg bg-cyan-100 dark:bg-cyan-900">
                                             <svg
@@ -1085,7 +1085,7 @@ export default function Profile({
                                                                 e.target.value,
                                                             )
                                                         }
-                                                        className="w-1/3 rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm focus-visible:ring-1 focus-visible:ring-primary focus-visible:outline-none"
+                                                        className="w-1/3 rounded-md bg-secondary border px-3 py-2 text-sm shadow-sm focus-visible:ring-1 focus-visible:ring-primary focus-visible:outline-none"
                                                     >
                                                         <option value="">
                                                             Select Platform
@@ -1279,7 +1279,7 @@ export default function Profile({
                                     </div>
                                 </div>
 
-                                <div className="rounded-xl border p-6 shadow-sm">
+                                <div className="rounded-xl bg-card p-6 shadow-sm">
                                     <div className="flex items-center justify-between">
                                         <div>
                                             <h4 className="text-lg font-medium">

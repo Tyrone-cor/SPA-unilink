@@ -117,7 +117,7 @@ export default function GroupsIndex({
                 </div>
 
                 {/* Filters */}
-                <div className="rounded-xl border p-4">
+                <div className="rounded-xl bg-card shadow-sm p-4">
                     <form
                         onSubmit={handleSearch}
                         className="flex flex-col gap-4 lg:flex-row"

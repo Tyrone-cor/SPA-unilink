@@ -213,7 +213,7 @@ export default function EditGroup({
                 <form onSubmit={handleSubmit}>
                     <div className="space-y-6">
                         {/* Basic Information */}
-                        <Card className="border bg-background">
+                        <Card>
                             <CardHeader>
                                 <CardTitle>Basic Information</CardTitle>
                                 <CardDescription>
@@ -302,7 +302,7 @@ export default function EditGroup({
                         </Card>
 
                         {/* School & Campus */}
-                        <Card className="border bg-background">
+                        <Card>
                             <CardHeader>
                                 <CardTitle>School & Campus</CardTitle>
                                 <CardDescription>
@@ -379,7 +379,7 @@ export default function EditGroup({
                         </Card>
 
                         {/* Privacy Settings */}
-                        <Card className="border bg-background">
+                        <Card>
                             <CardHeader>
                                 <CardTitle>Privacy & Access</CardTitle>
                                 <CardDescription>
@@ -507,7 +507,7 @@ export default function EditGroup({
                         </Card>
 
                         {/* File Sharing Settings */}
-                        <Card className="border bg-background">
+                        <Card>
                             <CardHeader>
                                 <CardTitle>File Sharing</CardTitle>
                                 <CardDescription>
@@ -607,7 +607,7 @@ export default function EditGroup({
                         </Card>
 
                         {/* Images */}
-                        <Card className="border bg-background">
+                        <Card>
                             <CardHeader>
                                 <CardTitle>Group Images</CardTitle>
                                 <CardDescription>

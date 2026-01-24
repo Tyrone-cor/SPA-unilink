@@ -120,7 +120,7 @@ export default function ScholarshipsIndex({
                 </div>
 
                 {/* Filters */}
-                <div className="rounded-xl border p-4">
+                <div className="rounded-xl bg-card p-4">
                     <form onSubmit={handleSearch} className="space-y-4">
                         {/* Search */}
                         <div className="relative">

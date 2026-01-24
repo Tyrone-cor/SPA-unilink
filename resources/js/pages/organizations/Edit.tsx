@@ -172,7 +172,7 @@ export default function EditOrganization({
                 <form onSubmit={handleSubmit}>
                     <div className="space-y-6">
                         {/* Basic Information */}
-                        <Card className="border bg-background">
+                        <Card>
                             <CardHeader>
                                 <CardTitle>Basic Information</CardTitle>
                                 <CardDescription>
@@ -245,7 +245,7 @@ export default function EditOrganization({
                         </Card>
 
                         {/* School & Campus */}
-                        <Card className="border bg-background">
+                        <Card>
                             <CardHeader>
                                 <CardTitle>School & Campus</CardTitle>
                                 <CardDescription>
@@ -322,7 +322,7 @@ export default function EditOrganization({
                         </Card>
 
                         {/* Additional Details */}
-                        <Card className="border bg-background">
+                        <Card>
                             <CardHeader>
                                 <CardTitle>Additional Details</CardTitle>
                                 <CardDescription>
@@ -379,7 +379,7 @@ export default function EditOrganization({
                         </Card>
 
                         {/* Images */}
-                        <Card className="border bg-background">
+                        <Card>
                             <CardHeader>
                                 <CardTitle>Images</CardTitle>
                                 <CardDescription>
@@ -483,7 +483,7 @@ export default function EditOrganization({
                         </Card>
 
                         {/* Danger Zone */}
-                        <Card className="border bg-background">
+                        <Card>
                             <CardHeader>
                                 <CardTitle className="text-destructive">
                                     Danger Zone

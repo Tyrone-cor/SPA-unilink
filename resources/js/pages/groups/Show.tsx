@@ -409,7 +409,7 @@ export default function GroupShow({
                         )}
 
                         {/* Feed Header */}
-                        <Card className="mt-3 !rounded-none sm:rounded-xl pt-2 sm:pt-4 sm:mt-4">
+                        <Card className="mt-3 rounded-none sm:rounded-xl pt-2 sm:pt-4 sm:mt-4">
                             <CardHeader className="flex flex-row items-center justify-between border-b">
                                 <CardTitle className="text-lg font-semibold">
                                     Recent Posts

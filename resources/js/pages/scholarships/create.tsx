@@ -136,7 +136,7 @@ export default function ScholarshipCreate() {
                 {/* Form */}
                 <form onSubmit={handleSubmit} className="max-w-3xl space-y-6">
                     {/* Basic Information */}
-                    <div className="rounded-lg border bg-background p-6 shadow-sm">
+                    <div className="rounded-lg bg-card p-6 shadow-sm">
                         <h2 className="mb-4 text-lg font-semibold text-foreground">
                             Basic Information
                         </h2>
@@ -317,7 +317,7 @@ export default function ScholarshipCreate() {
                     </div>
 
                     {/* Requirements */}
-                    <div className="rounded-lg border bg-background p-6 shadow-sm">
+                    <div className="rounded-lg bg-card p-6 shadow-sm">
                         <h2 className="mb-4 text-lg font-semibold text-foreground">
                             Requirements & Eligibility
                         </h2>
@@ -450,7 +450,7 @@ export default function ScholarshipCreate() {
                     </div>
 
                     {/* Application Process */}
-                    <div className="rounded-lg border bg-background p-6 shadow-sm">
+                    <div className="rounded-lg bg-card p-6 shadow-sm">
                         <h2 className="mb-4 text-lg font-semibold text-foreground">
                             Application Process
                         </h2>
