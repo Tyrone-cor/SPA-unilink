@@ -4,6 +4,7 @@ import { EditPostModal } from '@/components/feed/edit-post-modal';
 import { ReactionType } from '@/components/feed/reactions';
 import {
     FeedItem,
+    FeedItemType,
     NormalizedFeedItem,
     PaginatedFeed,
     PostResponsePayload,
@@ -131,7 +132,7 @@ export default function GroupShow({
 
     // Handle reaction
     const handleReaction = useCallback(
-        async (postId: string, type: ReactionType, kind: 'post' | 'share') => {
+        async (postId: string, type: ReactionType, kind: FeedItemType) => {
             // Optimistic update
             setFeedItems((prev) => {
                 return prev.map((item: FeedItem) => {

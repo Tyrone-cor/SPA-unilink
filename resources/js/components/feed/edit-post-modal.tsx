@@ -9,7 +9,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { useForm } from '@inertiajs/react';
+import { router, useForm } from '@inertiajs/react';
 import { Loader2, X } from 'lucide-react';
 import type { ChangeEvent, FormEvent } from 'react';
 import { useEffect, useMemo, useState } from 'react';
@@ -144,100 +144,71 @@ export function EditPostModal({
         // Use uuid for the route (required by posts/{post:uuid})
         const postIdentifier = post.uuid ?? post.id.replace(/^(post|share)_/, '');
 
-        const csrfToken = document
-            .querySelector('meta[name="csrf-token"]')
-            ?.getAttribute('content');
-        if (!csrfToken) {
-            form.setError(
-                'content',
-                'Security token missing. Please refresh the page.',
-            );
-            return;
-        }
-
         setSubmitting(true);
         form.clearErrors();
 
         const payload = form.data;
 
+        console.log('[Edit Post] Submitting with content:', payload.content);
+
+        // Manually build FormData to ensure proper formatting
         const formData = new FormData();
         formData.append('_method', 'PUT');
-        formData.append('title', payload.title ?? '');
+        formData.append('title', payload.title || '');
         formData.append('content', payload.content);
         formData.append('visibility', payload.visibility);
-        formData.append('status', payload.status ?? 'published');
-        formData.append('facebook_embed_url', payload.facebook_embed_url ?? '');
+        formData.append('status', payload.status || 'published');
+        formData.append('facebook_embed_url', payload.facebook_embed_url || '');
 
+        // Add tags array
         payload.tags.forEach((tagId) => {
             formData.append('tags[]', String(tagId));
         });
 
+        // Add new images
         payload.images.forEach((file) => {
             formData.append('images[]', file);
         });
 
+        // Add remove_images array
         removeImages.forEach((path) => {
             formData.append('remove_images[]', path);
         });
 
+        // Add new attachments
         payload.attachments.forEach((file) => {
             formData.append('attachments[]', file);
         });
 
+        // Add remove_attachments array
         removeAttachments.forEach((id) => {
             formData.append('remove_attachments[]', String(id));
         });
 
-        try {
-            const response = await fetch(`/posts/${postIdentifier}`, {
-                method: 'POST',
-                headers: {
-                    Accept: 'application/json',
-                    'X-Requested-With': 'XMLHttpRequest',
-                    'X-CSRF-TOKEN': csrfToken,
-                },
-                body: formData,
-                credentials: 'same-origin',
-            });
+        // Use POST with _method spoofing for PUT requests with FormData
+        router.post(`/posts/${postIdentifier}`, formData, {
+            preserveScroll: true,
+            preserveState: true,
+            forceFormData: true,
+            onError: (errors) => {
+                console.error('[Edit Post] Validation errors:', errors);
+                Object.entries(errors).forEach(([field, message]) => {
+                    form.setError(field as keyof EditFormData, message);
+                });
+            },
+            onSuccess: (page) => {
+                const data = page.props as any;
 
-            if (response.status === 422) {
-                const data = await response.json();
-                if (data?.errors) {
-                    const errors = data.errors as Record<
-                        string,
-                        string[] | string
-                    >;
-                    Object.entries(errors).forEach(([field, messages]) => {
-                        const [first] = Array.isArray(messages)
-                            ? messages
-                            : [messages];
-                        if (first) {
-                            form.setError(field as keyof EditFormData, first);
-                        }
-                    });
+                if (data?.post) {
+                    onPostUpdated?.(data.post);
                 }
-                return;
-            }
 
-            if (!response.ok) {
-                throw new Error('Unable to update post.');
-            }
-
-            const data = (await response.json()) as {
-                message?: string;
-                post?: PostResponsePayload;
-            };
-
-            if (data?.post) {
-                onPostUpdated?.(data.post);
-            }
-
-            onOpenChange(false);
-        } catch (error) {
-            console.error('[Post Update] Error:', error);
-        } finally {
-            setSubmitting(false);
-        }
+                onOpenChange(false);
+            },
+            onFinish: () => {
+                setSubmitting(false);
+            },
+        });
     };
 
     const handleClose = () => {

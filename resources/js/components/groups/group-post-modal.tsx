@@ -3,7 +3,7 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { UserAvatar } from '@/components/ui/user-avatar';
 import { store as storePost } from '@/routes/posts';
 import { GroupPostComposerOptions } from '@/types/group';
-import { useForm } from '@inertiajs/react';
+import { router, useForm } from '@inertiajs/react';
 import {
     AlertCircle,
     Camera,
@@ -123,100 +123,60 @@ export function GroupPostModal({
         setSubmitting(true);
         form.clearErrors();
 
-        const formData = new FormData();
-        formData.append('title', form.data.title ?? '');
-        formData.append('content', form.data.content);
-        formData.append('visibility', form.data.visibility);
-        formData.append('status', form.data.status);
-        formData.append(
-            'facebook_embed_url',
-            form.data.facebook_embed_url ?? '',
-        );
+        const payload = {
+            ...form.data,
+            group_id: form.data.group_id ? Number(form.data.group_id) : null,
+        };
 
-        if (form.data.group_id) {
-            formData.append('group_id', String(form.data.group_id));
+        const formData = new FormData();
+        formData.append('title', payload.title ?? '');
+        formData.append('content', payload.content);
+        formData.append('visibility', payload.visibility);
+        formData.append('status', payload.status);
+        formData.append('facebook_embed_url', payload.facebook_embed_url ?? '');
+
+        if (payload.group_id) {
+            formData.append('group_id', String(payload.group_id));
         }
 
-        form.data.tags.forEach((tagId) => {
+        payload.tags.forEach((tagId) => {
             formData.append('tags[]', String(tagId));
         });
 
-        form.data.images.forEach((file) => {
+        payload.images.forEach((file) => {
             formData.append('images[]', file);
         });
 
-        form.data.attachments.forEach((file) => {
+        payload.attachments.forEach((file) => {
             formData.append('attachments[]', file);
         });
 
         const { url } = storePost();
-        const csrfToken = document
-            .querySelector('meta[name="csrf-token"]')
-            ?.getAttribute('content');
 
-        if (!csrfToken) {
-            form.setError(
-                'content',
-                'Security token missing. Please refresh the page.',
-            );
-            setSubmitting(false);
-            return;
-        }
+        // Use Inertia's router which handles CSRF automatically
+        router.post(url, formData, {
+            preserveScroll: true,
+            preserveState: true,
+            forceFormData: true,
+            onError: (errors) => {
+                Object.entries(errors).forEach(([field, message]) => {
+                    form.setError(field as keyof typeof form.data, message);
+                });
+            },
+            onSuccess: (page) => {
+                const data = page.props as any;
 
-        try {
-            const response = await fetch(url, {
-                method: 'POST',
-                headers: {
-                    Accept: 'application/json',
-                    'X-Requested-With': 'XMLHttpRequest',
-                    'X-CSRF-TOKEN': csrfToken,
-                },
-                body: formData,
-                credentials: 'same-origin',
-            });
-
-            if (response.status === 422) {
-                const data = await response.json();
-                if (data?.errors) {
-                    const errors = data.errors as Record<
-                        string,
-                        string[] | string
-                    >;
-                    Object.entries(errors).forEach(([field, messages]) => {
-                        const [first] = Array.isArray(messages)
-                            ? messages
-                            : [messages];
-                        if (first) {
-                            form.setError(
-                                field as keyof typeof form.data,
-                                first,
-                            );
-                        }
-                    });
+                if (data?.post) {
+                    onPostCreated?.(data.post);
                 }
-                return;
-            }
 
-            if (!response.ok) {
-                throw new Error('Unable to create post.');
-            }
-
-            const data = (await response.json()) as {
-                message?: string;
-                post?: PostResponsePayload;
-            };
-
-            if (data?.post) {
-                onPostCreated?.(data.post);
-            }
-
-            resetForm();
-            onOpenChange(false);
-        } catch (error) {
-            console.error(error);
-        } finally {
-            setSubmitting(false);
-        }
+                resetForm();
+                onOpenChange(false);
+            },
+            onFinish: () => {
+                setSubmitting(false);
+            },
+        });
     };
 
     const closeModal = () => onOpenChange(false);
