@@ -67,6 +67,11 @@ interface PostData {
     content?: string;
     user?: PostAuthor;
     organization?: Organization;
+    group?: {
+        id: number;
+        name: string;
+        logo?: string;
+    };
     attachments?: Attachment[];
     images?: string[];
     /** Scholarship-specific data when sharing a scholarship */
@@ -285,21 +290,77 @@ export function ShareModal({
     );
 
     // Prepare attachments for SharedPostCard
+    // Priority: use post.attachments if available (already normalized), otherwise convert raw images
     const postAttachments: Attachment[] = [];
-    if (post.images && post.images.length > 0) {
-        post.images.forEach((img, index) => {
+    if (post.attachments && post.attachments.length > 0) {
+        // Use existing attachments - they already have proper URLs and IDs
+        post.attachments.forEach((att, index) => {
             postAttachments.push({
-                id: `img-${index}`,
+                ...att,
+                // Ensure unique ID by prefixing with 'att-' and index
+                id: `att-${index}-${att.id}`,
+            });
+        });
+    } else if (post.images && post.images.length > 0) {
+        // Fallback: convert raw image paths to attachments
+        post.images.forEach((img, index) => {
+            // Ensure image URL has proper prefix
+            let imageUrl = img;
+            if (img && !img.startsWith('/') && !img.startsWith('http')) {
+                imageUrl = `/storage/${img}`;
+            }
+            postAttachments.push({
+                id: `raw-img-${index}`,
                 type: 'image',
-                url: img,
+                url: imageUrl,
             });
         });
     }
-    if (post.attachments) {
-        post.attachments.forEach((att) => {
-            postAttachments.push(att);
-        });
-    }
+
+    // Determine origin and prepare author data
+    const groupId = post.groupId as number | undefined;
+    const orgId = post.organizationId as number | undefined;
+    const origin: 'user' | 'organization' | 'group' = groupId
+        ? 'group'
+        : orgId
+          ? 'organization'
+          : 'user';
+
+    const primaryAuthor =
+        origin === 'group' && post.group
+            ? {
+                  name: post.group.name,
+                  avatar: post.group.logo,
+              }
+            : origin === 'organization' && post.organization
+              ? {
+                    name: post.organization.name,
+                    avatar: post.organization.logo,
+                }
+              : post.user
+                ? {
+                      name: post.user.name,
+                      avatar: post.user.avatar,
+                  }
+                : origin === 'group'
+                  ? {
+                        name: 'Group',
+                        avatar: undefined,
+                    }
+                  : origin === 'organization'
+                    ? {
+                          name: 'Organization',
+                          avatar: undefined,
+                      }
+                    : undefined;
+
+    const secondaryAuthor =
+        origin === 'group' && post.user
+            ? {
+                  name: post.user.name,
+                  avatar: post.user.avatar,
+              }
+            : undefined;
 
     return (
         <>
@@ -319,19 +380,9 @@ export function ShareModal({
                     {post.kind === 'scholarship' ? (
                         <ScholarshipSharePostCard
                             cardId={`share-modal-${post.id}`}
-                            author={
-                                post.organization
-                                    ? {
-                                          name: post.organization.name,
-                                          avatar: post.organization.logo,
-                                      }
-                                    : post.user
-                                      ? {
-                                            name: post.user.name,
-                                            avatar: post.user.avatar,
-                                        }
-                                      : undefined
-                            }
+                            author={primaryAuthor}
+                            secondaryAuthor={secondaryAuthor}
+                            origin={origin}
                             title={post.title}
                             body={post.content}
                             attachments={postAttachments}
@@ -341,19 +392,9 @@ export function ShareModal({
                     ) : (
                         <SharedPostCard
                             cardId={`share-modal-${post.id}`}
-                            author={
-                                post.organization
-                                    ? {
-                                          name: post.organization.name,
-                                          avatar: post.organization.logo,
-                                      }
-                                    : post.user
-                                      ? {
-                                            name: post.user.name,
-                                            avatar: post.user.avatar,
-                                        }
-                                      : undefined
-                            }
+                            author={primaryAuthor}
+                            secondaryAuthor={secondaryAuthor}
+                            origin={origin}
                             body={post.content || post.title}
                             attachments={postAttachments}
                             className="mb-4"

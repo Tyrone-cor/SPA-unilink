@@ -1388,6 +1388,8 @@ export function PostCard({
                         <ScholarshipSharePostCard
                             cardId={`feed-${post.id}`}
                             author={post.share.author}
+                            secondaryAuthor={post.share.secondaryAuthor}
+                            origin={post.share.origin}
                             title={post.share.title}
                             body={post.share.body}
                             attachments={post.share.attachments}
@@ -1399,6 +1401,8 @@ export function PostCard({
                         <SharedPostCard
                             cardId={`feed-${post.id}`}
                             author={post.share.author}
+                            secondaryAuthor={post.share.secondaryAuthor}
+                            origin={post.share.origin}
                             title={post.share.title}
                             body={post.share.body}
                             attachments={post.share.attachments}
@@ -1508,16 +1512,36 @@ function PostHeader({
 
     return (
         <header className="flex items-start gap-2 sm:gap-3">
-            <UserAvatar
-                avatar={post.primaryActor.avatar}
-                name={post.primaryActor.name}
-            />
+            {/* Profile Display */}
+            {post.origin === 'group' && post.secondaryActor ? (
+                // Group posts: Show group avatar with user overlay
+                <div className="relative">
+                    <UserAvatar
+                        avatar={post.primaryActor.avatar}
+                        name={post.primaryActor.name}
+                    />
+                    <div className="absolute -bottom-1 -left-1 rounded-full bg-white ring-2 ring-white dark:bg-gray-800 dark:ring-gray-800">
+                        <UserAvatar
+                            avatar={post.secondaryActor.avatar}
+                            name={post.secondaryActor.name}
+                            size="xs"
+                        />
+                    </div>
+                </div>
+            ) : (
+                // Organization posts: Show organization profile only
+                // User posts: Show user profile
+                <UserAvatar
+                    avatar={post.primaryActor.avatar}
+                    name={post.primaryActor.name}
+                />
+            )}
             <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <p className="text-sm font-semibold text-darkest">
                         {post.primaryActor.name}
                     </p>
-                    {post.secondaryActor && (
+                    {post.secondaryActor && post.origin !== 'organization' && (
                         <p className="text-xs text-second-darkest">
                             via {post.secondaryActor.name}
                         </p>
@@ -1883,7 +1907,10 @@ function normalizeFeedItem(item: FeedItem): NormalizedFeedItem {
         shares: Number(data.shares_count ?? data.shares ?? 0),
     };
 
-    const origin = group ? 'group' : organization ? 'organization' : 'user';
+    // Determine origin - check for group_id/organization_id first, then check if data exists
+    const groupId = data.group_id as number | undefined;
+    const orgId = data.organization_id as number | undefined;
+    const origin = groupId ? 'group' : orgId ? 'organization' : 'user';
 
     const publishedAt =
         (data.published_at as string) ||
@@ -2027,6 +2054,8 @@ function transformPostPayloadToFeedItem(
             status: payload.status ?? 'published',
             is_pinned: payload.is_pinned ?? false,
             published_at: publishedAt,
+            group_id: payload.group_id,
+            organization_id: payload.organization_id,
             images: payload.images ?? [],
             raw_images: payload.raw_images ?? [],
             files: payload.files ?? payload.attachments ?? [],
@@ -2215,17 +2244,86 @@ function normalizeShare(
         applicationUrl: (sourceData!.application_url as string | null) ?? null,
     } : undefined;
 
+    // Determine origin and actors for the shared post
+    const organization = sourceData!.organization as Record<string, unknown> | undefined;
+    const group = sourceData!.group as Record<string, unknown> | undefined;
+    const user = (sourceData!.user || sourceData!.author || sourceData!.creator) as Record<string, unknown> | undefined;
+
+    const origin: 'user' | 'organization' | 'group' = group
+        ? 'group'
+        : organization
+          ? 'organization'
+          : 'user';
+
+    // Primary author is the group/org/user
+    let primaryAuthor: { name: string; avatar?: string } | undefined;
+    let secondaryAuthor: { name: string; avatar?: string } | undefined;
+
+    if (origin === 'group' && group) {
+        // For group posts, show group as primary and user as secondary
+        let groupAvatar = group.logo as string | undefined;
+        if (
+            groupAvatar &&
+            !groupAvatar.startsWith('/') &&
+            !groupAvatar.startsWith('http')
+        ) {
+            groupAvatar = `/storage/${groupAvatar}`;
+        }
+        primaryAuthor = {
+            name: String(group.name ?? 'Group'),
+            avatar: groupAvatar,
+        };
+        
+        if (user) {
+            let userAvatar = user.avatar as string | undefined;
+            if (
+                userAvatar &&
+                !userAvatar.startsWith('/') &&
+                !userAvatar.startsWith('http')
+            ) {
+                userAvatar = `/storage/${userAvatar}`;
+            }
+            secondaryAuthor = {
+                name: String(user.name ?? 'Member'),
+                avatar: userAvatar,
+            };
+        }
+    } else if (origin === 'organization' && organization) {
+        // For organization posts, show only organization
+        let orgAvatar = organization.logo as string | undefined;
+        if (
+            orgAvatar &&
+            !orgAvatar.startsWith('/') &&
+            !orgAvatar.startsWith('http')
+        ) {
+            orgAvatar = `/storage/${orgAvatar}`;
+        }
+        primaryAuthor = {
+            name: String(organization.name ?? 'Organization'),
+            avatar: orgAvatar,
+        };
+    } else if (user) {
+        // For user posts, show only user
+        let userAvatar = user.avatar as string | undefined;
+        if (
+            userAvatar &&
+            !userAvatar.startsWith('/') &&
+            !userAvatar.startsWith('http')
+        ) {
+            userAvatar = `/storage/${userAvatar}`;
+        }
+        primaryAuthor = {
+            name: String(user.name ?? 'UniLink Member'),
+            avatar: userAvatar,
+        };
+    }
+
     return {
         postId,
         uuid,
-        author: author
-            ? {
-                  name: String(
-                      (author as Record<string, unknown>).name ?? 'Shared post',
-                  ),
-                  avatar: avatarUrl,
-              }
-            : undefined,
+        author: primaryAuthor,
+        secondaryAuthor,
+        origin,
         title: (sourceData!.title as string) || undefined,
         body:
             (sourceData!.body as string) ||
@@ -2252,17 +2350,31 @@ function resolvePrimaryActor({
     group?: Record<string, unknown>;
     origin: 'user' | 'organization' | 'group';
 }): NormalizedFeedActor {
-    if (origin === 'organization' && organization) {
+    if (origin === 'organization') {
+        if (organization) {
+            return {
+                name: String(organization.name ?? 'Organization'),
+                avatar: organization.logo as string | undefined,
+            };
+        }
+        // Fallback to user if organization data is missing
         return {
-            name: String(organization.name ?? 'Organization'),
-            avatar: organization.logo as string | undefined,
+            name: String(user?.name ?? 'Organization'),
+            avatar: (user?.avatar as string) ?? undefined,
         };
     }
 
-    if (origin === 'group' && group) {
+    if (origin === 'group') {
+        if (group) {
+            return {
+                name: String(group.name ?? 'Group'),
+                avatar: group.logo as string | undefined,
+            };
+        }
+        // Fallback to user if group data is missing
         return {
-            name: String(group.name ?? 'Group'),
-            avatar: group.logo as string | undefined,
+            name: String(user?.name ?? 'Group'),
+            avatar: (user?.avatar as string) ?? undefined,
         };
     }
 

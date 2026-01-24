@@ -2,6 +2,7 @@ import { toggle as toggleReaction } from '@/actions/App/Http/Controllers/Reactio
 import { CommentModal } from '@/components/feed/comment-modal';
 import { EditPostModal } from '@/components/feed/edit-post-modal';
 import { ReactionType } from '@/components/feed/reactions';
+import { ShareModal } from '@/components/feed/share-modal';
 import {
     FeedItem,
     FeedItemType,
@@ -104,6 +105,8 @@ export default function GroupShow({
         null,
     );
     const [editPost, setEditPost] = useState<NormalizedFeedItem | null>(null);
+    const [sharePost, setSharePost] = useState<NormalizedFeedItem | null>(null);
+    const [shareModalOpen, setShareModalOpen] = useState(false);
 
     useEffect(() => {
         setFeedItems(initialFeed.data);
@@ -471,6 +474,10 @@ export default function GroupShow({
                                             onToggleSave={() =>
                                                 handleToggleSavePost(post)
                                             }
+                                            onShareClick={() => {
+                                                setSharePost(post);
+                                                setShareModalOpen(true);
+                                            }}
                                         />
                                     ))}
                                 </div>
@@ -615,6 +622,61 @@ export default function GroupShow({
                     }}
                 />
             )}
+
+            {/* Share Modal */}
+            {sharePost && (
+                <ShareModal
+                    isOpen={shareModalOpen}
+                    onClose={() => {
+                        setShareModalOpen(false);
+                        setSharePost(null);
+                    }}
+                    post={{
+                        id: sharePost.postId ?? Number(sharePost.id.replace(/^(post|share|scholarship)_/, '')),
+                        uuid: sharePost.uuid ?? '',
+                        originalPostUuid: sharePost.share?.uuid,
+                        kind: sharePost.kind,
+                        title: sharePost.title,
+                        content: sharePost.body,
+                        user: sharePost.primaryActor
+                            ? {
+                                  id: Number(sharePost.primaryActor.name),
+                                  name: sharePost.primaryActor.name,
+                                  avatar: sharePost.primaryActor.avatar,
+                              }
+                            : undefined,
+                        group: sharePost.primaryActor && sharePost.origin === 'group'
+                            ? {
+                                  id: group.id,
+                                  name: group.name,
+                                  logo: group.logo ?? undefined,
+                              }
+                            : undefined,
+                        attachments: sharePost.attachments,
+                        images: sharePost.rawImages,
+                    }}
+                    onShareSuccess={(data) => {
+                        // Update the shares count for the original post
+                        setFeedItems((prev) =>
+                            prev.map((item) => {
+                                const itemId = String(
+                                    item.id ?? (item.data as Record<string, unknown>)?.id,
+                                );
+                                if (itemId !== String(data.originalPostId)) return item;
+                                return {
+                                    ...item,
+                                    data: {
+                                        ...item.data,
+                                        shares_count: data.sharesCount,
+                                    },
+                                };
+                            }),
+                        );
+                        setShareModalOpen(false);
+                        setSharePost(null);
+                    }}
+                />
+            )}
         </AppLayout>
     );
 }
@@ -647,7 +709,9 @@ function normalizeFeedItem(item: FeedItem): NormalizedFeedItem {
         shares: Number(data.shares_count ?? 0),
     };
 
-    const origin = group ? 'group' : organization ? 'organization' : 'user';
+    const groupId = data.group_id as number | undefined;
+    const orgId = data.organization_id as number | undefined;
+    const origin = groupId ? 'group' : orgId ? 'organization' : 'user';
     const publishedAt =
         (data.published_at as string) ||
         (data.created_at as string) ||
@@ -661,6 +725,7 @@ function normalizeFeedItem(item: FeedItem): NormalizedFeedItem {
 
     return {
         id: String(item.id ?? data.id ?? crypto.randomUUID()),
+        uuid: (data.uuid as string | undefined) ?? undefined,
         kind: item.type,
         origin,
         primaryActor: resolvePrimaryActor({
@@ -777,16 +842,28 @@ function resolvePrimaryActor(args: {
     origin: string;
 }) {
     const { user, organization, group, origin } = args;
-    if (origin === 'organization' && organization) {
+    if (origin === 'organization') {
+        if (organization) {
+            return {
+                name: String(organization.name ?? 'Organization'),
+                avatar: organization.logo as string | undefined,
+            };
+        }
         return {
-            name: String(organization.name ?? 'Organization'),
-            avatar: organization.logo as string | undefined,
+            name: String(user?.name ?? 'Organization'),
+            avatar: user?.avatar as string | undefined,
         };
     }
-    if (origin === 'group' && group) {
+    if (origin === 'group') {
+        if (group) {
+            return {
+                name: String(group.name ?? 'Group'),
+                avatar: group.logo as string | undefined,
+            };
+        }
         return {
-            name: String(group.name ?? 'Group'),
-            avatar: group.logo as string | undefined,
+            name: String(user?.name ?? 'Group'),
+            avatar: user?.avatar as string | undefined,
         };
     }
     return {

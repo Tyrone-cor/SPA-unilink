@@ -9,9 +9,13 @@ export function UserAvatar({
 }: {
     avatar?: string;
     name: string;
-    size?: 'sm' | 'md' | 'lg';
+    size?: 'xs' | 'sm' | 'md' | 'lg';
 }) {
-    const dimension = size === 'lg' ? 'h-12 w-12' : size === 'sm' ? '!h-8 !w-8' : 'h-10 w-10';
+    const dimension = 
+        size === 'lg' ? 'h-12 w-12' : 
+        size === 'sm' ? '!h-8 !w-8' : 
+        size === 'xs' ? '!h-6 !w-6' :
+        'h-10 w-10';
 
     return (
         <img

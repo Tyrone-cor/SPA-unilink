@@ -210,6 +210,8 @@ export function EditShareModal({
                                 <ScholarshipSharePostCard
                                     cardId={`edit-share-modal-${share.id}`}
                                     author={share.share.author}
+                                    secondaryAuthor={share.share.secondaryAuthor}
+                                    origin={share.share.origin}
                                     title={share.share.title}
                                     body={share.share.body}
                                     attachments={share.share.attachments}
@@ -222,6 +224,8 @@ export function EditShareModal({
                                 <SharedPostCard
                                     cardId={`edit-share-modal-${share.id}`}
                                     author={share.share.author}
+                                    secondaryAuthor={share.share.secondaryAuthor}
+                                    origin={share.share.origin}
                                     title={share.share.title}
                                     body={share.share.body}
                                     attachments={share.share.attachments}

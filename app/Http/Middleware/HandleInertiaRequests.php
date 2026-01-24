@@ -59,6 +59,11 @@ class HandleInertiaRequests extends Middleware
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'showUsernameConfirmation' => $request->session()->get('show_username_confirmation', false) ||
                 ($user && ! $user->hasConfirmedUsername()),
+            'flash' => [
+                'success' => fn () => $request->session()->get('success'),
+                'error' => fn () => $request->session()->get('error'),
+                'post' => fn () => $request->session()->get('post'),
+            ],
         ];
     }
 }

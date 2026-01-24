@@ -33,8 +33,8 @@ class PostController extends Controller
         $posts = Post::query()
             ->with([
                 'user:id,name',
-                'organization:id,name,slug',
-                'group:id,name,slug',
+                'organization:id,name,slug,logo',
+                'group:id,name,slug,logo',
                 'postMethod:id,name,slug',
                 'tags:id,name,slug,color',
                 'fileAttachments:id,post_id,original_filename,file_path,file_size,mime_type,file_type',
@@ -62,8 +62,8 @@ class PostController extends Controller
             ->with([
                 'user:id,name',
                 'post.user:id,name',
-                'post.organization:id,name,slug',
-                'post.group:id,name,slug',
+                'post.organization:id,name,slug,logo',
+                'post.group:id,name,slug,logo',
                 'post.postMethod:id,name,slug',
                 'post.tags:id,name,slug,color',
                 'post.fileAttachments:id,post_id,original_filename,file_path,file_size,mime_type,file_type',
@@ -221,8 +221,8 @@ class PostController extends Controller
 
         $post->load([
             'user:id,name,avatar',
-            'organization:id,name,slug',
-            'group:id,name,slug',
+            'organization:id,name,slug,logo',
+            'group:id,name,slug,logo',
             'postMethod:id,name,slug',
             'tags:id,name,slug,color',
             'fileAttachments:id,post_id,original_filename,file_path,file_size,mime_type,file_type',
@@ -314,19 +314,24 @@ class PostController extends Controller
             $post->save();
         }
 
+        // Load relationships for the response
+        $post->load(['user', 'organization', 'group', 'postMethod', 'tags', 'fileAttachments'])
+            ->loadCount(['comments as comments_count' => fn ($query) => $query->whereNull('parent_id'), 'reactions', 'shares']);
+
         $expectsJson = $request->wantsJson() && ! $request->headers->has('X-Inertia');
 
         if ($expectsJson) {
             return response()->json([
                 'message' => 'Post updated successfully.',
-                'post' => PostResource::make(
-                    $post->load(['user', 'organization', 'group', 'postMethod', 'tags', 'fileAttachments'])
-                        ->loadCount(['comments as comments_count' => fn ($query) => $query->whereNull('parent_id'), 'reactions', 'shares'])
-                ),
+                'post' => PostResource::make($post),
             ]);
         }
 
-        return redirect()->back()->with('success', 'Post updated successfully.');
+        // For Inertia requests, share the updated post data
+        return redirect()->back()->with([
+            'success' => 'Post updated successfully.',
+            'post' => PostResource::make($post)->resolve(),
+        ]);
     }
 
     public function destroy(Request $request, Post $post): RedirectResponse|JsonResponse

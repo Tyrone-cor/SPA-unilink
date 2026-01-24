@@ -166,16 +166,37 @@ export function CommentModal({
                     <div className="p-4 pb-0">
                         {/* Post Header */}
                         <div className="mb-4 flex items-center gap-3">
-                            <img
-                                src={post.primaryActor.avatar || DEFAULT_AVATAR}
-                                alt={post.primaryActor.name}
-                                className="h-10 w-10 rounded-full object-cover"
-                            />
+                            {/* Profile Display */}
+                            {post.origin === 'group' && post.secondaryActor ? (
+                                // Group posts: Show group avatar with user overlay
+                                <div className="relative">
+                                    <img
+                                        src={post.primaryActor.avatar || DEFAULT_AVATAR}
+                                        alt={post.primaryActor.name}
+                                        className="h-10 w-10 rounded-full object-cover"
+                                    />
+                                    <div className="absolute -bottom-1 -left-1 rounded-full bg-white ring-2 ring-white dark:bg-gray-800 dark:ring-gray-800">
+                                        <img
+                                            src={post.secondaryActor.avatar || DEFAULT_AVATAR}
+                                            alt={post.secondaryActor.name}
+                                            className="!h-6 !w-6 rounded-full object-cover"
+                                        />
+                                    </div>
+                                </div>
+                            ) : (
+                                // Organization posts: Show organization profile only
+                                // User posts: Show user profile
+                                <img
+                                    src={post.primaryActor.avatar || DEFAULT_AVATAR}
+                                    alt={post.primaryActor.name}
+                                    className="h-10 w-10 rounded-full object-cover"
+                                />
+                            )}
                             <div>
                                 <p className="font-semibold text-darkest">
                                     {post.primaryActor.name}
                                 </p>
-                                {post.secondaryActor && (
+                                {post.secondaryActor && post.origin !== 'organization' && (
                                     <p className="text-xs text-second-darkest">
                                         via {post.secondaryActor.name}
                                     </p>
@@ -379,6 +400,8 @@ export function CommentModal({
                                     <SharedPostCard
                                         cardId={`modal-share-${post.id}`}
                                         author={post.share.author}
+                                        secondaryAuthor={post.share.secondaryAuthor}
+                                        origin={post.share.origin}
                                         title={post.share.title}
                                         body={post.share.body}
                                         attachments={post.share.attachments}
@@ -402,6 +425,8 @@ export function CommentModal({
                                     <ScholarshipSharePostCard
                                         cardId={`modal-scholarship-share-${post.id}`}
                                         author={post.share.author}
+                                        secondaryAuthor={post.share.secondaryAuthor}
+                                        origin={post.share.origin}
                                         title={post.share.title}
                                         body={post.share.body}
                                         attachments={post.share.attachments}

@@ -716,7 +716,9 @@ function normalizeFeedItem(item: FeedItem): NormalizedFeedItem {
         shares: Number(data.shares_count ?? 0),
     };
 
-    const origin = group ? 'group' : organization ? 'organization' : 'user';
+    const groupId = data.group_id as number | undefined;
+    const orgId = data.organization_id as number | undefined;
+    const origin = groupId ? 'group' : orgId ? 'organization' : 'user';
     const publishedAt =
         (data.published_at as string) ||
         (data.created_at as string) ||
@@ -730,6 +732,7 @@ function normalizeFeedItem(item: FeedItem): NormalizedFeedItem {
 
     return {
         id: String(item.id ?? data.id ?? crypto.randomUUID()),
+        uuid: (data.uuid as string | undefined) ?? undefined,
         kind: item.type,
         origin,
         primaryActor: resolvePrimaryActor({
@@ -846,16 +849,28 @@ function resolvePrimaryActor(args: {
     origin: string;
 }) {
     const { user, organization, group, origin } = args;
-    if (origin === 'organization' && organization) {
+    if (origin === 'organization') {
+        if (organization) {
+            return {
+                name: String(organization.name ?? 'Organization'),
+                avatar: organization.logo as string | undefined,
+            };
+        }
         return {
-            name: String(organization.name ?? 'Organization'),
-            avatar: organization.logo as string | undefined,
+            name: String(user?.name ?? 'Organization'),
+            avatar: user?.avatar as string | undefined,
         };
     }
-    if (origin === 'group' && group) {
+    if (origin === 'group') {
+        if (group) {
+            return {
+                name: String(group.name ?? 'Group'),
+                avatar: group.logo as string | undefined,
+            };
+        }
         return {
-            name: String(group.name ?? 'Group'),
-            avatar: group.logo as string | undefined,
+            name: String(user?.name ?? 'Group'),
+            avatar: user?.avatar as string | undefined,
         };
     }
     return {

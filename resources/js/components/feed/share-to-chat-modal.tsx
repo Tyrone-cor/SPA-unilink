@@ -38,10 +38,12 @@ interface Attachment {
 
 interface PostData {
     id: number;
+    uuid?: string;
     title?: string;
     content?: string;
     user?: PostAuthor & { id: number };
     organization?: { id: number; name: string; logo?: string };
+    group?: { id: number; name: string; logo?: string };
     attachments?: Attachment[];
     images?: string[];
 }
@@ -216,6 +218,38 @@ export function ShareToChatModal({
         });
     }
 
+    // Determine origin and prepare author data
+    const origin: 'user' | 'organization' | 'group' = post.group
+        ? 'group'
+        : post.organization
+          ? 'organization'
+          : 'user';
+
+    const primaryAuthor = post.group
+        ? {
+              name: post.group.name,
+              avatar: post.group.logo,
+          }
+        : post.organization
+          ? {
+                name: post.organization.name,
+                avatar: post.organization.logo,
+            }
+          : post.user
+            ? {
+                  name: post.user.name,
+                  avatar: post.user.avatar,
+              }
+            : undefined;
+
+    const secondaryAuthor =
+        origin === 'group' && post.user
+            ? {
+                  name: post.user.name,
+                  avatar: post.user.avatar,
+              }
+            : undefined;
+
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
             <DialogContent className="flex max-h-[90vh] flex-col bg-background sm:max-w-md">
@@ -227,19 +261,9 @@ export function ShareToChatModal({
                 <div className="rounded-lg border bg-muted/50 p-3">
                     <SharedPostCard
                         cardId={`chat-modal-${post.id}`}
-                        author={
-                            post.organization
-                                ? {
-                                      name: post.organization.name,
-                                      avatar: post.organization.logo,
-                                  }
-                                : post.user
-                                  ? {
-                                        name: post.user.name,
-                                        avatar: post.user.avatar,
-                                    }
-                                  : undefined
-                        }
+                        author={primaryAuthor}
+                        secondaryAuthor={secondaryAuthor}
+                        origin={origin}
                         body={post.content || post.title}
                         attachments={postAttachments}
                         className="border-0 bg-transparent p-0"

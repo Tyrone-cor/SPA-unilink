@@ -149,8 +149,6 @@ export function EditPostModal({
 
         const payload = form.data;
 
-        console.log('[Edit Post] Submitting with content:', payload.content);
-
         // Manually build FormData to ensure proper formatting
         const formData = new FormData();
         formData.append('_method', 'PUT');
@@ -197,10 +195,12 @@ export function EditPostModal({
                 });
             },
             onSuccess: (page) => {
-                const data = page.props as any;
+                const props = page.props as any;
+                // Check for post data in flash session (Inertia redirect) or direct props (JSON response)
+                const updatedPost = props?.flash?.post || props?.post;
 
-                if (data?.post) {
-                    onPostUpdated?.(data.post);
+                if (updatedPost) {
+                    onPostUpdated?.(updatedPost);
                 }
 
                 onOpenChange(false);

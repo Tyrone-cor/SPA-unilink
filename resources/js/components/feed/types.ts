@@ -68,6 +68,8 @@ export interface NormalizedSharePreview {
     postId?: number | string;
     uuid?: string;
     author?: NormalizedFeedActor;
+    secondaryAuthor?: NormalizedFeedActor;
+    origin?: 'user' | 'organization' | 'group';
     title?: string;
     body?: string;
     attachments: NormalizedAttachment[];
@@ -161,6 +163,8 @@ export interface PostResponsePayload {
     status?: string;
     is_pinned?: boolean;
     published_at?: string | null;
+    group_id?: number | null;
+    organization_id?: number | null;
     images?: string[];
     raw_images?: string[];
     attachments?: unknown[];

@@ -35,8 +35,8 @@ class SavedPostController extends DashboardController
             })
             ->with([
                 'user:id,name,avatar',
-                'organization:id,name,slug',
-                'group:id,name,slug',
+                'organization:id,name,slug,logo',
+                'group:id,name,slug,logo',
                 'tags:id,name,color',
                 'fileAttachments:id,post_id,original_filename,file_path,file_size,mime_type,file_type',
                 'reactions' => fn ($query) => $query->where('user_id', $user->id)->select('id', 'reactable_id', 'reactable_type', 'user_id', 'type'),

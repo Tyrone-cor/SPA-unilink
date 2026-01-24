@@ -42,10 +42,21 @@ class UpdatePostRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $this->merge([
-            'organization_id' => $this->filled('organization_id') ? (int) $this->input('organization_id') : null,
-            'group_id' => $this->filled('group_id') ? (int) $this->input('group_id') : null,
-        ]);
+        // Only merge organization_id and group_id if they are explicitly provided in the request
+        // This allows the controller to preserve existing values when not editing these fields
+        $data = [];
+
+        if ($this->filled('organization_id')) {
+            $data['organization_id'] = (int) $this->input('organization_id');
+        }
+
+        if ($this->filled('group_id')) {
+            $data['group_id'] = (int) $this->input('group_id');
+        }
+
+        if (! empty($data)) {
+            $this->merge($data);
+        }
     }
 
     public function withValidator($validator): void

@@ -25,6 +25,8 @@ class PostResource extends JsonResource
             'status' => $this->status,
             'is_pinned' => $this->is_pinned,
             'published_at' => optional($this->published_at)->toISOString(),
+            'group_id' => $this->group_id,
+            'organization_id' => $this->organization_id,
             'images' => collect($this->images ?? [])
                 ->map(fn ($path) => $path ? Storage::disk('public')->url($path) : null)
                 ->filter()

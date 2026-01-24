@@ -13,18 +13,14 @@ interface SharedPostAuthor {
     avatar?: string;
 }
 
-interface SharedPostAttachment {
-    id: string;
-    type: 'image' | 'file' | 'link';
-    url: string;
-    previewUrl?: string;
-    name?: string;
-}
-
 interface SharedPostCardProps {
     /** Unique identifier for this card instance, used for React keys */
     cardId?: string;
     author?: SharedPostAuthor;
+    /** Secondary author for group posts (the user who posted) */
+    secondaryAuthor?: SharedPostAuthor;
+    /** Origin type to determine display logic */
+    origin?: 'user' | 'organization' | 'group';
     title?: string;
     body?: string;
     attachments?: SharedPostAttachment[];
@@ -38,6 +34,8 @@ interface SharedPostCardProps {
 export function SharedPostCard({
     cardId,
     author,
+    secondaryAuthor,
+    origin = 'user',
     title,
     body,
     attachments = [],
@@ -91,13 +89,34 @@ export function SharedPostCard({
                     <div className="flex min-w-0 items-center gap-2">
                         {author && (
                             <>
-                                <div className="flex-shrink-0">
-                                    <UserAvatar
-                                        avatar={author.avatar}
-                                        name={author.name}
-                                        size="sm"
-                                    />
-                                </div>
+                                {/* Profile Display */}
+                                {origin === 'group' && secondaryAuthor ? (
+                                    // Group posts: Show group avatar with user overlay
+                                    <div className="relative flex-shrink-0">
+                                        <UserAvatar
+                                            avatar={author.avatar}
+                                            name={author.name}
+                                            size="sm"
+                                        />
+                                        <div className="absolute -bottom-0.5 -left-0.5 rounded-full bg-white ring-2 ring-white dark:bg-gray-800 dark:ring-gray-800">
+                                            <UserAvatar
+                                                avatar={secondaryAuthor.avatar}
+                                                name={secondaryAuthor.name}
+                                                size="xs"
+                                            />
+                                        </div>
+                                    </div>
+                                ) : (
+                                    // Organization posts: Show organization profile only
+                                    // User posts: Show user profile
+                                    <div className="flex-shrink-0">
+                                        <UserAvatar
+                                            avatar={author.avatar}
+                                            name={author.name}
+                                            size="sm"
+                                        />
+                                    </div>
+                                )}
                                 <div className="min-w-0">
                                     <span className="block truncate text-sm font-medium text-foreground">
                                         {author.name}
