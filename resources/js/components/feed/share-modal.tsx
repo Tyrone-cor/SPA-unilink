@@ -318,8 +318,8 @@ export function ShareModal({
     }
 
     // Determine origin and prepare author data
-    const groupId = post.groupId as number | undefined;
-    const orgId = post.organizationId as number | undefined;
+    const groupId = post.group?.id;
+    const orgId = post.organization?.id;
     const origin: 'user' | 'organization' | 'group' = groupId
         ? 'group'
         : orgId
@@ -365,7 +365,7 @@ export function ShareModal({
     return (
         <>
             <Dialog open={isOpen} onOpenChange={onClose}>
-                <DialogContent className="bg-background sm:max-w-md">
+                <DialogContent className="bg-card sm:max-w-md">
                     <DialogHeader className="flex flex-row items-center justify-between">
                         <DialogTitle>Share {post.kind === 'scholarship' ? 'Scholarship' : 'Post'}</DialogTitle>
                         <button
@@ -407,7 +407,7 @@ export function ShareModal({
                         <Button
                             variant="outline"
                             onClick={handleShareViaMessage}
-                            className="flex w-full items-center justify-center space-x-2"
+                            className="flex bg-secondary w-full items-center justify-center space-x-2"
                         >
                             <MessageCircle className="h-5 w-5" />
                             <span>Share via Message</span>
