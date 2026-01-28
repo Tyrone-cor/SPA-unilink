@@ -103,11 +103,11 @@ export function OrgHeader({
             </div>
 
             {/* Profile Section */}
-            <div className="px-4 pt-6 pb-6 sm:px-6">
-                <div className="-mt-12 flex flex-col sm:-mt-16 sm:flex-row sm:items-end sm:justify-between">
+            <div className="p-4 pt-2 sm:px-6">
+                <div className="flex flex-col gap-4">
                     {/* Logo & Name */}
-                    <div className="relative flex items-end gap-4">
-                        <div className="flex h-24 w-24 items-center justify-center rounded-xl border-4 border-card bg-card shadow-lg sm:h-32 sm:w-32">
+                    <div className="flex gap-4 flex-row sm:items-center sm:gap-4">
+                        <div className="h-24 w-24 shrink-0 rounded-xl z-50 border-4 border-card bg-card shadow-lg sm:h-32 sm:w-32">
                             {organization.logo_url ? (
                                 <img
                                     src={organization.logo_url}
@@ -124,16 +124,16 @@ export function OrgHeader({
                                 </div>
                             )}
                         </div>
-                        <div className="pb-2 sm:pb-4">
+                        <div className="flex-1">
                             <div className="flex flex-wrap items-center gap-2">
                                 <h1 className="text-2xl font-bold text-foreground sm:text-3xl">
                                     {organization.name}
                                 </h1>
                                 {organization.is_page_mode && (
-                                    <Badge variant="secondary">Page</Badge>
+                                    <Badge variant="secondary" className="shrink-0">Page</Badge>
                                 )}
                                 {userMembership && (
-                                    <Badge variant="outline">
+                                    <Badge variant="outline" className="shrink-0">
                                         {getRoleDisplay()}
                                     </Badge>
                                 )}
@@ -156,7 +156,7 @@ export function OrgHeader({
                     </div>
 
                     {/* Action Buttons */}
-                    <div className="mt-4 flex gap-2 sm:mt-0 sm:flex-col">
+                    <div className="flex gap-2 sm:justify-end sm:flex-row">
                         {userMembership ? (
                             <>
                                 {userMembership.role !== 'president' && (

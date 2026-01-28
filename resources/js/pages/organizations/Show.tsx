@@ -357,7 +357,7 @@ export default function OrganizationShow({
                                     <button
                                         type="button"
                                         onClick={() => setPostModalOpen(true)}
-                                        className="flex flex-1 cursor-pointer items-center gap-3 rounded-full bg-secondary px-4 py-2 text-sm font-medium text-third-darkest transition hover:bg-secondary-hover"
+                                        className="flex flex-1 cursor-pointer truncate items-center gap-3 rounded-full bg-secondary px-4 py-2 text-sm font-medium text-third-darkest transition hover:bg-secondary-hover"
                                     >
                                         <PenSquare className="h-4 w-4 text-primary" />
                                         <span className="truncate text-left">

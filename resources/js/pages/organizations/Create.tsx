@@ -160,7 +160,7 @@ export default function CreateOrganization({
                 <form onSubmit={handleSubmit}>
                     <div className="space-y-6">
                         {/* Basic Information */}
-                        <Card className="border bg-background">
+                        <Card className="">
                             <CardHeader>
                                 <CardTitle>Basic Information</CardTitle>
                                 <CardDescription>
@@ -237,7 +237,7 @@ export default function CreateOrganization({
                         </Card>
 
                         {/* School & Campus */}
-                        <Card className="border bg-background">
+                        <Card className="">
                             <CardHeader>
                                 <CardTitle>School & Campus</CardTitle>
                                 <CardDescription>
@@ -314,7 +314,7 @@ export default function CreateOrganization({
                         </Card>
 
                         {/* Additional Details */}
-                        <Card className="border bg-background">
+                        <Card className="">
                             <CardHeader>
                                 <CardTitle>Additional Details</CardTitle>
                                 <CardDescription>
@@ -432,7 +432,7 @@ export default function CreateOrganization({
                         </Card>
 
                         {/* Social Links */}
-                        <Card className="border bg-background">
+                        <Card className="">
                             <CardHeader>
                                 <CardTitle>Social Media Links</CardTitle>
                                 <CardDescription>
@@ -538,7 +538,7 @@ export default function CreateOrganization({
                         </Card>
 
                         {/* Images */}
-                        <Card className="border bg-background">
+                        <Card className="">
                             <CardHeader>
                                 <CardTitle>Images</CardTitle>
                                 <CardDescription>
