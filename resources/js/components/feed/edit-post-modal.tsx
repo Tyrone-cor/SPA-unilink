@@ -87,31 +87,83 @@ export function EditPostModal({
         }
     }, [open, post?.id, options?.tags]);
 
-    const visibilityOptions = useMemo(
-        () =>
-            options?.visibility_options?.length
-                ? options.visibility_options
-                : [
-                      {
-                          value: 'connections_only',
-                          label: 'Connections only',
-                          description: '',
-                      },
-                      { value: 'public', label: 'Public', description: '' },
-                      {
-                          value: 'same_school_only',
-                          label: 'Same school only',
-                          description: '',
-                      },
-                      {
-                          value: 'same_campus_only',
-                          label: 'Same campus only',
-                          description: '',
-                      },
-                      { value: 'private', label: 'Only me', description: '' },
-                  ],
-        [options?.visibility_options],
-    );
+    const visibilityOptions = useMemo(() => {
+        // Always use context-aware fallback logic based on post origin
+        // to ensure correct visibility options for each post type
+        const postOrigin = post?.origin;
+        const hasGroupId = (post as any)?.group_id || (post as any)?.groupId;
+        const hasOrgId = (post as any)?.organization_id || (post as any)?.organizationId;
+        
+        // Check if it's an organization post
+        if (postOrigin === 'organization' || hasOrgId) {
+            return [
+                {
+                    value: 'organization_only',
+                    label: 'Organization Members',
+                    description: '',
+                },
+                {
+                    value: 'officers_only',
+                    label: 'Officers Only',
+                    description: '',
+                },
+                {
+                    value: 'same_school_only',
+                    label: 'Same School',
+                    description: '',
+                },
+                {
+                    value: 'same_campus_only',
+                    label: 'Same Campus',
+                    description: '',
+                },
+                { value: 'public', label: 'Public', description: '' },
+            ];
+        }
+
+        // Check if it's a group post
+        if (postOrigin === 'group' || hasGroupId) {
+            return [
+                {
+                    value: 'group_members_only',
+                    label: 'Group Members',
+                    description: '',
+                },
+                {
+                    value: 'same_school_only',
+                    label: 'Same School',
+                    description: '',
+                },
+                {
+                    value: 'same_campus_only',
+                    label: 'Same Campus',
+                    description: '',
+                },
+                { value: 'public', label: 'Public', description: '' },
+            ];
+        }
+
+        // Default fallback for personal posts
+        return [
+            {
+                value: 'connections_only',
+                label: 'Connections only',
+                description: '',
+            },
+            { value: 'public', label: 'Public', description: '' },
+            {
+                value: 'same_school_only',
+                label: 'Same school only',
+                description: '',
+            },
+            {
+                value: 'same_campus_only',
+                label: 'Same campus only',
+                description: '',
+            },
+            { value: 'private', label: 'Only me', description: '' },
+        ];
+    }, [post?.origin, post]);
 
     const handleFileInput =
         (field: 'images' | 'attachments') =>

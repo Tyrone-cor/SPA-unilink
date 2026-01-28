@@ -926,6 +926,16 @@ class OrganizationController extends Controller
                 'description' => 'Only officers of this organization can see this post.',
             ],
             [
+                'value' => 'same_school_only',
+                'label' => 'Same School',
+                'description' => 'Only users from the same school can see this post.',
+            ],
+            [
+                'value' => 'same_campus_only',
+                'label' => 'Same Campus',
+                'description' => 'Only users from the same campus can see this post.',
+            ],
+            [
                 'value' => 'public',
                 'label' => 'Public',
                 'description' => 'Anyone can see this post.',
