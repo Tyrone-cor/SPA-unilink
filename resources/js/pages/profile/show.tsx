@@ -1282,6 +1282,7 @@ function PostsTab({
     return (
         <InfiniteScroll
             data="recentActivity"
+            endElement="#feed-scroll-trigger"
             loading={
                 <div className="flex justify-center p-4">
                     <Loader2 className="!h-6 !w-6 animate-spin text-primary" />
@@ -1294,6 +1295,7 @@ function PostsTab({
                     items={recentActivity.data}
                     showComposer={false}
                     showFilters={false}
+                    hasMorePages={(recentActivity.current_page ?? 1) < (recentActivity.last_page ?? 1)}
                 />
             </div>
         </InfiniteScroll>

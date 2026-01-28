@@ -31,13 +31,14 @@ export default function SavedPosts({ feed, postComposer }: SavedPostsProps) {
             <div className="flex flex-1 flex-col gap-4 pt-1 sm:gap-5 sm:pt-4">
                 <InfiniteScroll
                     data="feed"
+                    endElement="#feed-scroll-trigger"
                     loading={
                         <div className="flex justify-center p-4">
                             <Loader2 className="!h-6 !w-6 animate-spin text-primary" />
                         </div>
                     }
                 >
-                    <UnilinkFeed items={feed.data} composer={postComposer} />
+                    <UnilinkFeed items={feed.data} composer={postComposer} hasMorePages={(feed.current_page ?? 1) < (feed.last_page ?? 1)} />
                 </InfiniteScroll>
             </div>
         </AppLayout>

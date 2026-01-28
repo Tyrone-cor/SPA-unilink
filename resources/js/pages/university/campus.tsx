@@ -259,6 +259,7 @@ function PostsTab({ posts }: { posts: PaginatedFeedItems }) {
     return (
         <InfiniteScroll
             data="posts"
+            endElement="#feed-scroll-trigger"
             loading={
                 <div className="flex justify-center p-4">
                     <Loader2 className="!h-6 !w-6 animate-spin text-primary" />
@@ -271,6 +272,7 @@ function PostsTab({ posts }: { posts: PaginatedFeedItems }) {
                     items={posts.data}
                     showComposer={false}
                     showFilters={false}
+                    hasMorePages={(posts.current_page ?? 1) < (posts.last_page ?? 1)}
                 />
             </div>
         </InfiniteScroll>

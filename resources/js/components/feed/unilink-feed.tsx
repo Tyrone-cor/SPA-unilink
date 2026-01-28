@@ -80,6 +80,7 @@ interface UnilinkFeedProps {
     composer?: PostComposerOptions;
     showComposer?: boolean;
     showFilters?: boolean;
+    hasMorePages?: boolean;
 }
 
 const ORIGIN_FILTERS = [
@@ -137,6 +138,7 @@ export function UnilinkFeed({
     composer,
     showComposer = true,
     showFilters = true,
+    hasMorePages = false,
 }: UnilinkFeedProps) {
     const {
         props: { auth },
@@ -809,6 +811,20 @@ export function UnilinkFeed({
                         />
                         )
                     )
+                )}
+            </div>
+
+            {/* Infinite scroll trigger - placed at the end of posts list */}
+            <div id="feed-scroll-trigger" className="flex items-center justify-center py-6">
+                {hasMorePages ? (
+                    <div className="flex items-center gap-2 text-muted-foreground">
+                        <div className="h-5 w-5 animate-spin rounded-full border-2 border-muted-foreground border-t-transparent" />
+                        <span className="text-sm">Loading more posts...</span>
+                    </div>
+                ) : (
+                    <div className="flex items-center gap-2 text-muted-foreground">
+                        <span className="text-sm">No more posts</span>
+                    </div>
                 )}
             </div>
 

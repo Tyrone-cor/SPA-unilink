@@ -438,6 +438,7 @@ export default function GroupShow({
                         {/* Feed */}
                         <InfiniteScroll
                             data="feed"
+                            endElement="#feed-scroll-trigger"
                             loading={
                                 <div className="flex justify-center p-4">
                                     <Loader2 className="!h-6 !w-6 animate-spin text-primary" />
@@ -480,6 +481,19 @@ export default function GroupShow({
                                             }}
                                         />
                                     ))}
+                                    {/* Infinite scroll trigger */}
+                                    <div id="feed-scroll-trigger" className="flex items-center justify-center py-6">
+                                        {((initialFeed.current_page ?? 1) < (initialFeed.last_page ?? 1)) ? (
+                                            <div className="flex items-center gap-2 text-muted-foreground">
+                                                <div className="h-5 w-5 animate-spin rounded-full border-2 border-muted-foreground border-t-transparent" />
+                                                <span className="text-sm">Loading more posts...</span>
+                                            </div>
+                                        ) : (
+                                            <div className="flex items-center gap-2 text-muted-foreground">
+                                                <span className="text-sm">No more posts</span>
+                                            </div>
+                                        )}
+                                    </div>
                                 </div>
                             ) : (
                                 <Card className="mt-4">
