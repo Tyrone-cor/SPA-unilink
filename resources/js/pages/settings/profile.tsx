@@ -397,10 +397,7 @@ export default function Profile({
 
                                         <div>
                                             <Label htmlFor="username">
-                                                Username{' '}
-                                                <span className="text-red-600">
-                                                    *
-                                                </span>
+                                                Username
                                             </Label>
                                             <div className="relative">
                                                 <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-muted-foreground">
@@ -409,9 +406,10 @@ export default function Profile({
                                                 <Input
                                                     id="username"
                                                     name="username"
-                                                    className="mt-1 pl-8"
+                                                    className="mt-1 pl-8 bg-muted cursor-not-allowed"
                                                     defaultValue={user.username}
-                                                    required
+                                                    readOnly
+                                                    disabled
                                                     autoComplete="username"
                                                 />
                                             </div>
