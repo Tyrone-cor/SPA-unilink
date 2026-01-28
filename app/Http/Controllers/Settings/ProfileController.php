@@ -99,6 +99,11 @@ class ProfileController extends Controller
 
         $request->user()->save();
 
+        // Automatically generate QR code if profile is now complete
+        if ($request->user()->isProfileComplete()) {
+            $request->user()->generateQrCode();
+        }
+
         return to_route('profile.edit')->with('status', 'profile-updated');
     }
 

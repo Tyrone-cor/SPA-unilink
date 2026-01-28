@@ -427,9 +427,11 @@ class User extends Authenticatable
      */
     public function isProfileComplete(): bool
     {
-        // For now, just check if basic fields are filled
-        // You can customize this based on your requirements
-        return ! empty($this->name) && ! empty($this->email);
+        // Check all required fields for QR code generation
+        return ! empty($this->name)
+            && ! empty($this->email)
+            && ! empty($this->student_id)
+            && (! empty($this->school_id) || ! empty($this->campus) || ! empty($this->campus_id));
     }
 
     /**
@@ -506,12 +508,8 @@ class User extends Authenticatable
         }
 
         try {
-            // Use named route if it exists; otherwise fall back to app URL + profile path
-            if (\Illuminate\Support\Facades\Route::has('profile.qr-info')) {
-                $url = route('profile.qr-info', $this->id);
-            } else {
-                $url = rtrim(config('app.url'), '/').'/profile/'.$this->id;
-            }
+            // Use username-based profile URL for QR code
+            $url = $this->profile_url;
 
             $logoPath = public_path('qr-code-logo.png');
             $hasLogo = file_exists($logoPath);
