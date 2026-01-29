@@ -121,7 +121,7 @@ export function ScholarshipPostCard({
         return 'text-emerald-600 dark:text-emerald-400';
     };
 
-    const isExpired = scholarship
+    const isExpired = scholarship && scholarship.deadline
         ? new Date(scholarship.deadline) < new Date()
         : false;
 
@@ -278,12 +278,12 @@ export function ScholarshipPostCard({
                         <div
                             className={cn(
                                 'mt-1 text-base font-bold sm:text-lg',
-                                scholarship
+                                scholarship && scholarship.deadline
                                     ? getDeadlineUrgency(scholarship.deadline)
                                     : '',
                             )}
                         >
-                            {scholarship
+                            {scholarship && scholarship.deadline
                                 ? formatDeadline(scholarship.deadline)
                                 : 'N/A'}
                         </div>
