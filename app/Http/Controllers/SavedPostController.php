@@ -34,7 +34,7 @@ class SavedPostController extends DashboardController
                 $query->where('user_id', $user->id);
             })
             ->with([
-                'user:id,name,avatar',
+                'user:id,name,username,avatar',
                 'organization:id,name,slug,logo',
                 'group:id,name,slug,logo',
                 'tags:id,name,color',

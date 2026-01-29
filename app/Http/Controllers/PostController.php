@@ -220,7 +220,7 @@ class PostController extends Controller
         }
 
         $post->load([
-            'user:id,name,avatar',
+            'user:id,name,username,avatar',
             'organization:id,name,slug,logo',
             'group:id,name,slug,logo',
             'postMethod:id,name,slug',

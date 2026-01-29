@@ -33,7 +33,7 @@ import {
 import { UserAvatar } from '@/components/ui/user-avatar';
 import { cn, getFetchHeaders } from '@/lib/utils';
 import { type SharedData } from '@/types';
-import { usePage } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import {
     BookmarkMinus,
     BookmarkPlus,
@@ -1509,6 +1509,46 @@ function PostImageGrid({ images }: { images: NormalizedAttachment[] }) {
     );
 }
 
+/**
+ * Generates the URL for navigating to an entity's show page based on origin type
+ */
+function getActorUrl(
+    origin: 'user' | 'organization' | 'group',
+    actor: NormalizedFeedActor,
+): string | undefined {
+    if (origin === 'user') {
+        // Users navigate via username only
+        if (actor.username) {
+            return `/u/${actor.username}`;
+        }
+        return undefined;
+    }
+
+    if (origin === 'organization') {
+        // Organizations navigate via slug or ID
+        if (actor.slug) {
+            return `/organizations/${actor.slug}`;
+        }
+        if (actor.id) {
+            return `/organizations/${actor.id}`;
+        }
+        return undefined;
+    }
+
+    if (origin === 'group') {
+        // Groups navigate via slug or ID
+        if (actor.slug) {
+            return `/groups/${actor.slug}`;
+        }
+        if (actor.id) {
+            return `/groups/${actor.id}`;
+        }
+        return undefined;
+    }
+
+    return undefined;
+}
+
 function PostHeader({
     post,
     onEdit,
@@ -1525,6 +1565,12 @@ function PostHeader({
     const canEdit = post.canEdit;
     const canDelete = post.canDelete;
     const isShare = post.kind === 'share';
+
+    // Generate URLs for clickable names
+    const primaryActorUrl = getActorUrl(post.origin, post.primaryActor);
+    const secondaryActorUrl = post.secondaryActor
+        ? getActorUrl(post.origin === 'group' ? 'user' : 'organization', post.secondaryActor)
+        : undefined;
 
     return (
         <header className="flex items-start gap-2 sm:gap-3">
@@ -1554,12 +1600,31 @@ function PostHeader({
             )}
             <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <p className="text-sm font-semibold text-darkest">
-                        {post.primaryActor.name}
-                    </p>
+                    {primaryActorUrl ? (
+                        <Link
+                            href={primaryActorUrl}
+                            className="text-sm font-semibold text-darkest transition-colors hover:text-primary hover:cursor-pointer"
+                        >
+                            {post.primaryActor.name}
+                        </Link>
+                    ) : (
+                        <p className="text-sm font-semibold text-darkest">
+                            {post.primaryActor.name}
+                        </p>
+                    )}
                     {post.secondaryActor && post.origin !== 'organization' && (
                         <p className="text-xs text-second-darkest">
-                            via {post.secondaryActor.name}
+                            via{' '}
+                            {secondaryActorUrl ? (
+                                <Link
+                                    href={secondaryActorUrl}
+                                    className="transition-colors hover:text-primary hover:cursor-pointer"
+                                >
+                                    {post.secondaryActor.name}
+                                </Link>
+                            ) : (
+                                post.secondaryActor.name
+                            )}
                         </p>
                     )}
                     <VisibilityBadge
@@ -2369,12 +2434,16 @@ function resolvePrimaryActor({
     if (origin === 'organization') {
         if (organization) {
             return {
+                id: organization.id as number | undefined,
+                slug: organization.slug as string | undefined,
                 name: String(organization.name ?? 'Organization'),
                 avatar: organization.logo as string | undefined,
             };
         }
         // Fallback to user if organization data is missing
         return {
+            id: user?.id as number | undefined,
+            username: user?.username as string | undefined,
             name: String(user?.name ?? 'Organization'),
             avatar: (user?.avatar as string) ?? undefined,
         };
@@ -2383,18 +2452,24 @@ function resolvePrimaryActor({
     if (origin === 'group') {
         if (group) {
             return {
+                id: group.id as number | undefined,
+                slug: group.slug as string | undefined,
                 name: String(group.name ?? 'Group'),
                 avatar: group.logo as string | undefined,
             };
         }
         // Fallback to user if group data is missing
         return {
+            id: user?.id as number | undefined,
+            username: user?.username as string | undefined,
             name: String(user?.name ?? 'Group'),
             avatar: (user?.avatar as string) ?? undefined,
         };
     }
 
     return {
+        id: user?.id as number | undefined,
+        username: user?.username as string | undefined,
         name: String(user?.name ?? 'UniLink Member'),
         avatar: (user?.avatar as string) ?? undefined,
     };
@@ -2413,6 +2488,8 @@ function resolveSecondaryActor({
 }): NormalizedFeedActor | undefined {
     if (origin === 'group' && user) {
         return {
+            id: user.id as number | undefined,
+            username: user.username as string | undefined,
             name: String(user.name ?? 'Member'),
             avatar: user.avatar as string | undefined,
         };
@@ -2420,6 +2497,8 @@ function resolveSecondaryActor({
 
     if (origin === 'organization' && user) {
         return {
+            id: user.id as number | undefined,
+            username: user.username as string | undefined,
             name: String(user.name ?? 'Officer'),
             avatar: user.avatar as string | undefined,
         };
@@ -2427,6 +2506,8 @@ function resolveSecondaryActor({
 
     if (origin === 'user' && organization) {
         return {
+            id: organization.id as number | undefined,
+            slug: organization.slug as string | undefined,
             name: String(organization.name ?? 'Organization'),
             avatar: organization.logo as string | undefined,
         };

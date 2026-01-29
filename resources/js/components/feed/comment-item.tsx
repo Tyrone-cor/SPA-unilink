@@ -1,6 +1,7 @@
 import { ReactionButton } from '@/components/feed/reaction-button';
 import { REACTION_META, ReactionIcon, ReactionType } from '@/components/feed/reactions';
 import { cn } from '@/lib/utils';
+import { Link } from '@inertiajs/react';
 import { MoreVertical, Pencil, Reply, Trash2 } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 
@@ -8,9 +9,21 @@ const DEFAULT_AVATAR = '/default-avatar.svg';
 
 export interface CommentUser {
     id: number;
+    username?: string;
     name: string;
     avatar?: string;
     avatar_url?: string;
+}
+
+/**
+ * Generates the URL for navigating to a user's profile
+ */
+function getUserProfileUrl(user: CommentUser): string | undefined {
+    // Users navigate via username only
+    if (user.username) {
+        return `/u/${user.username}`;
+    }
+    return undefined;
 }
 
 export interface CommentData {
@@ -117,9 +130,21 @@ export function CommentItem({
                         <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0 flex-1">
                                 <div className="mb-1 flex items-center gap-2">
-                                    <span className="text-sm font-semibold text-darkest">
-                                        {comment.user.name}
-                                    </span>
+                                    {(() => {
+                                        const profileUrl = getUserProfileUrl(comment.user);
+                                        return profileUrl ? (
+                                            <Link
+                                                href={profileUrl}
+                                                className="text-sm font-semibold text-darkest transition-colors hover:text-primary hover:cursor-pointer"
+                                            >
+                                                {comment.user.name}
+                                            </Link>
+                                        ) : (
+                                            <span className="text-sm font-semibold text-darkest">
+                                                {comment.user.name}
+                                            </span>
+                                        );
+                                    })()}
                                     {comment.organization_role_identifier && (
                                         <span className="text-xs text-primary">
                                             •{' '}

@@ -46,9 +46,9 @@ class ShareController extends Controller
 
         // Load all required relationships for proper display
         $share->load([
-            'user:id,name,avatar',
+            'user:id,name,username,avatar',
             'post:id,uuid,title,user_id,organization_id,group_id,published_at,content,visibility,is_pinned,images',
-            'post.user:id,name,avatar',
+            'post.user:id,name,username,avatar',
             'post.organization:id,name,slug,logo',
             'post.group:id,name,slug,logo',
             'post.tags:id,name,color',
@@ -102,9 +102,9 @@ class ShareController extends Controller
 
         // Load relationships for proper display
         $share->load([
-            'user:id,name,avatar',
+            'user:id,name,username,avatar',
             'scholarship:id,slug,title,description,provider,amount,deadline,status,application_url,eligibility_criteria,required_documents,created_by',
-            'scholarship.creator:id,name,avatar',
+            'scholarship.creator:id,name,username,avatar',
         ]);
 
         // Dispatch notification event for scholarship share

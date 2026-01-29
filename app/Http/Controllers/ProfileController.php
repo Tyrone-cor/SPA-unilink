@@ -126,7 +126,7 @@ class ProfileController extends Controller
         $posts = $profileUser->posts()
             ->where('status', 'published')
             ->with([
-                'user:id,name,avatar',
+                'user:id,name,username,avatar',
                 'organization:id,name,slug,logo',
                 'group:id,name,slug,logo',
                 'postMethod:id,name,slug',
@@ -152,9 +152,9 @@ class ProfileController extends Controller
         $shares = Share::where('user_id', $profileUser->id)
             ->where('share_type', 'direct')
             ->with([
-                'user:id,name,avatar',
+                'user:id,name,username,avatar',
                 'post:id,uuid,title,user_id,organization_id,group_id,published_at,content,visibility,is_pinned,images',
-                'post.user:id,name,avatar',
+                'post.user:id,name,username,avatar',
                 'post.organization:id,name,slug,logo',
                 'post.group:id,name,slug,logo',
                 'post.tags:id,name,color',

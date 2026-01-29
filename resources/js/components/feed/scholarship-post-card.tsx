@@ -4,7 +4,7 @@ import {
     ReactionIcon,
     ReactionType,
 } from '@/components/feed/reactions';
-import { NormalizedFeedItem } from '@/components/feed/types';
+import { NormalizedFeedActor, NormalizedFeedItem } from '@/components/feed/types';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -50,6 +50,44 @@ const VISIBILITY_CONFIG: Record<
         icon: Building2,
     },
 };
+
+/**
+ * Generates the URL for navigating to an entity's show page based on origin type
+ */
+function getActorUrl(
+    origin: 'user' | 'organization' | 'group',
+    actor: NormalizedFeedActor,
+): string | undefined {
+    if (origin === 'user') {
+        // Users navigate via username only
+        if (actor.username) {
+            return `/u/${actor.username}`;
+        }
+        return undefined;
+    }
+
+    if (origin === 'organization') {
+        if (actor.slug) {
+            return `/organizations/${actor.slug}`;
+        }
+        if (actor.id) {
+            return `/organizations/${actor.id}`;
+        }
+        return undefined;
+    }
+
+    if (origin === 'group') {
+        if (actor.slug) {
+            return `/groups/${actor.slug}`;
+        }
+        if (actor.id) {
+            return `/groups/${actor.id}`;
+        }
+        return undefined;
+    }
+
+    return undefined;
+}
 
 interface ScholarshipPostCardProps {
     post: NormalizedFeedItem;
@@ -125,6 +163,9 @@ export function ScholarshipPostCard({
         ? new Date(scholarship.deadline) < new Date()
         : false;
 
+    // Generate URL for clickable name
+    const primaryActorUrl = getActorUrl(post.origin, post.primaryActor);
+
     return (
         <article className="scholarship-post-card theme-transition overflow-hidden bg-card shadow-sm sm:rounded-lg">
             {/* Scholarship Banner */}
@@ -160,9 +201,18 @@ export function ScholarshipPostCard({
                         />
                         <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-                                <span className="truncate text-sm font-semibold text-darkest sm:text-base">
-                                    {post.primaryActor.name}
-                                </span>
+                                {primaryActorUrl ? (
+                                    <Link
+                                        href={primaryActorUrl}
+                                        className="truncate text-sm font-semibold text-darkest transition-colors hover:text-primary hover:cursor-pointer sm:text-base"
+                                    >
+                                        {post.primaryActor.name}
+                                    </Link>
+                                ) : (
+                                    <span className="truncate text-sm font-semibold text-darkest sm:text-base">
+                                        {post.primaryActor.name}
+                                    </span>
+                                )}
                                 <VisibilityBadge
                                     visibility={
                                         post.scholarship?.visibility ||

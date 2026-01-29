@@ -8,7 +8,7 @@ import {
 } from '@/components/feed/reactions';
 import { ScholarshipSharePostCard } from '@/components/feed/scholarship-share-post-card';
 import { SharedPostCard } from '@/components/feed/shared-post-card';
-import { NormalizedFeedItem } from '@/components/feed/types';
+import { NormalizedFeedActor, NormalizedFeedItem } from '@/components/feed/types';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -32,6 +32,44 @@ import {
 import { useCallback, useState } from 'react';
 
 const DEFAULT_AVATAR = '/default-avatar.svg';
+
+/**
+ * Generates the URL for navigating to an entity's show page based on origin type
+ */
+function getActorUrl(
+    origin: 'user' | 'organization' | 'group',
+    actor: NormalizedFeedActor,
+): string | undefined {
+    if (origin === 'user') {
+        // Users navigate via username only
+        if (actor.username) {
+            return `/u/${actor.username}`;
+        }
+        return undefined;
+    }
+
+    if (origin === 'organization') {
+        if (actor.slug) {
+            return `/organizations/${actor.slug}`;
+        }
+        if (actor.id) {
+            return `/organizations/${actor.id}`;
+        }
+        return undefined;
+    }
+
+    if (origin === 'group') {
+        if (actor.slug) {
+            return `/groups/${actor.slug}`;
+        }
+        if (actor.id) {
+            return `/groups/${actor.id}`;
+        }
+        return undefined;
+    }
+
+    return undefined;
+}
 
 // Format amount for display
 const formatAmount = (amount: number | null | undefined): string => {
@@ -193,12 +231,40 @@ export function CommentModal({
                                 />
                             )}
                             <div>
-                                <p className="font-semibold text-darkest">
-                                    {post.primaryActor.name}
-                                </p>
+                                {(() => {
+                                    const primaryActorUrl = getActorUrl(post.origin, post.primaryActor);
+                                    return primaryActorUrl ? (
+                                        <Link
+                                            href={primaryActorUrl}
+                                            className="font-semibold text-darkest transition-colors hover:text-primary hover:cursor-pointer"
+                                        >
+                                            {post.primaryActor.name}
+                                        </Link>
+                                    ) : (
+                                        <p className="font-semibold text-darkest">
+                                            {post.primaryActor.name}
+                                        </p>
+                                    );
+                                })()}
                                 {post.secondaryActor && post.origin !== 'organization' && (
                                     <p className="text-xs text-second-darkest">
-                                        via {post.secondaryActor.name}
+                                        via{' '}
+                                        {(() => {
+                                            const secondaryActorUrl = getActorUrl(
+                                                post.origin === 'group' ? 'user' : 'organization',
+                                                post.secondaryActor
+                                            );
+                                            return secondaryActorUrl ? (
+                                                <Link
+                                                    href={secondaryActorUrl}
+                                                    className="transition-colors hover:text-primary hover:cursor-pointer"
+                                                >
+                                                    {post.secondaryActor.name}
+                                                </Link>
+                                            ) : (
+                                                post.secondaryActor.name
+                                            );
+                                        })()}
                                     </p>
                                 )}
                                 <p className="text-sm text-second-darkest">

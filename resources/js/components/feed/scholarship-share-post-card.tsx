@@ -16,8 +16,49 @@ import {
 import { useId } from 'react';
 
 interface SharedScholarshipAuthor {
+    id?: number;
+    slug?: string;
+    username?: string;
     name: string;
     avatar?: string;
+}
+
+/**
+ * Generates the URL for navigating to an entity's show page based on origin type
+ */
+function getActorUrl(
+    origin: 'user' | 'organization' | 'group',
+    actor: SharedScholarshipAuthor,
+): string | undefined {
+    if (origin === 'user') {
+        // Users navigate via username only
+        if (actor.username) {
+            return `/u/${actor.username}`;
+        }
+        return undefined;
+    }
+
+    if (origin === 'organization') {
+        if (actor.slug) {
+            return `/organizations/${actor.slug}`;
+        }
+        if (actor.id) {
+            return `/organizations/${actor.id}`;
+        }
+        return undefined;
+    }
+
+    if (origin === 'group') {
+        if (actor.slug) {
+            return `/groups/${actor.slug}`;
+        }
+        if (actor.id) {
+            return `/groups/${actor.id}`;
+        }
+        return undefined;
+    }
+
+    return undefined;
 }
 
 interface SharedScholarshipAttachment {
@@ -223,9 +264,21 @@ export function ScholarshipSharePostCard({
                                     </div>
                                 )}
                                 <div className="min-w-0">
-                                    <span className="block truncate text-sm font-medium text-foreground">
-                                        {author.name}
-                                    </span>
+                                    {(() => {
+                                        const actorUrl = getActorUrl(origin, author);
+                                        return actorUrl ? (
+                                            <Link
+                                                href={actorUrl}
+                                                className="block truncate text-sm font-medium text-foreground transition-colors hover:text-primary hover:cursor-pointer"
+                                            >
+                                                {author.name}
+                                            </Link>
+                                        ) : (
+                                            <span className="block truncate text-sm font-medium text-foreground">
+                                                {author.name}
+                                            </span>
+                                        );
+                                    })()}
                                     {publishedAt && (
                                         <span className="flex items-center gap-1 text-xs text-muted-foreground">
                                             <Clock className="h-3 w-3" />

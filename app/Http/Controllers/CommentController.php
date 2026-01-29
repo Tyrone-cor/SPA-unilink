@@ -21,7 +21,7 @@ class CommentController extends Controller
         $sortBy = $request->get('sort', 'most_relevant');
 
         $query = $post->comments()
-            ->with(['user:id,name,avatar', 'reactions'])
+            ->with(['user:id,name,username,avatar', 'reactions'])
             ->whereNull('parent_id');
 
         $this->applySorting($query, $sortBy);
@@ -61,7 +61,7 @@ class CommentController extends Controller
         $validated['commentable_id'] = $post->id;
 
         $comment = Comment::create($validated);
-        $comment->load('user:id,name,avatar', 'reactions');
+        $comment->load('user:id,name,username,avatar', 'reactions');
 
         $this->enrichComment($comment, auth()->user());
 
@@ -99,7 +99,7 @@ class CommentController extends Controller
         ]);
 
         $comment->update($validated);
-        $comment->load('user:id,name,avatar', 'reactions');
+        $comment->load('user:id,name,username,avatar', 'reactions');
 
         $this->enrichComment($comment, auth()->user());
 
@@ -217,7 +217,7 @@ class CommentController extends Controller
     private function loadRepliesRecursively(Comment $comment, $user, string $sortBy): void
     {
         $replies = $comment->replies()
-            ->with(['user:id,name,avatar', 'reactions'])
+            ->with(['user:id,name,username,avatar', 'reactions'])
             ->tap(fn ($query) => $this->applySorting($query, $sortBy))
             ->get();
 

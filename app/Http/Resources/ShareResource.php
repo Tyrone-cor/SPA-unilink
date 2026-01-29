@@ -23,6 +23,7 @@ class ShareResource extends JsonResource
                 return [
                     'id' => $this->user->id,
                     'name' => $this->user->name,
+                    'username' => $this->user->username,
                 ];
             }),
             'post' => $this->whenLoaded('post', function () {

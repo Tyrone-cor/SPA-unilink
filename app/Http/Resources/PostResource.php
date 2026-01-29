@@ -39,6 +39,7 @@ class PostResource extends JsonResource
                 return [
                     'id' => $this->user->id,
                     'name' => $this->user->name,
+                    'username' => $this->user->username,
                     'avatar' => $this->user->avatar ? Storage::disk('public')->url($this->user->avatar) : null,
                 ];
             }),

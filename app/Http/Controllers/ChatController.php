@@ -467,7 +467,7 @@ class ChatController extends Controller
             // Build metadata for shared posts
             $metadata = null;
             if (isset($validated['shared_post_id'])) {
-                $post = \App\Models\Post::with(['user:id,name,avatar', 'organization:id,name,logo'])->find($validated['shared_post_id']);
+                $post = \App\Models\Post::with(['user:id,name,username,avatar', 'organization:id,name,logo'])->find($validated['shared_post_id']);
                 if ($post) {
                     $metadata = [
                         'shared_post' => [

@@ -168,7 +168,7 @@ class DashboardController extends Controller
     {
         $query = Post::query()
             ->with([
-                'user:id,name,avatar',
+                'user:id,name,username,avatar',
                 'organization:id,name,slug,logo',
                 'group:id,name,slug,logo',
                 'postMethod:id,name,slug',
@@ -227,15 +227,15 @@ class DashboardController extends Controller
     {
         $query = Share::query()
             ->with([
-                'user:id,name,avatar',
+                'user:id,name,username,avatar',
                 'post:id,uuid,title,user_id,organization_id,group_id,published_at,content,visibility,is_pinned,images',
-                'post.user:id,name,avatar',
+                'post.user:id,name,username,avatar',
                 'post.organization:id,name,slug,logo',
                 'post.group:id,name,slug,logo',
                 'post.tags:id,name,color',
                 'post.fileAttachments:id,post_id,original_filename,file_path,file_size,mime_type,file_type',
                 'scholarship:id,slug,title,description,provider,amount,deadline,status,application_url,eligibility_criteria,required_documents,created_by',
-                'scholarship.creator:id,name,avatar',
+                'scholarship.creator:id,name,username,avatar',
                 'reactions' => fn ($query) => $query->where('user_id', $user?->id)->select('id', 'reactable_id', 'reactable_type', 'user_id', 'type'),
             ])
             ->withCount([
@@ -292,7 +292,7 @@ class DashboardController extends Controller
     {
         $query = Scholarship::query()
             ->with([
-                'creator:id,name,avatar,school_id',
+                'creator:id,name,username,avatar,school_id',
                 'reactions' => fn ($query) => $query->where('user_id', $user?->id)->select('id', 'reactable_id', 'reactable_type', 'user_id', 'type'),
             ])
             ->withCount([
@@ -341,6 +341,7 @@ class DashboardController extends Controller
                 'user' => $scholarship->creator ? [
                     'id' => $scholarship->creator->id,
                     'name' => $scholarship->creator->name,
+                    'username' => $scholarship->creator->username,
                     'avatar' => $scholarship->creator->avatar ? Storage::disk('public')->url($scholarship->creator->avatar) : null,
                 ] : null,
                 'visibility' => $scholarship->visibility ?? 'public',
@@ -383,6 +384,7 @@ class DashboardController extends Controller
                 'user' => $post->user ? [
                     'id' => $post->user->id,
                     'name' => $post->user->name,
+                    'username' => $post->user->username,
                     'avatar' => $post->user->avatar ? Storage::disk('public')->url($post->user->avatar) : null,
                 ] : null,
                 'organization' => $post->organization ? [
@@ -450,6 +452,7 @@ class DashboardController extends Controller
                 'user' => $share->user ? [
                     'id' => $share->user->id,
                     'name' => $share->user->name,
+                    'username' => $share->user->username,
                     'avatar' => $share->user->avatar ? Storage::disk('public')->url($share->user->avatar) : null,
                 ] : null,
                 'author' => $share->user?->name,
@@ -478,6 +481,7 @@ class DashboardController extends Controller
                     'user' => $share->post->user ? [
                         'id' => $share->post->user->id,
                         'name' => $share->post->user->name,
+                        'username' => $share->post->user->username,
                         'avatar' => $share->post->user->avatar ? Storage::disk('public')->url($share->post->user->avatar) : null,
                     ] : null,
                     'author' => $share->post->user?->name,
@@ -511,6 +515,7 @@ class DashboardController extends Controller
                     'creator' => $share->scholarship->creator ? [
                         'id' => $share->scholarship->creator->id,
                         'name' => $share->scholarship->creator->name,
+                        'username' => $share->scholarship->creator->username,
                         'avatar' => $share->scholarship->creator->avatar ? Storage::disk('public')->url($share->scholarship->creator->avatar) : null,
                     ] : null,
                 ] : null,

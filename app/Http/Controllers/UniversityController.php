@@ -173,7 +173,7 @@ class UniversityController extends Controller
         $posts = Post::whereIn('user_id', $campus->users()->pluck('id'))
             ->where('status', 'published')
             ->with([
-                'user:id,name,avatar',
+                'user:id,name,username,avatar',
                 'organization:id,name,slug,logo',
                 'group:id,name,slug,logo',
                 'postMethod:id,name,slug',

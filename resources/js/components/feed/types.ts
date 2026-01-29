@@ -54,6 +54,9 @@ export interface PaginatedFeed {
 }
 
 export interface NormalizedFeedActor {
+    id?: number;
+    slug?: string;
+    username?: string;
     name: string;
     avatar?: string;
     subtitle?: string;
