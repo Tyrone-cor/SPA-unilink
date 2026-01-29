@@ -34,6 +34,7 @@ import {
 import { UserAvatar } from '@/components/ui/user-avatar';
 import { cn, getFetchHeaders } from '@/lib/utils';
 import { type SharedData } from '@/types';
+import AppLogoIcon from '@/components/app-logo-icon';
 import { Link, usePage } from '@inertiajs/react';
 import {
     BookmarkMinus,
@@ -823,9 +824,7 @@ export function UnilinkFeed({
                         <span className="text-sm">Loading more posts...</span>
                     </div>
                 ) : (
-                    <div className="flex items-center gap-2 text-muted-foreground">
-                        <span className="text-sm">No more posts</span>
-                    </div>
+                    <FeedFooter />
                 )}
             </div>
 
@@ -1907,6 +1906,47 @@ function EmptyFeedState() {
                 Create your first post
             </button>
         </div>
+    );
+}
+
+function FeedFooter() {
+    const currentYear = new Date().getFullYear();
+    const appName = 'UniLink';
+    const appVersion = 'v1.2.0';
+
+    return (
+        <footer className="theme-transition flex flex-col items-center gap-2 px-4 text-center">
+            {/* Logo */}
+            <AppLogoIcon className="!h-8 !w-8 text-primary opacity-50" />
+
+            {/* App Name & Version */}
+            <div className="space-y-1">
+                <h3 className="text-sm font-semibold text-darkest">{appName}</h3>
+                <p className="text-xs text-third-darkest">{appVersion}</p>
+            </div>
+
+            {/* Footer Links */}
+            <nav className="flex flex-wrap items-center justify-center gap-4 text-xs">
+                <a
+                    href="/privacy"
+                    className="text-third-darkest transition hover:text-primary"
+                >
+                    Privacy
+                </a>
+                <span className="text-third-darkest opacity-30">•</span>
+                <a
+                    href="/terms"
+                    className="text-third-darkest transition hover:text-primary"
+                >
+                    Terms
+                </a>
+            </nav>
+
+            {/* Copyright */}
+            <p className="text-xs text-third-darkest">
+                © {currentYear} {appName}. All rights reserved.
+            </p>
+        </footer>
     );
 }
 
