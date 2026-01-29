@@ -1,5 +1,6 @@
 import { CommentData } from '@/components/feed/comment-item';
 import { CommentSection } from '@/components/feed/comment-section';
+import { PostImageGrid } from '@/components/feed/post-image-grid';
 import { ReactionButton } from '@/components/feed/reaction-button';
 import {
     REACTION_META,
@@ -379,45 +380,10 @@ export function CommentModal({
 
                         {/* Post Images */}
                         {post.imageAttachments.length > 0 && (
-                            <div className="-mx-4 mb-4">
-                                {post.imageAttachments.length === 1 ? (
-                                    <img
-                                        src={post.imageAttachments[0].url}
-                                        alt="Post image"
-                                        className="max-h-96 w-full cursor-pointer object-cover"
-                                    />
-                                ) : (
-                                    <div className="grid grid-cols-2 gap-2">
-                                        {post.imageAttachments
-                                            .slice(0, 4)
-                                            .map((image, index) => (
-                                                <div
-                                                    key={image.id}
-                                                    className="relative"
-                                                >
-                                                    <img
-                                                        src={image.url}
-                                                        alt={`Post image ${index + 1}`}
-                                                        className="h-48 w-full cursor-pointer object-cover"
-                                                    />
-                                                    {index === 3 &&
-                                                        post.imageAttachments
-                                                            .length > 4 && (
-                                                            <div className="absolute inset-0 flex cursor-pointer items-center justify-center bg-black/50">
-                                                                <span className="text-xl font-bold text-white">
-                                                                    +
-                                                                    {post
-                                                                        .imageAttachments
-                                                                        .length -
-                                                                        4}
-                                                                </span>
-                                                            </div>
-                                                        )}
-                                                </div>
-                                            ))}
-                                    </div>
-                                )}
-                            </div>
+                            <PostImageGrid 
+                                images={post.imageAttachments} 
+                                className="-mx-4 mb-4"
+                            />
                         )}
 
                         {/* Scholarship Action Buttons */}

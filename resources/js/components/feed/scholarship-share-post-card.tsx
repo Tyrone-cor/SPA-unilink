@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button';
+import { PostImageGrid } from '@/components/feed/post-image-grid';
 import { UserAvatar } from '@/components/ui/user-avatar';
 import { cn } from '@/lib/utils';
 import { Link } from '@inertiajs/react';
@@ -380,44 +381,12 @@ export function ScholarshipSharePostCard({
 
                 {/* Image Preview */}
                 {imageAttachments.length > 0 && (
-                    <div
-                        className={cn(
-                            '-mx-3 mt-2 overflow-hidden',
-                            imageAttachments.length === 1
-                                ? ''
-                                : 'grid grid-cols-2 gap-1',
-                        )}
-                    >
-                        {imageAttachments.slice(0, 4).map((img, index) => (
-                            <div
-                                key={`${keyPrefix}-img-${img.id}`}
-                                className="relative"
-                            >
-                                <img
-                                    src={img.url}
-                                    alt="Shared scholarship"
-                                    className={cn(
-                                        'w-full object-cover',
-                                        imageAttachments.length === 1
-                                            ? compact
-                                                ? 'max-h-32'
-                                                : 'max-h-48'
-                                            : compact
-                                              ? 'h-20'
-                                              : 'h-24',
-                                    )}
-                                    loading="lazy"
-                                />
-                                {index === 3 && imageAttachments.length > 4 && (
-                                    <div className="absolute inset-0 flex items-center justify-center bg-black/50">
-                                        <span className="text-sm font-semibold text-white">
-                                            +{imageAttachments.length - 4}
-                                        </span>
-                                    </div>
-                                )}
-                            </div>
-                        ))}
-                    </div>
+                    <PostImageGrid 
+                        images={imageAttachments}
+                        className="-mx-3 mt-2 overflow-hidden"
+                        compact={compact}
+                        keyPrefix={keyPrefix}
+                    />
                 )}
 
                 {/* File Attachments */}

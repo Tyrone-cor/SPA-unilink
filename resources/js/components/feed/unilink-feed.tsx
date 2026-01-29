@@ -3,6 +3,7 @@ import { CommentModal } from '@/components/feed/comment-modal';
 import { EditPostModal } from '@/components/feed/edit-post-modal';
 import { EditShareModal } from '@/components/feed/edit-share-modal';
 import { PersonalPostModal } from '@/components/feed/personal-post-modal';
+import { PostImageGrid } from '@/components/feed/post-image-grid';
 import { ReactionButton } from '@/components/feed/reaction-button';
 import {
     REACTION_META,
@@ -1466,45 +1467,6 @@ function PostContentWithReadMore({ content }: { content: string }) {
             >
                 {expanded ? 'Show less' : 'Read more'}
             </button>
-        </div>
-    );
-}
-
-function PostImageGrid({ images }: { images: NormalizedAttachment[] }) {
-    if (images.length === 0) return null;
-
-    if (images.length === 1) {
-        return (
-            <div>
-                <img
-                    src={images[0].url}
-                    alt="Post image"
-                    className="max-h-96 w-full cursor-pointer object-cover transition-opacity hover:opacity-95"
-                    loading="eager"
-                />
-            </div>
-        );
-    }
-
-    return (
-        <div className="grid grid-cols-2 gap-1">
-            {images.slice(0, 4).map((image, index) => (
-                <div key={image.id} className="relative">
-                    <img
-                        src={image.url}
-                        alt="Post image"
-                        className="h-48 w-full cursor-pointer object-cover transition-opacity hover:opacity-95"
-                        loading={index === 0 ? 'eager' : 'lazy'}
-                    />
-                    {index === 3 && images.length > 4 && (
-                        <div className="absolute inset-0 flex cursor-pointer items-center justify-center bg-black/50">
-                            <span className="text-lg font-semibold text-white">
-                                +{images.length - 4}
-                            </span>
-                        </div>
-                    )}
-                </div>
-            ))}
         </div>
     );
 }
