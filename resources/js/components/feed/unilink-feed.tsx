@@ -467,7 +467,9 @@ export function UnilinkFeed({
             } else if (itemType === 'share') {
                 endpoint = `/shares/${numericId}`;
             } else {
-                endpoint = `/posts/${numericId}`;
+                // Posts use UUID-based routes, so use the UUID if available, fallback to numeric ID
+                const postIdentifier = post.uuid ?? numericId;
+                endpoint = `/posts/${postIdentifier}`;
             }
 
             const response = await fetch(endpoint, {
@@ -498,7 +500,9 @@ export function UnilinkFeed({
             const numericId = post.id.replace(/^(post|share)_/, '');
 
             try {
-                const response = await fetch(`/posts/${numericId}/save`, {
+                // Posts use UUID-based routes, so use the UUID if available, fallback to numeric ID
+                const postIdentifier = post.uuid ?? numericId;
+                const response = await fetch(`/posts/${postIdentifier}/save`, {
                     method: 'POST',
                     headers: getFetchHeaders(false),
                     credentials: 'include',

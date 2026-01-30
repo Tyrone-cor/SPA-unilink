@@ -247,7 +247,9 @@ export default function OrganizationPage({
         );
 
         try {
-            await fetch(`/posts/${numericId}`, {
+            // Posts use UUID-based routes, so use the UUID if available, fallback to numeric ID
+            const postIdentifier = post.uuid ?? numericId;
+            await fetch(`/posts/${postIdentifier}`, {
                 method: 'DELETE',
                 headers: getFetchHeaders(false),
                 credentials: 'include',
@@ -266,7 +268,9 @@ export default function OrganizationPage({
             if (!csrfToken) return;
 
             try {
-                const response = await fetch(`/posts/${numericId}/save`, {
+                // Posts use UUID-based routes, so use the UUID if available, fallback to numeric ID
+                const postIdentifier = post.uuid ?? numericId;
+                const response = await fetch(`/posts/${postIdentifier}/save`, {
                     method: 'POST',
                     headers: {
                         Accept: 'application/json',
