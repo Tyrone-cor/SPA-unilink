@@ -45,16 +45,8 @@ class ShareCommented extends BaseNotification
 
     public function getUrl(): string
     {
-        // Check if this is a scholarship share
-        if ($this->share->scholarship_id) {
-            $scholarship = \App\Models\Scholarship::find($this->share->scholarship_id);
-
-            return route('scholarships.show', $scholarship?->slug ?? $this->share->scholarship_id);
-        }
-
-        $post = \App\Models\Post::find($this->share->post_id);
-
-        return route('posts.show', $post?->uuid ?? $this->share->post_id);
+        // Redirect to the share page instead of the original post/scholarship
+        return route('shares.show', $this->share->uuid);
     }
 
     /**
@@ -64,6 +56,7 @@ class ShareCommented extends BaseNotification
     {
         $data = [
             'share_id' => $this->share->id,
+            'share_uuid' => $this->share->uuid,
             'comment_id' => $this->comment->id,
             'comment_preview' => \Illuminate\Support\Str::limit($this->comment->content, 100),
         ];

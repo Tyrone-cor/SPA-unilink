@@ -267,7 +267,7 @@ export default function GroupShow({
 
     const handleToggleSavePost = useCallback(
         async (post: NormalizedFeedItem) => {
-            const numericId = post.id.replace(/^(post|share)_/, '');
+            const numericId = post.id.replace(/^(post|share|scholarship)_/, '');
             const csrfToken = document
                 .querySelector('meta[name="csrf-token"]')
                 ?.getAttribute('content');
@@ -275,9 +275,26 @@ export default function GroupShow({
             if (!csrfToken) return;
 
             try {
-                // Posts use UUID-based routes, so use the UUID if available, fallback to numeric ID
-                const postIdentifier = post.uuid ?? numericId;
-                const response = await fetch(`/posts/${postIdentifier}/save`, {
+                let endpoint: string;
+                if (post.kind === 'scholarship') {
+                    // Scholarships use slug-based save routes
+                    if (post.scholarship?.slug) {
+                        endpoint = `/scholarships/${post.scholarship.slug}/save`;
+                    } else {
+                        console.error('[Post Save] Missing scholarship slug for saving', post);
+                        throw new Error('Cannot save scholarship: missing slug');
+                    }
+                } else if (post.kind === 'share') {
+                    // Shares use UUID-based routes, fallback to numeric ID
+                    const shareIdentifier = post.uuid ?? numericId;
+                    endpoint = `/shares/${shareIdentifier}/save`;
+                } else {
+                    // Posts use UUID-based routes, fallback to numeric ID
+                    const postIdentifier = post.uuid ?? numericId;
+                    endpoint = `/posts/${postIdentifier}/save`;
+                }
+
+                const response = await fetch(endpoint, {
                     method: 'POST',
                     headers: {
                         Accept: 'application/json',

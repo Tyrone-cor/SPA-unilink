@@ -55,7 +55,8 @@ class PostShared extends BaseNotification
             return route('scholarships.show', $this->scholarship->slug);
         }
 
-        return route('posts.show', $this->post->uuid);
+        // Redirect to the share page instead of the original post
+        return route('shares.show', $this->share->uuid);
     }
 
     /**
@@ -77,6 +78,7 @@ class PostShared extends BaseNotification
             'post_id' => $this->post->id,
             'post_title' => $this->post->title,
             'share_id' => $this->share->id,
+            'share_uuid' => $this->share->uuid,
             'share_comment' => $this->share->comment ? \Illuminate\Support\Str::limit($this->share->comment, 100) : null,
         ];
     }

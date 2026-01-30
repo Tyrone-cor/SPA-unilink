@@ -247,6 +247,9 @@ export function ShareModal({
         let postUrl: string;
         if (post.kind === 'scholarship' && post.scholarshipSlug) {
             postUrl = `${window.location.origin}/scholarships/${post.scholarshipSlug}`;
+        } else if (post.kind === 'share' && post.uuid) {
+            // For shares, use the share show page with UUID
+            postUrl = `${window.location.origin}/shares/${post.uuid}`;
         } else {
             // Use the original post's UUID for shared posts, otherwise use the post's UUID
             const postUuid = post.originalPostUuid || post.uuid;

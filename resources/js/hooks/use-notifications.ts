@@ -44,13 +44,59 @@ function getNotificationUrl(notification: Notification): string | null {
     switch (notification.type) {
         case 'post_reacted':
         case 'post_commented':
+            if (data && 'post_id' in data) {
+                return `/posts/${data.post_id}`;
+            }
+            break;
         case 'post_shared':
+            // For post shared notifications, redirect to the share page using share_uuid
+            if (data && 'share_uuid' in data) {
+                return `/shares/${data.share_uuid}`;
+            }
+            // Handle existing notifications that only have share_id
+            if (data && 'share_id' in data) {
+                // We need to get the share UUID from the share ID
+                // For now, this will require a lookup or we can update the notification data
+                // But as a temporary solution, try to build URL using the share_id
+                // The backend should handle UUID-based routing, so this may work if the share_id is the UUID
+                return `/shares/${data.share_id}`;
+            }
+            // Fallback to post if share info is not available
+            if (data && 'post_id' in data) {
+                return `/posts/${data.post_id}`;
+            }
+            break;
+        case 'share_reacted':
+        case 'share_commented':
+            // Handle share reaction and comment notifications
+            if (data && 'share_uuid' in data) {
+                return `/shares/${data.share_uuid}`;
+            }
+            // Handle existing notifications with share_id
+            if (data && 'share_id' in data) {
+                return `/shares/${data.share_id}`;
+            }
+            // Fallback to post if share info is not available
             if (data && 'post_id' in data) {
                 return `/posts/${data.post_id}`;
             }
             break;
         case 'comment_reacted':
         case 'comment_replied':
+            // Check if this is a reply to a comment on a share
+            if (data && data.commentable_type === 'App\\Models\\Share') {
+                if (data && 'share_uuid' in data) {
+                    return `/shares/${data.share_uuid}`;
+                }
+                // Handle existing notifications with share_id or commentable_id
+                if (data && 'share_id' in data) {
+                    return `/shares/${data.share_id}`;
+                }
+                if (data && 'commentable_id' in data) {
+                    return `/shares/${data.commentable_id}`;
+                }
+            }
+            // Handle comments on posts
             if (data && 'comment_id' in data) {
                 return `/posts/${data.post_id}#comment-${data.comment_id}`;
             }
@@ -77,6 +123,11 @@ function getNotificationUrl(notification: Notification): string | null {
             break;
         case 'share_reacted':
         case 'share_commented':
+            // Use share_uuid for share-related notifications
+            if (data && 'share_uuid' in data) {
+                return `/shares/${data.share_uuid}`;
+            }
+            // Fallback to numeric share_id if UUID is not available
             if (data && 'share_id' in data) {
                 return `/shares/${data.share_id}`;
             }

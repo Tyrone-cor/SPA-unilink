@@ -221,9 +221,9 @@ export function UnilinkFeed({
 
             for (const item of feedItems) {
                 const postType = item.type;
-                // Use UUID for posts, numeric ID for shares and scholarships
+                // Use UUID for posts and shares, numeric ID for scholarships
                 const postId =
-                    postType === 'post' && (item.data as any)?.uuid
+                    (postType === 'post' || postType === 'share') && (item.data as any)?.uuid
                         ? (item.data as any).uuid
                         : String(
                               item.id ?? (item.data as any)?.id,
@@ -486,11 +486,17 @@ export function UnilinkFeed({
         try {
             let endpoint: string;
             if (itemType === 'scholarship') {
-                // Scholarships use slug-based routes, so we need the slug
-                // For now, use the numeric ID and let the backend handle it
-                endpoint = `/scholarships/${post.scholarship?.slug ?? numericId}`;
+                // Scholarships use slug-based routes
+                if (post.scholarship?.slug) {
+                    endpoint = `/scholarships/${post.scholarship.slug}`;
+                } else {
+                    console.error('[Delete] Missing scholarship slug for deletion', post);
+                    throw new Error('Cannot delete scholarship: missing slug');
+                }
             } else if (itemType === 'share') {
-                endpoint = `/shares/${numericId}`;
+                // Shares use UUID-based routes, fallback to numeric ID
+                const shareIdentifier = post.uuid ?? numericId;
+                endpoint = `/shares/${shareIdentifier}`;
             } else {
                 // Posts use UUID-based routes, so use the UUID if available, fallback to numeric ID
                 const postIdentifier = post.uuid ?? numericId;
@@ -514,20 +520,29 @@ export function UnilinkFeed({
 
     const handleToggleSavePost = useCallback(
         async (post: NormalizedFeedItem) => {
-            // Scholarships don't support saving yet
-            if (post.kind === 'scholarship') {
-                console.info(
-                    '[Post Save] Scholarship saving not yet implemented',
-                );
-                return;
-            }
-
-            const numericId = post.id.replace(/^(post|share)_/, '');
+            const numericId = post.id.replace(/^(post|share|scholarship)_/, '');
 
             try {
-                // Posts use UUID-based routes, so use the UUID if available, fallback to numeric ID
-                const postIdentifier = post.uuid ?? numericId;
-                const response = await fetch(`/posts/${postIdentifier}/save`, {
+                let endpoint: string;
+                if (post.kind === 'scholarship') {
+                    // Scholarships use slug-based save routes
+                    if (post.scholarship?.slug) {
+                        endpoint = `/scholarships/${post.scholarship.slug}/save`;
+                    } else {
+                        console.error('[Post Save] Missing scholarship slug for saving', post);
+                        throw new Error('Cannot save scholarship: missing slug');
+                    }
+                } else if (post.kind === 'share') {
+                    // Shares use UUID-based routes, fallback to numeric ID
+                    const shareIdentifier = post.uuid ?? numericId;
+                    endpoint = `/shares/${shareIdentifier}/save`;
+                } else {
+                    // Posts use UUID-based routes, fallback to numeric ID
+                    const postIdentifier = post.uuid ?? numericId;
+                    endpoint = `/posts/${postIdentifier}/save`;
+                }
+
+                const response = await fetch(endpoint, {
                     method: 'POST',
                     headers: getFetchHeaders(false),
                     credentials: 'include',
@@ -544,7 +559,7 @@ export function UnilinkFeed({
                     prev.map((item) => {
                         const itemNumericId = String(
                             item.id ?? (item.data as any)?.id,
-                        ).replace(/^(post|share)_/, '');
+                        ).replace(/^(post|share|scholarship)_/, '');
                         if (itemNumericId !== numericId) {
                             return item;
                         }

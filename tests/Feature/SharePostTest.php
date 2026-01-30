@@ -25,7 +25,8 @@ test('user can share a post to timeline', function () {
         ->assertJson([
             'success' => true,
             'message' => 'Post shared successfully!',
-        ]);
+        ])
+        ->assertJsonPath('share.data.uuid', fn ($value) => is_string($value) && $value !== '');
 
     assertDatabaseHas('shares', [
         'user_id' => $user->id,
@@ -88,7 +89,7 @@ test('user can update their share message', function () {
     ]);
 
     actingAs($user)
-        ->putJson("/shares/{$share->id}", [
+        ->putJson("/shares/{$share->uuid}", [
             'message' => 'Updated message',
             'privacy_scope' => 'friends',
             'visibility' => 'connections_only',
@@ -117,7 +118,7 @@ test('user cannot update another users share', function () {
     ]);
 
     actingAs($user)
-        ->putJson("/shares/{$share->id}", [
+        ->putJson("/shares/{$share->uuid}", [
             'message' => 'Trying to hack',
         ])
         ->assertForbidden();
@@ -132,7 +133,7 @@ test('user can delete their share', function () {
     ]);
 
     actingAs($user)
-        ->deleteJson("/shares/{$share->id}")
+        ->deleteJson("/shares/{$share->uuid}")
         ->assertSuccessful()
         ->assertJson([
             'success' => true,
@@ -152,7 +153,7 @@ test('user cannot delete another users share', function () {
     ]);
 
     actingAs($user)
-        ->deleteJson("/shares/{$share->id}")
+        ->deleteJson("/shares/{$share->uuid}")
         ->assertForbidden();
 
     expect(Share::find($share->id))->not->toBeNull();

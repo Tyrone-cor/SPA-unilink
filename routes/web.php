@@ -65,6 +65,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Saved posts
     Route::get('saved-posts', [SavedPostController::class, 'index'])->name('saved-posts.index');
     Route::post('posts/{post:uuid}/save', [SavedPostController::class, 'toggle'])->name('posts.save');
+    Route::post('shares/{share:uuid}/save', [SavedPostController::class, 'toggleShare'])->name('shares.save');
+    Route::post('scholarships/{scholarship:slug}/save', [SavedPostController::class, 'toggleScholarship'])->name('scholarships.save');
+
+    // Share routes
+    Route::get('shares/{share:uuid}', [\App\Http\Controllers\ShareController::class, 'show'])->name('shares.show');
 
     // Reported posts
     Route::post('posts/{post:uuid}/report', [ReportedPostController::class, 'store'])->name('posts.report');
@@ -81,12 +86,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('scholarships/{scholarship:slug}/share/timeline', [ShareController::class, 'shareScholarshipToTimeline'])->name('scholarships.share.timeline');
     Route::post('posts/{post:uuid}/share/external', [ShareController::class, 'shareExternal'])->name('posts.share.external');
     Route::get('posts/{post:uuid}/shares', [ShareController::class, 'getShares'])->name('posts.shares');
-    Route::put('shares/{share}', [ShareController::class, 'update'])->name('shares.update');
-    Route::delete('shares/{share}', [ShareController::class, 'destroy'])->name('shares.destroy');
+    Route::put('shares/{share:uuid}', [ShareController::class, 'update'])->name('shares.update');
+    Route::delete('shares/{share:uuid}', [ShareController::class, 'destroy'])->name('shares.destroy');
 
     // Share comment routes
-    Route::get('shares/{share}/comments', [ShareCommentController::class, 'index'])->name('shares.comments.index');
-    Route::post('shares/{share}/comments', [ShareCommentController::class, 'store'])->name('shares.comments.store');
+    Route::get('shares/{share:uuid}/comments', [ShareCommentController::class, 'index'])->name('shares.comments.index');
+    Route::post('shares/{share:uuid}/comments', [ShareCommentController::class, 'store'])->name('shares.comments.store');
     Route::put('share-comments/{comment}', [ShareCommentController::class, 'update'])->name('share-comments.update');
     Route::delete('share-comments/{comment}', [ShareCommentController::class, 'destroy'])->name('share-comments.destroy');
 

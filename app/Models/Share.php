@@ -2,16 +2,21 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Support\Str;
 
 class Share extends Model
 {
+    use HasFactory;
+
     /**
      * @var list<string>
      */
     protected $fillable = [
+        'uuid',
         'user_id',
         'post_id',
         'scholarship_id',
@@ -20,6 +25,28 @@ class Share extends Model
         'privacy_scope',
         'visibility',
     ];
+
+    /**
+     * Boot the model.
+     */
+    protected static function boot(): void
+    {
+        parent::boot();
+
+        static::creating(function (Share $share) {
+            if (empty($share->uuid)) {
+                $share->uuid = Str::uuid()->toString();
+            }
+        });
+    }
+
+    /**
+     * Get the route key for the model.
+     */
+    public function getRouteKeyName(): string
+    {
+        return 'uuid';
+    }
 
     /**
      * @return array<string, string>
@@ -78,6 +105,18 @@ class Share extends Model
         }
 
         return $this->reactions()->where('user_id', $user->id)->first();
+    }
+
+    public function isSavedBy(?User $user): bool
+    {
+        if (! $user) {
+            return false;
+        }
+
+        return \Illuminate\Support\Facades\DB::table('saved_shares')
+            ->where('user_id', $user->id)
+            ->where('share_id', $this->id)
+            ->exists();
     }
 
     public function scopeVisibleTo($query, ?User $user)

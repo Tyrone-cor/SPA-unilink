@@ -438,7 +438,7 @@ class DashboardController extends Controller
         ];
     }
 
-    protected function presentShare(Share $share): array
+    public function presentShare(Share $share): array
     {
         $user = auth()->user();
         $canEditDelete = $user && $user->id === $share->user_id;
@@ -449,6 +449,7 @@ class DashboardController extends Controller
             'created_at' => optional($share->created_at)->toISOString(),
             'data' => [
                 'id' => $share->id,
+                'uuid' => $share->uuid,
                 'user' => $share->user ? [
                     'id' => $share->user->id,
                     'name' => $share->user->name,
@@ -473,6 +474,7 @@ class DashboardController extends Controller
                 ],
                 'can_edit' => $canEditDelete,
                 'can_delete' => $canEditDelete,
+                'is_saved' => $user ? $share->isSavedBy($user) : false,
                 'post' => $share->post ? [
                     'id' => $share->post->id,
                     'uuid' => $share->post->uuid,
@@ -554,7 +556,7 @@ class DashboardController extends Controller
     /**
      * @return array<string, mixed>
      */
-    protected function postComposerOptions(?User $user): array
+    public function postComposerOptions(?User $user): array
     {
         $visibilityOptions = [
             [

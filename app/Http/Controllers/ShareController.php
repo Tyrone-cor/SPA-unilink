@@ -273,6 +273,7 @@ class ShareController extends Controller
             'created_at' => optional($share->created_at)->toISOString(),
             'data' => [
                 'id' => $share->id,
+                'uuid' => $share->uuid,
                 'user' => $share->user ? [
                     'id' => $share->user->id,
                     'name' => $share->user->name,
@@ -367,6 +368,7 @@ class ShareController extends Controller
             'created_at' => optional($share->created_at)->toISOString(),
             'data' => [
                 'id' => $share->id,
+                'uuid' => $share->uuid,
                 'user' => $share->user ? [
                     'id' => $share->user->id,
                     'name' => $share->user->name,
@@ -411,5 +413,46 @@ class ShareController extends Controller
                 ] : null,
             ],
         ];
+    }
+
+    /**
+     * Display a specific share
+     */
+    public function show(\App\Models\Share $share)
+    {
+        // Load necessary relationships
+        $share->load([
+            'user:id,name,username,avatar',
+            'post:id,uuid,title,user_id,organization_id,group_id,published_at,content,visibility,is_pinned,images',
+            'post.user:id,name,username,avatar',
+            'post.organization:id,name,slug,logo',
+            'post.group:id,name,slug,logo',
+            'post.tags:id,name,color',
+            'post.fileAttachments:id,post_id,original_filename,file_path,file_size,mime_type,file_type',
+            'scholarship:id,slug,title,description,provider,amount,deadline,status,application_url,eligibility_criteria,required_documents,visibility',
+            'scholarship.creator:id,name,username,avatar',
+            'reactions' => fn ($query) => $query->where('user_id', auth()->id())->select('id', 'reactable_id', 'reactable_type', 'user_id', 'type'),
+        ]);
+
+        // Count reactions and comments
+        $share->loadCount([
+            'comments as comments_count' => fn ($commentQuery) => $commentQuery->whereNull('parent_id'),
+            'reactions',
+            'reactions as likes_count' => fn ($query) => $query->where('type', 'like'),
+            'reactions as loves_count' => fn ($query) => $query->where('type', 'love'),
+            'reactions as hahas_count' => fn ($query) => $query->where('type', 'haha'),
+            'reactions as wows_count' => fn ($query) => $query->where('type', 'wow'),
+            'reactions as sads_count' => fn ($query) => $query->where('type', 'sad'),
+            'reactions as angrys_count' => fn ($query) => $query->where('type', 'angry'),
+        ]);
+
+        // Use DashboardController's presentShare method
+        $dashboardController = new DashboardController;
+        $presentedShare = $dashboardController->presentShare($share);
+
+        return \Inertia\Inertia::render('shares/show', [
+            'share' => $presentedShare,
+            'postComposer' => $dashboardController->postComposerOptions(auth()->user()),
+        ]);
     }
 }

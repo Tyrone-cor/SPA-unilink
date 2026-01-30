@@ -160,11 +160,11 @@ export function CommentModal({
               ? 'scholarship'
               : 'post';
 
-    // Use UUID for posts, numeric ID for shares and scholarships
+    // Use UUID for posts and shares, slug for scholarships
     const postIdentifier =
-        entityType === 'post' && post.uuid
-            ? post.uuid
-            : post.id.replace(/^(post|share|scholarship)_/, '');
+        entityType === 'scholarship'
+            ? post.slug || post.id.replace(/^(post|share|scholarship)_/, '')
+            : post.uuid || post.id.replace(/^(post|share|scholarship)_/, '');
 
     const topReactions = Object.entries(post.reactionCounts)
         .sort(([, a], [, b]) => b - a)
