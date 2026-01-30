@@ -299,6 +299,7 @@ class ProfileController extends Controller
             'created_at' => optional($share->created_at)->toISOString(),
             'data' => [
                 'id' => $share->id,
+                'uuid' => $share->uuid,
                 'user' => $share->user ? [
                     'id' => $share->user->id,
                     'name' => $share->user->name,
