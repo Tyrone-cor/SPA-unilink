@@ -110,7 +110,42 @@ class SavedPostController extends DashboardController
             ];
         });
 
-        $allSavedItems = $savedPostsData->concat($savedSharesData)
+        // Get saved scholarships
+        $savedScholarships = \App\Models\Scholarship::query()
+            ->whereIn('id', function ($query) use ($user) {
+                $query->select('scholarship_id')
+                    ->from('saved_scholarships')
+                    ->where('user_id', $user->id);
+            })
+            ->with([
+                'creator:id,name,username,avatar',
+                'reactions' => fn ($query) => $query->where('user_id', $user->id)->select('id', 'reactable_id', 'reactable_type', 'user_id', 'type'),
+            ])
+            ->withCount([
+                'comments as comments_count' => fn ($commentQuery) => $commentQuery->whereNull('parent_id'),
+                'reactions',
+                'reactions as likes_count' => fn ($query) => $query->where('type', 'like'),
+                'reactions as loves_count' => fn ($query) => $query->where('type', 'love'),
+                'reactions as hahas_count' => fn ($query) => $query->where('type', 'haha'),
+                'reactions as wows_count' => fn ($query) => $query->where('type', 'wow'),
+                'reactions as sads_count' => fn ($query) => $query->where('type', 'sad'),
+                'reactions as angrys_count' => fn ($query) => $query->where('type', 'angry'),
+            ])
+            ->get();
+
+        $savedScholarshipsData = $savedScholarships->map(function ($scholarship) use ($user) {
+            $savedAt = \Illuminate\Support\Facades\DB::table('saved_scholarships')
+                ->where('user_id', $user->id)
+                ->where('scholarship_id', $scholarship->id)
+                ->value('created_at');
+
+            return (object) [
+                'item' => $this->presentScholarship($scholarship, $user),
+                'saved_at' => $savedAt ? \Carbon\Carbon::parse($savedAt) : $scholarship->created_at,
+            ];
+        });
+
+        $allSavedItems = $savedPostsData->concat($savedSharesData)->concat($savedScholarshipsData)
             ->sortByDesc('saved_at')
             ->values();
 

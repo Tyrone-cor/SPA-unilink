@@ -359,7 +359,10 @@ class DashboardController extends Controller
                 ],
                 'can_edit' => $canEditDelete,
                 'can_delete' => $canEditDelete,
-                'is_saved' => false, // TODO: Implement scholarship saving feature
+                'is_saved' => $user ? \Illuminate\Support\Facades\DB::table('saved_scholarships')
+                    ->where('user_id', $user->id)
+                    ->where('scholarship_id', $scholarship->id)
+                    ->exists() : false,
             ],
         ];
     }
