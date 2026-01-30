@@ -161,6 +161,7 @@ export function UnilinkFeed({
     const [editShare, setEditShare] = useState<NormalizedFeedItem | null>(null);
     const [shareModalOpen, setShareModalOpen] = useState(false);
     const [sharePost, setSharePost] = useState<NormalizedFeedItem | null>(null);
+    const [isLoadingMore, setIsLoadingMore] = useState(false);
 
     const updateFeedItemData = useCallback(
         (
@@ -194,6 +195,8 @@ export function UnilinkFeed({
 
     useEffect(() => {
         setFeedItems(items);
+        // Reset loading state when new items are received
+        setIsLoadingMore(false);
     }, [items]);
 
     const handleCommentCountChange = useCallback(
@@ -277,6 +280,28 @@ export function UnilinkFeed({
             fetchCommentCounts();
         }
     }, [feedItems, updateFeedItemData]);
+
+    // Track infinite scroll loading state
+    useEffect(() => {
+        const scrollTrigger = document.getElementById('feed-scroll-trigger');
+        if (!scrollTrigger) return;
+
+        const observer = new IntersectionObserver(
+            (entries) => {
+                const entry = entries[0];
+                if (entry.isIntersecting && hasMorePages && !isLoadingMore) {
+                    setIsLoadingMore(true);
+                }
+            },
+            {
+                threshold: 0.1,
+                rootMargin: '100px',
+            }
+        );
+
+        observer.observe(scrollTrigger);
+        return () => observer.disconnect();
+    }, [hasMorePages, isLoadingMore]);
 
     const normalized = useMemo(
         () => feedItems.map((item) => normalizeFeedItem(item)),
@@ -822,7 +847,7 @@ export function UnilinkFeed({
 
             {/* Infinite scroll trigger - placed at the end of posts list */}
             <div id="feed-scroll-trigger" className="flex items-center justify-center py-6">
-                {hasMorePages ? (
+                {hasMorePages || isLoadingMore ? (
                     <div className="flex items-center gap-2 text-muted-foreground">
                         <div className="h-5 w-5 animate-spin rounded-full border-2 border-muted-foreground border-t-transparent" />
                         <span className="text-sm">Loading more posts...</span>
