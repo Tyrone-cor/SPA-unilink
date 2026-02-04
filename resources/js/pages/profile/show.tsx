@@ -1,7 +1,7 @@
 import { type PaginatedFeed } from '@/components/feed/types';
 import { UnilinkFeed } from '@/components/feed/unilink-feed';
 import AppLayout from '@/layouts/app-layout';
-import { Head, InfiniteScroll, Link, router } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import {
     Camera,
     Loader2,
@@ -1280,25 +1280,16 @@ function PostsTab({
     }
 
     return (
-        <InfiniteScroll
-            data="recentActivity"
-            endElement="#feed-scroll-trigger"
-            loading={
-                <div className="flex justify-center p-4">
-                    <Loader2 className="!h-6 !w-6 animate-spin text-primary" />
-                </div>
-            }
-        >
-            <div className="space-y-1 sm:space-y-3">
-                {/* UnilinkFeed displays interactive post cards without composer and filters */}
-                <UnilinkFeed
-                    items={recentActivity.data}
-                    showComposer={false}
-                    showFilters={false}
-                    hasMorePages={(recentActivity.current_page ?? 1) < (recentActivity.last_page ?? 1)}
-                />
-            </div>
-        </InfiniteScroll>
+        <div className="space-y-1 sm:space-y-3">
+            {/* UnilinkFeed displays interactive post cards without composer and filters */}
+            <UnilinkFeed
+                items={recentActivity.data}
+                showComposer={false}
+                showFilters={false}
+                paginationData={recentActivity}
+                paginationPropName="recentActivity"
+            />
+        </div>
     );
 }
 

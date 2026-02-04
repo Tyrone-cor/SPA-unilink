@@ -35,6 +35,7 @@ import { UserAvatar } from '@/components/ui/user-avatar';
 import { cn, getFetchHeaders } from '@/lib/utils';
 import { type SharedData } from '@/types';
 import AppLogoIcon from '@/components/app-logo-icon';
+import { useInfiniteScroll } from '@/hooks/use-infinite-scroll';
 import { Link, usePage } from '@inertiajs/react';
 import {
     BookmarkMinus,
@@ -82,7 +83,24 @@ interface UnilinkFeedProps {
     composer?: PostComposerOptions;
     showComposer?: boolean;
     showFilters?: boolean;
+    /**
+     * @deprecated Use paginationData instead
+     */
     hasMorePages?: boolean;
+    /**
+     * Pagination data for infinite scroll. When provided, enables built-in infinite scroll.
+     */
+    paginationData?: {
+        current_page?: number;
+        last_page?: number;
+        per_page?: number;
+        total?: number;
+    };
+    /**
+     * The prop name used for pagination (used when fetching more data)
+     * @default 'feed'
+     */
+    paginationPropName?: string;
 }
 
 const ORIGIN_FILTERS = [
@@ -140,7 +158,9 @@ export function UnilinkFeed({
     composer,
     showComposer = true,
     showFilters = true,
-    hasMorePages = false,
+    hasMorePages: hasMorePagesLegacy = false,
+    paginationData,
+    paginationPropName = 'feed',
 }: UnilinkFeedProps) {
     const {
         props: { auth },
@@ -161,7 +181,21 @@ export function UnilinkFeed({
     const [editShare, setEditShare] = useState<NormalizedFeedItem | null>(null);
     const [shareModalOpen, setShareModalOpen] = useState(false);
     const [sharePost, setSharePost] = useState<NormalizedFeedItem | null>(null);
-    const [isLoadingMore, setIsLoadingMore] = useState(false);
+
+    // Use custom infinite scroll hook when pagination data is provided
+    const infiniteScroll = useInfiniteScroll({
+        propName: paginationPropName,
+        data: paginationData ?? { data: items, current_page: 1, last_page: 1 },
+        triggerElementId: 'feed-scroll-trigger',
+    });
+
+    // Support both new paginationData and legacy hasMorePages prop
+    const hasMorePages = paginationData 
+        ? infiniteScroll.hasMorePages 
+        : hasMorePagesLegacy;
+    const isLoadingMore = paginationData 
+        ? infiniteScroll.isLoading 
+        : false;
 
     const updateFeedItemData = useCallback(
         (
@@ -193,10 +227,9 @@ export function UnilinkFeed({
         [],
     );
 
+    // Sync feed items when props change
     useEffect(() => {
         setFeedItems(items);
-        // Reset loading state when new items are received
-        setIsLoadingMore(false);
     }, [items]);
 
     const handleCommentCountChange = useCallback(
@@ -280,28 +313,6 @@ export function UnilinkFeed({
             fetchCommentCounts();
         }
     }, [feedItems, updateFeedItemData]);
-
-    // Track infinite scroll loading state
-    useEffect(() => {
-        const scrollTrigger = document.getElementById('feed-scroll-trigger');
-        if (!scrollTrigger) return;
-
-        const observer = new IntersectionObserver(
-            (entries) => {
-                const entry = entries[0];
-                if (entry.isIntersecting && hasMorePages && !isLoadingMore) {
-                    setIsLoadingMore(true);
-                }
-            },
-            {
-                threshold: 0.1,
-                rootMargin: '100px',
-            }
-        );
-
-        observer.observe(scrollTrigger);
-        return () => observer.disconnect();
-    }, [hasMorePages, isLoadingMore]);
 
     const normalized = useMemo(
         () => feedItems.map((item) => normalizeFeedItem(item)),
@@ -1116,7 +1127,7 @@ function CreatePostComposer({
 
     return (
         <>
-            <article className="theme-transition bg-card p-3 shadow-sm sm:rounded-lg sm:p-4">
+            <article className="theme-transition bg-card mt-1 sm:mt-3 p-3 shadow-sm sm:rounded-lg sm:p-4">
                 <div className="flex items-center gap-3">
                     <UserAvatar avatar={avatar} name={name} size="md" />
                     <button

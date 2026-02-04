@@ -6,7 +6,7 @@ import { UnilinkFeed } from '@/components/feed/unilink-feed';
 import AppLayout from '@/layouts/app-layout';
 import { dashboard } from '@/routes';
 import { type BreadcrumbItem } from '@/types';
-import { Head, InfiniteScroll } from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -42,29 +42,17 @@ interface DashboardProps {
 }
 
 export default function Dashboard({ feed, postComposer }: DashboardProps) {
-    // Calculate if there are more pages available
-    const hasMorePages = (feed.current_page ?? 1) < (feed.last_page ?? 1);
-    
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Dashboard" />
             <div className="flex min-h-screen justify-center">
                 <div className="flex w-[100%] max-w-[680px] flex-1 flex-col gap-1 sm:gap-5">
-                    <InfiniteScroll
-                        data="feed"
-                        endElement="#feed-scroll-trigger"
-                        loading={
-                            <div className="flex items-center justify-center py-8">
-                                <div className="!h-8 !w-8 animate-spin rounded-full border-b-2 border-primary"></div>
-                            </div>
-                        }
-                    >
-                        <UnilinkFeed
-                            items={feed.data}
-                            composer={postComposer}
-                            hasMorePages={hasMorePages}
-                        />
-                    </InfiniteScroll>
+                    <UnilinkFeed
+                        items={feed.data}
+                        composer={postComposer}
+                        paginationData={feed}
+                        paginationPropName="feed"
+                    />
                 </div>
             </div>
         </AppLayout>

@@ -11,11 +11,10 @@ import {
     CampusStudent,
     PaginatedFeedItems,
 } from '@/types/university';
-import { Head, InfiniteScroll, Link, router } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import {
     Award,
     Building2,
-    Loader2,
     MapPin,
     MessageSquare,
     UserCheck,
@@ -257,25 +256,16 @@ function PostsTab({ posts }: { posts: PaginatedFeedItems }) {
     }
 
     return (
-        <InfiniteScroll
-            data="posts"
-            endElement="#feed-scroll-trigger"
-            loading={
-                <div className="flex justify-center p-4">
-                    <Loader2 className="!h-6 !w-6 animate-spin text-primary" />
-                </div>
-            }
-        >
-            <div className="space-y-4">
-                {/* UnilinkFeed displays interactive post cards without composer and filters */}
-                <UnilinkFeed
-                    items={posts.data}
-                    showComposer={false}
-                    showFilters={false}
-                    hasMorePages={(posts.current_page ?? 1) < (posts.last_page ?? 1)}
-                />
-            </div>
-        </InfiniteScroll>
+        <div className="space-y-4">
+            {/* UnilinkFeed displays interactive post cards without composer and filters */}
+            <UnilinkFeed
+                items={posts.data}
+                showComposer={false}
+                showFilters={false}
+                paginationData={posts}
+                paginationPropName="posts"
+            />
+        </div>
     );
 }
 

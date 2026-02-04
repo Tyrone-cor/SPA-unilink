@@ -18,6 +18,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { UserAvatar } from '@/components/ui/user-avatar';
+import { useInfiniteScroll } from '@/hooks/use-infinite-scroll';
 import AppLayout from '@/layouts/app-layout';
 import { getFetchHeaders } from '@/lib/utils';
 import { SharedData } from '@/types';
@@ -26,8 +27,8 @@ import {
     OrganizationMember,
     OrganizationMembership,
 } from '@/types/organization';
-import { Head, InfiniteScroll, usePage } from '@inertiajs/react';
-import { Building2, Loader2, PenSquare } from 'lucide-react';
+import { Head, usePage } from '@inertiajs/react';
+import { Building2, PenSquare } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 interface OrganizationPostComposerOptions {
@@ -118,6 +119,13 @@ export default function OrganizationShow({
     const [editPost, setEditPost] = useState<NormalizedFeedItem | null>(null);
     const [sharePost, setSharePost] = useState<NormalizedFeedItem | null>(null);
     const [shareModalOpen, setShareModalOpen] = useState(false);
+
+    // Custom infinite scroll hook
+    const { hasMorePages, isLoading: isLoadingMore } = useInfiniteScroll({
+        propName: 'feed',
+        data: initialFeed,
+        triggerElementId: 'feed-scroll-trigger',
+    });
 
     useEffect(() => {
         setFeedItems(initialFeed.data);
@@ -406,86 +414,73 @@ export default function OrganizationShow({
                         )}
 
                         {/* Feed */}
-                        <InfiniteScroll
-                            data="feed"
-                            endElement="#feed-scroll-trigger"
-                            loading={
-                                <div className="flex items-center justify-center py-8">
-                                    <Loader2 className="!h-6 !w-6 animate-spin text-muted-foreground" />
-                                    <span className="ml-2 text-muted-foreground">
-                                        Loading more posts...
-                                    </span>
-                                </div>
-                            }
-                        >
-                            {normalized.length > 0 ? (
-                                <div className="mt-2 sm:mt-4 space-y-2 sm:space-y-4">
-                                    {normalized.map(
-                                        (post: NormalizedFeedItem) => (
-                                            <PostCard
-                                                key={post.id}
-                                                post={post}
-                                                onReact={(type) =>
-                                                    handleReaction(
-                                                        post.id,
-                                                        type,
-                                                        post.kind as 'post' | 'share',
-                                                    )
+                        {normalized.length > 0 ? (
+                            <div className="mt-2 sm:mt-4 space-y-2 sm:space-y-4">
+                                {normalized.map(
+                                    (post: NormalizedFeedItem) => (
+                                        <PostCard
+                                            key={post.id}
+                                            post={post}
+                                            onReact={(type) =>
+                                                handleReaction(
+                                                    post.id,
+                                                    type,
+                                                    post.kind as 'post' | 'share',
+                                                )
+                                            }
+                                            onCommentClick={() => {
+                                                setSelectedPost(post);
+                                                setCommentModalOpen(true);
+                                            }}
+                                            onEdit={() => {
+                                                if (post.canEdit) {
+                                                    setEditPost(post);
                                                 }
-                                                onCommentClick={() => {
-                                                    setSelectedPost(post);
-                                                    setCommentModalOpen(true);
-                                                }}
-                                                onEdit={() => {
-                                                    if (post.canEdit) {
-                                                        setEditPost(post);
-                                                    }
-                                                }}
-                                                onDelete={() => {
-                                                    if (post.canDelete) {
-                                                        handleDeletePost(post);
-                                                    }
-                                                }}
-                                                onToggleSave={() =>
-                                                    handleToggleSavePost(post)
+                                            }}
+                                            onDelete={() => {
+                                                if (post.canDelete) {
+                                                    handleDeletePost(post);
                                                 }
-                                                onShareClick={() => {
-                                                    setSharePost(post);
-                                                    setShareModalOpen(true);
-                                                }}
-                                            />
-                                        ),
+                                            }}
+                                            onToggleSave={() =>
+                                                handleToggleSavePost(post)
+                                            }
+                                            onShareClick={() => {
+                                                setSharePost(post);
+                                                setShareModalOpen(true);
+                                            }}
+                                        />
+                                    ),
+                                )}
+                                {/* Infinite scroll trigger */}
+                                <div id="feed-scroll-trigger" className="flex items-center justify-center py-6">
+                                    {hasMorePages || isLoadingMore ? (
+                                        <div className="flex items-center gap-2 text-muted-foreground">
+                                            <div className="h-5 w-5 animate-spin rounded-full border-2 border-muted-foreground border-t-transparent" />
+                                            <span className="text-sm">Loading more posts...</span>
+                                        </div>
+                                    ) : (
+                                        <div className="flex items-center gap-2 text-muted-foreground">
+                                            <span className="text-sm">No more posts</span>
+                                        </div>
                                     )}
-                                    {/* Infinite scroll trigger */}
-                                    <div id="feed-scroll-trigger" className="flex items-center justify-center py-6">
-                                        {((initialFeed.current_page ?? 1) < (initialFeed.last_page ?? 1)) ? (
-                                            <div className="flex items-center gap-2 text-muted-foreground">
-                                                <div className="h-5 w-5 animate-spin rounded-full border-2 border-muted-foreground border-t-transparent" />
-                                                <span className="text-sm">Loading more posts...</span>
-                                            </div>
-                                        ) : (
-                                            <div className="flex items-center gap-2 text-muted-foreground">
-                                                <span className="text-sm">No more posts</span>
-                                            </div>
-                                        )}
-                                    </div>
                                 </div>
-                            ) : (
-                                <Card className="mt-4">
-                                    <CardContent className="p-8 text-center">
-                                        <Building2 className="mx-auto mb-4 h-12 w-12 text-muted-foreground" />
-                                        <p className="text-muted-foreground">
-                                            No posts yet
+                            </div>
+                        ) : (
+                            <Card className="mt-4">
+                                <CardContent className="p-8 text-center">
+                                    <Building2 className="mx-auto mb-4 h-12 w-12 text-muted-foreground" />
+                                    <p className="text-muted-foreground">
+                                        No posts yet
+                                    </p>
+                                    {canPost && (
+                                        <p className="mt-2 text-sm text-muted-foreground">
+                                            Be the first to share an update!
                                         </p>
-                                        {canPost && (
-                                            <p className="mt-2 text-sm text-muted-foreground">
-                                                Be the first to share an update!
-                                            </p>
-                                        )}
-                                    </CardContent>
-                                </Card>
-                            )}
-                        </InfiniteScroll>
+                                    )}
+                                </CardContent>
+                            </Card>
+                        )}
                     </div>
 
                     {/* Right Column - Members */}
