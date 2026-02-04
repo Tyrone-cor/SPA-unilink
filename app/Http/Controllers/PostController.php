@@ -342,8 +342,40 @@ class PostController extends Controller
             abort(403);
         }
 
+        // Load the post author relationship for notification
+        $post->load('user');
+
+        // Get all shares of this post before deletion (with user relationship loaded)
+        $shares = $post->shares()->with('user')->get();
+
+        // Prepare data for event dispatch (before deletion)
+        if ($shares->isNotEmpty()) {
+            $sharesData = $shares->map(function ($share) {
+                return [
+                    'share_id' => $share->id,
+                    'share_uuid' => $share->uuid,
+                    'user_id' => $share->user_id,
+                ];
+            })->toArray();
+
+            // Dispatch event with primitive data (not models)
+            event(new \App\Events\SharedPostDeleted(
+                $post->user->id,
+                $post->user->name,
+                $post->id,
+                $post->title,
+                $sharesData
+            ));
+        }
+
+        // Delete file attachments
         foreach ($post->fileAttachments as $attachment) {
             $attachment->delete();
+        }
+
+        // Delete all shares of this post
+        foreach ($shares as $share) {
+            $share->delete();
         }
 
         $postId = $post->id;

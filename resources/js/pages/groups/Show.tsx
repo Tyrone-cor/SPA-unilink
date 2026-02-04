@@ -30,7 +30,7 @@ import {
     GroupMembership,
     GroupPostComposerOptions,
 } from '@/types/group';
-import { Head, Link, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { Lock, PenSquare, Users } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
@@ -232,6 +232,7 @@ export default function GroupShow({
 
     const handleDeletePost = useCallback(async (post: NormalizedFeedItem) => {
         const numericId = post.id.replace(/^(post|share)_/, '');
+        const itemType = post.kind; // 'post' or 'share'
         const csrfToken = document
             .querySelector('meta[name="csrf-token"]')
             ?.getAttribute('content');
@@ -242,15 +243,6 @@ export default function GroupShow({
         ) {
             return;
         }
-
-        setFeedItems((prev) =>
-            prev.filter((item: FeedItem) => {
-                const itemId = String(
-                    item.id ?? (item.data as Record<string, unknown>)?.id,
-                );
-                return itemId !== String(numericId);
-            }),
-        );
 
         try {
             // Posts use UUID-based routes, so use the UUID if available, fallback to numeric ID
@@ -268,6 +260,9 @@ export default function GroupShow({
             if (!response.ok) {
                 throw new Error('Failed to delete post');
             }
+
+            // Force full page reload like clicking a link to refresh feed and clear Inertia cache
+            router.visit(window.location.href);
         } catch (error) {
             console.error('[Post Delete] Error:', error);
         }

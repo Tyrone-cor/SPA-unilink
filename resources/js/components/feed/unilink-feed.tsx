@@ -36,7 +36,7 @@ import { cn, getFetchHeaders } from '@/lib/utils';
 import { type SharedData } from '@/types';
 import AppLogoIcon from '@/components/app-logo-icon';
 import { useInfiniteScroll } from '@/hooks/use-infinite-scroll';
-import { Link, usePage } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import {
     BookmarkMinus,
     BookmarkPlus,
@@ -455,45 +455,6 @@ export function UnilinkFeed({
             return;
         }
 
-        // Optimistic remove - only remove the specific item (post OR share OR scholarship)
-        setFeedItems(
-            (prev) =>
-                prev
-                    .map((item) => {
-                        const itemNumericId = String(
-                            item.id ?? (item.data as any)?.id,
-                        );
-
-                        // If deleting a post, mark shares of this post as having deleted original
-                        if (itemType === 'post' && item.type === 'share') {
-                            const sharePostId = String(
-                                (item.data as any)?.post?.id,
-                            );
-                            if (sharePostId === numericId) {
-                                // Mark the nested post as deleted
-                                const shareData = { ...item.data } as Record<
-                                    string,
-                                    unknown
-                                >;
-                                shareData.post = null; // Set to null to indicate deleted
-                                shareData.original_deleted = true;
-                                return { ...item, data: shareData };
-                            }
-                        }
-
-                        // Remove the specific item being deleted
-                        if (
-                            item.type === itemType &&
-                            itemNumericId === numericId
-                        ) {
-                            return null; // Mark for removal
-                        }
-
-                        return item;
-                    })
-                    .filter(Boolean) as FeedItem[],
-        );
-
         try {
             let endpoint: string;
             if (itemType === 'scholarship') {
@@ -523,6 +484,9 @@ export function UnilinkFeed({
             if (!response.ok) {
                 throw new Error(`Failed to delete ${itemType}`);
             }
+
+            // Force full page reload like clicking a link to refresh feed and clear Inertia cache
+            router.visit(window.location.href);
         } catch (error) {
             console.error('[Delete] Error:', error);
             // We could refetch the feed here if needed.

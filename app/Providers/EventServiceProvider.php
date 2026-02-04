@@ -48,6 +48,9 @@ class EventServiceProvider extends ServiceProvider
         \App\Events\Chat\MessageSent::class => [
             \App\Listeners\SendNewChatMessageNotification::class,
         ],
+        \App\Events\SharedPostDeleted::class => [
+            \App\Listeners\SendSharedPostDeletedNotification::class,
+        ],
     ];
 
     /**
