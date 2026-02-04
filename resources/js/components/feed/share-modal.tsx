@@ -368,7 +368,7 @@ export function ShareModal({
     return (
         <>
             <Dialog open={isOpen} onOpenChange={onClose}>
-                <DialogContent className="bg-card sm:max-w-md">
+                <DialogContent className="bg-card h-[90vh] p-2 sm:p-4 sm:max-w-md">
                     <DialogHeader className="flex flex-row items-center justify-between">
                         <DialogTitle>Share {post.kind === 'scholarship' ? 'Scholarship' : 'Post'}</DialogTitle>
                         <button
