@@ -1,4 +1,5 @@
 import { searchUsers } from '@/actions/App/Http/Controllers/ChatController';
+import { BulkMatchUsersModal } from '@/components/chat/bulk-match-users-modal';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -32,6 +33,7 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { type User } from '@/types';
 import {
+    type BulkMatchedUser,
     type ChatConversation,
     type ChatMessage,
     type ChatParticipant,
@@ -43,6 +45,7 @@ import {
     Camera,
     Check,
     ChevronLeft,
+    ClipboardPaste,
     Crown,
     Edit2,
     Loader2,
@@ -220,8 +223,12 @@ function AddMembersDialog({
     const [searchQuery, setSearchQuery] = React.useState('');
     const [searchResults, setSearchResults] = React.useState<SearchUser[]>([]);
     const [selectedUsers, setSelectedUsers] = React.useState<number[]>([]);
+    const [selectedUserDetails, setSelectedUserDetails] = React.useState<
+        Map<number, { name: string; avatar_url?: string }>
+    >(new Map());
     const [isSearching, setIsSearching] = React.useState(false);
     const [isAdding, setIsAdding] = React.useState(false);
+    const [showBulkMatchModal, setShowBulkMatchModal] = React.useState(false);
 
     // Debounced search
     React.useEffect(() => {
@@ -252,12 +259,51 @@ function AddMembersDialog({
         return () => clearTimeout(timer);
     }, [searchQuery, existingParticipantIds]);
 
-    const toggleUser = (userId: number) => {
-        setSelectedUsers((prev) =>
-            prev.includes(userId)
-                ? prev.filter((id) => id !== userId)
-                : [...prev, userId],
-        );
+    const toggleUser = (userId: number, userDetails?: { name: string; avatar_url?: string }) => {
+        setSelectedUsers((prev) => {
+            if (prev.includes(userId)) {
+                setSelectedUserDetails((prevDetails) => {
+                    const newDetails = new Map(prevDetails);
+                    newDetails.delete(userId);
+                    return newDetails;
+                });
+                return prev.filter((id) => id !== userId);
+            } else {
+                if (userDetails) {
+                    setSelectedUserDetails((prevDetails) => {
+                        const newDetails = new Map(prevDetails);
+                        newDetails.set(userId, userDetails);
+                        return newDetails;
+                    });
+                }
+                return [...prev, userId];
+            }
+        });
+    };
+
+    const handleBulkUsersSelected = (users: BulkMatchedUser[]) => {
+        users.forEach((user) => {
+            if (!selectedUsers.includes(user.id) && !existingParticipantIds.includes(user.id)) {
+                setSelectedUsers((prev) => [...prev, user.id]);
+                setSelectedUserDetails((prevDetails) => {
+                    const newDetails = new Map(prevDetails);
+                    newDetails.set(user.id, {
+                        name: user.name,
+                        avatar_url: user.avatar_url,
+                    });
+                    return newDetails;
+                });
+            }
+        });
+    };
+
+    const removeUser = (userId: number) => {
+        setSelectedUsers((prev) => prev.filter((id) => id !== userId));
+        setSelectedUserDetails((prevDetails) => {
+            const newDetails = new Map(prevDetails);
+            newDetails.delete(userId);
+            return newDetails;
+        });
     };
 
     const handleAdd = async () => {
@@ -267,6 +313,7 @@ function AddMembersDialog({
             await onAddMembers(selectedUsers);
             onOpenChange(false);
             setSelectedUsers([]);
+            setSelectedUserDetails(new Map());
             setSearchQuery('');
             setSearchResults([]);
         } catch (err) {
@@ -279,134 +326,228 @@ function AddMembersDialog({
     const handleClose = () => {
         onOpenChange(false);
         setSelectedUsers([]);
+        setSelectedUserDetails(new Map());
         setSearchQuery('');
         setSearchResults([]);
     };
 
     return (
-        <Dialog open={open} onOpenChange={handleClose}>
-            <DialogContent className="bg-background sm:max-w-md">
-                <DialogHeader>
-                    <DialogTitle>Add Members</DialogTitle>
-                    <DialogDescription>
-                        Search for users to add to the group
-                    </DialogDescription>
-                </DialogHeader>
+        <>
+            <Dialog open={open} onOpenChange={handleClose}>
+                <DialogContent className="bg-background sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Add Members</DialogTitle>
+                        <DialogDescription>
+                            Search for users to add to the group
+                        </DialogDescription>
+                    </DialogHeader>
 
-                <div className="space-y-4">
-                    {/* Search input */}
-                    <div className="relative">
-                        <Search className="absolute top-1/2 left-3 !h-4 !w-4 -translate-y-1/2 text-muted-foreground" />
-                        <Input
-                            placeholder="Search users..."
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            className="pl-9"
-                        />
-                    </div>
-
-                    {/* Selected users count */}
-                    {selectedUsers.length > 0 && (
-                        <div className="text-sm text-muted-foreground">
-                            {selectedUsers.length} user
-                            {selectedUsers.length !== 1 ? 's' : ''} selected
+                    <div className="space-y-4">
+                        {/* Search input with bulk option */}
+                        <div className="space-y-2">
+                            <div className="flex items-center justify-between">
+                                <Label className="text-sm font-medium">
+                                    Search Users
+                                </Label>
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-auto gap-1 px-2 py-1 text-xs text-primary hover:text-primary"
+                                    onClick={() => setShowBulkMatchModal(true)}
+                                >
+                                    <ClipboardPaste className="!h-3.5 !w-3.5" />
+                                    Paste Names or Emails
+                                </Button>
+                            </div>
+                            <div className="relative">
+                                <Search className="absolute top-1/2 left-3 !h-4 !w-4 -translate-y-1/2 text-muted-foreground" />
+                                <Input
+                                    placeholder="Search users..."
+                                    value={searchQuery}
+                                    onChange={(e) =>
+                                        setSearchQuery(e.target.value)
+                                    }
+                                    className="pl-9"
+                                />
+                            </div>
                         </div>
-                    )}
 
-                    {/* Search results */}
-                    <div className="h-[250px] overflow-y-auto">
-                        {isSearching ? (
-                            <div className="flex items-center justify-center py-8">
-                                <Loader2 className="!h-6 !w-6 animate-spin text-muted-foreground" />
+                        {/* Selected users chips */}
+                        {selectedUsers.length > 0 && (
+                            <div className="space-y-2">
+                                <p className="text-sm font-medium text-muted-foreground">
+                                    Selected ({selectedUsers.length})
+                                </p>
+                                <div className="flex max-h-20 flex-wrap gap-2 overflow-y-auto">
+                                    {selectedUsers.map((userId) => {
+                                        const details =
+                                            selectedUserDetails.get(userId);
+                                        return (
+                                            <div
+                                                key={userId}
+                                                className="flex items-center gap-1.5 rounded-full bg-primary/10 py-1 pr-1.5 pl-1.5 text-xs font-medium text-primary"
+                                            >
+                                                <Avatar className="!h-5 !w-5">
+                                                    <AvatarImage
+                                                        src={
+                                                            details?.avatar_url ||
+                                                            '/default-avatar.svg'
+                                                        }
+                                                        alt={
+                                                            details?.name ||
+                                                            'User'
+                                                        }
+                                                    />
+                                                    <AvatarFallback className="text-[10px]">
+                                                        {details?.name?.[0] ||
+                                                            '?'}
+                                                    </AvatarFallback>
+                                                </Avatar>
+                                                <span className="max-w-[100px] truncate">
+                                                    {details?.name ||
+                                                        `User ${userId}`}
+                                                </span>
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        removeUser(userId)
+                                                    }
+                                                    className="ml-0.5 rounded-full p-0.5 hover:bg-primary/20"
+                                                >
+                                                    <X className="!h-3 !w-3" />
+                                                </button>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
                             </div>
-                        ) : searchResults.length > 0 ? (
-                            <div className="space-y-1">
-                                {searchResults.map((user) => (
-                                    <div
-                                        key={user.id}
-                                        className="flex cursor-pointer items-center gap-3 rounded-md p-2 hover:bg-muted"
-                                        onClick={() => toggleUser(user.id)}
-                                    >
-                                        <Checkbox
-                                            checked={selectedUsers.includes(
-                                                user.id,
-                                            )}
-                                            onCheckedChange={() =>
-                                                toggleUser(user.id)
-                                            }
-                                        />
-                                        <Avatar className="!h-8 !w-8">
-                                            {(user.avatar_url ||
-                                                (user.avatar && user.avatar.trim())) && (
-                                                <AvatarImage
-                                                    src={String(
+                        )}
+
+                        {/* Search results */}
+                        <div className="h-[200px] overflow-y-auto">
+                            {isSearching ? (
+                                <div className="flex items-center justify-center py-8">
+                                    <Loader2 className="!h-6 !w-6 animate-spin text-muted-foreground" />
+                                </div>
+                            ) : searchResults.length > 0 ? (
+                                <div className="space-y-1">
+                                    {searchResults.map((user) => (
+                                        <div
+                                            key={user.id}
+                                            className="flex cursor-pointer items-center gap-3 rounded-md p-2 hover:bg-muted"
+                                            onClick={() =>
+                                                toggleUser(user.id, {
+                                                    name: user.name,
+                                                    avatar_url:
                                                         user.avatar_url ||
-                                                            `/storage/${user.avatar}`,
-                                                    )}
-                                                    alt={user.name}
-                                                />
+                                                        (user.avatar &&
+                                                        user.avatar.trim()
+                                                            ? `/storage/${user.avatar}`
+                                                            : undefined),
+                                                })
+                                            }
+                                        >
+                                            <Checkbox
+                                                checked={selectedUsers.includes(
+                                                    user.id,
+                                                )}
+                                                onCheckedChange={() =>
+                                                    toggleUser(user.id, {
+                                                        name: user.name,
+                                                        avatar_url:
+                                                            user.avatar_url ||
+                                                            (user.avatar &&
+                                                            user.avatar.trim()
+                                                                ? `/storage/${user.avatar}`
+                                                                : undefined),
+                                                    })
+                                                }
+                                            />
+                                            <Avatar className="!h-8 !w-8">
+                                                {(user.avatar_url ||
+                                                    (user.avatar &&
+                                                        user.avatar.trim())) && (
+                                                    <AvatarImage
+                                                        src={String(
+                                                            user.avatar_url ||
+                                                                `/storage/${user.avatar}`,
+                                                        )}
+                                                        alt={user.name}
+                                                    />
+                                                )}
+                                                <AvatarFallback>
+                                                    {user.name
+                                                        .split(' ')
+                                                        .map((n) => n[0])
+                                                        .join('')
+                                                        .toUpperCase()
+                                                        .slice(0, 2)}
+                                                </AvatarFallback>
+                                            </Avatar>
+                                            <div className="min-w-0 flex-1">
+                                                <p className="truncate font-medium">
+                                                    {user.name}
+                                                </p>
+                                                <p className="truncate text-sm text-muted-foreground">
+                                                    {user.email}
+                                                </p>
+                                            </div>
+                                            {selectedUsers.includes(
+                                                user.id,
+                                            ) && (
+                                                <Check className="!h-4 !w-4 text-primary" />
                                             )}
-                                            <AvatarFallback>
-                                                {user.name
-                                                    .split(' ')
-                                                    .map((n) => n[0])
-                                                    .join('')
-                                                    .toUpperCase()
-                                                    .slice(0, 2)}
-                                            </AvatarFallback>
-                                        </Avatar>
-                                        <div className="min-w-0 flex-1">
-                                            <p className="truncate font-medium">
-                                                {user.name}
-                                            </p>
-                                            <p className="truncate text-sm text-muted-foreground">
-                                                {user.email}
-                                            </p>
                                         </div>
-                                        {selectedUsers.includes(user.id) && (
-                                            <Check className="!h-4 !w-4 text-primary" />
-                                        )}
-                                    </div>
-                                ))}
-                            </div>
-                        ) : searchQuery ? (
-                            <div className="py-8 text-center text-muted-foreground">
-                                No users found
-                            </div>
-                        ) : (
-                            <div className="py-8 text-center text-muted-foreground">
-                                Type to search for users
-                            </div>
-                        )}
+                                    ))}
+                                </div>
+                            ) : searchQuery ? (
+                                <div className="py-8 text-center text-muted-foreground">
+                                    No users found
+                                </div>
+                            ) : (
+                                <div className="py-8 text-center text-muted-foreground">
+                                    Type to search for users
+                                </div>
+                            )}
+                        </div>
                     </div>
-                </div>
 
-                <DialogFooter>
-                    <Button variant="outline" onClick={handleClose}>
-                        Cancel
-                    </Button>
-                    <Button
-                        onClick={handleAdd}
-                        disabled={selectedUsers.length === 0 || isAdding}
-                    >
-                        {isAdding ? (
-                            <>
-                                <Loader2 className="mr-2 !h-4 !w-4 animate-spin" />
-                                Adding...
-                            </>
-                        ) : (
-                            <>
-                                <UserPlus className="mr-2 !h-4 !w-4" />
-                                Add{' '}
-                                {selectedUsers.length > 0
-                                    ? `(${selectedUsers.length})`
-                                    : ''}
-                            </>
-                        )}
-                    </Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={handleClose}>
+                            Cancel
+                        </Button>
+                        <Button
+                            onClick={handleAdd}
+                            disabled={selectedUsers.length === 0 || isAdding}
+                        >
+                            {isAdding ? (
+                                <>
+                                    <Loader2 className="mr-2 !h-4 !w-4 animate-spin" />
+                                    Adding...
+                                </>
+                            ) : (
+                                <>
+                                    <UserPlus className="mr-2 !h-4 !w-4" />
+                                    Add{' '}
+                                    {selectedUsers.length > 0
+                                        ? `(${selectedUsers.length})`
+                                        : ''}
+                                </>
+                            )}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            {/* Bulk Match Users Modal */}
+            <BulkMatchUsersModal
+                open={showBulkMatchModal}
+                onOpenChange={setShowBulkMatchModal}
+                onUsersSelected={handleBulkUsersSelected}
+                existingMemberIds={[...existingParticipantIds, ...selectedUsers]}
+            />
+        </>
     );
 }
 

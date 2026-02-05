@@ -1,4 +1,5 @@
 import { UsernameConfirmationModal } from '@/components/username-confirmation-modal';
+import { useDialogBackdropManagement } from '@/hooks/use-dialog-backdrop-management';
 import { cn } from '@/lib/utils';
 import { type BreadcrumbItem } from '@/types';
 import { type PropsWithChildren, useState } from 'react';
@@ -17,6 +18,9 @@ export default function AppSidebarLayout({
     hideRightSidebar = false,
 }: PropsWithChildren<AppSidebarLayoutProps>) {
     const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+
+    // Manage dialog backdrop opacity for multiple dialogs
+    useDialogBackdropManagement();
 
     return (
         <div className="theme-transition min-h-screen">

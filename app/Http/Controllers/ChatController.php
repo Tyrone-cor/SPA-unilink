@@ -1194,6 +1194,111 @@ class ChatController extends Controller
     }
 
     /**
+     * Bulk match users by names or institutional email addresses
+     *
+     * This endpoint receives a list of names or emails (one per line or comma-separated)
+     * and returns matched users. Only users with complete profiles are eligible.
+     */
+    public function bulkMatchUsers(Request $request): JsonResponse
+    {
+        $request->validate([
+            'input' => 'required|string|max:10000',
+        ]);
+
+        $user = $request->user();
+        $input = $request->input('input', '');
+
+        // Parse input - split by newlines or commas
+        $entries = preg_split('/[\r\n,]+/', $input);
+        $entries = array_map('trim', $entries);
+        $entries = array_filter($entries, fn ($entry) => ! empty($entry));
+        $entries = array_unique($entries);
+
+        if (empty($entries)) {
+            return response()->json([
+                'matched' => [],
+                'not_found' => [],
+                'incomplete_profile' => [],
+            ]);
+        }
+
+        $blockedIds = $user->blockedUsers()->pluck('blocked_user_id');
+        $blockedByIds = $user->blockedBy()->pluck('user_id');
+
+        $matched = [];
+        $notFound = [];
+        $incompleteProfile = [];
+
+        foreach ($entries as $entry) {
+            $entry = trim($entry);
+
+            // Check if entry looks like an email
+            $isEmail = filter_var($entry, FILTER_VALIDATE_EMAIL);
+
+            $query = User::query()
+                ->where('id', '!=', $user->id)
+                ->whereNotIn('id', $blockedIds)
+                ->whereNotIn('id', $blockedByIds);
+
+            if ($isEmail) {
+                // Exact match for email (case-insensitive)
+                $query->whereRaw('LOWER(email) = ?', [strtolower($entry)]);
+            } else {
+                // Full name match (case-insensitive)
+                $query->whereRaw('LOWER(name) = ?', [strtolower($entry)]);
+            }
+
+            $foundUser = $query->first();
+
+            if (! $foundUser) {
+                $notFound[] = $entry;
+
+                continue;
+            }
+
+            // Check if user has complete profile
+            if (! $foundUser->isProfileComplete()) {
+                $incompleteProfile[] = [
+                    'entry' => $entry,
+                    'user' => [
+                        'id' => $foundUser->id,
+                        'name' => $foundUser->name,
+                        'email' => $foundUser->email,
+                        'username' => $foundUser->username,
+                        'avatar' => $foundUser->avatar,
+                        'avatar_url' => $foundUser->avatar ? Storage::disk('public')->url($foundUser->avatar) : null,
+                    ],
+                    'missing_fields' => $foundUser->getMissingProfileFields(),
+                ];
+
+                continue;
+            }
+
+            // Check if user is already in matched list
+            $alreadyMatched = collect($matched)->contains('id', $foundUser->id);
+            if ($alreadyMatched) {
+                continue;
+            }
+
+            $matched[] = [
+                'id' => $foundUser->id,
+                'name' => $foundUser->name,
+                'email' => $foundUser->email,
+                'username' => $foundUser->username,
+                'avatar' => $foundUser->avatar,
+                'avatar_url' => $foundUser->avatar ? Storage::disk('public')->url($foundUser->avatar) : null,
+                'matched_by' => $entry,
+            ];
+        }
+
+        return response()->json([
+            'matched' => $matched,
+            'not_found' => $notFound,
+            'incomplete_profile' => $incompleteProfile,
+        ]);
+    }
+
+    /**
      * Store an attachment for a message
      */
     private function storeAttachment(ChatMessage $message, $file): ChatMessageAttachment

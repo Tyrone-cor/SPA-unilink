@@ -133,6 +133,35 @@ export interface SearchUsersResponse {
     users: Pick<User, 'id' | 'name' | 'username' | 'avatar' | 'email'>[];
 }
 
+export interface BulkMatchedUser {
+    id: number;
+    name: string;
+    email: string;
+    username: string;
+    avatar?: string;
+    avatar_url?: string;
+    matched_by: string;
+}
+
+export interface BulkIncompleteUser {
+    entry: string;
+    user: {
+        id: number;
+        name: string;
+        email: string;
+        username: string;
+        avatar?: string;
+        avatar_url?: string;
+    };
+    missing_fields: string[];
+}
+
+export interface BulkMatchUsersResponse {
+    matched: BulkMatchedUser[];
+    not_found: string[];
+    incomplete_profile: BulkIncompleteUser[];
+}
+
 // WebSocket Event Payloads
 export interface MessageSentEvent {
     message: ChatMessage;

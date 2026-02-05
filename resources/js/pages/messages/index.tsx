@@ -7,7 +7,7 @@ import {
     updateGroup,
     updateParticipantRole,
 } from '@/actions/App/Http/Controllers/ChatController';
-import { ChatLayout } from '@/components/chat';
+import { BulkMatchUsersModal, ChatLayout } from '@/components/chat';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -36,14 +36,18 @@ import {
 import AppLayout from '@/layouts/app-layout';
 import { getXsrfToken } from '@/lib/utils';
 import { type BreadcrumbItem, type SharedData } from '@/types';
-import { type ChatConversation, type ChatMessage } from '@/types/chat';
+import {
+    type BulkMatchedUser,
+    type ChatConversation,
+    type ChatMessage,
+} from '@/types/chat';
 import { Head, router, usePage } from '@inertiajs/react';
 import EmojiPicker, {
     EmojiClickData,
     EmojiStyle,
     Theme,
 } from 'emoji-picker-react';
-import { Loader2, Search, Smile } from 'lucide-react';
+import { ClipboardPaste, Loader2, Search, Smile, X } from 'lucide-react';
 import * as React from 'react';
 
 const DEFAULT_AVATAR = '/default-avatar.svg';
@@ -255,8 +259,12 @@ function CreateGroupDialog({
         }>
     >([]);
     const [selectedMembers, setSelectedMembers] = React.useState<number[]>([]);
+    const [selectedMemberDetails, setSelectedMemberDetails] = React.useState<
+        Map<number, { name: string; avatar_url?: string }>
+    >(new Map());
     const [isSearching, setIsSearching] = React.useState(false);
     const [isCreating, setIsCreating] = React.useState(false);
+    const [showBulkMatchModal, setShowBulkMatchModal] = React.useState(false);
 
     // Search users
     React.useEffect(() => {
@@ -283,12 +291,54 @@ function CreateGroupDialog({
         return () => clearTimeout(timeoutId);
     }, [searchQuery]);
 
-    const toggleMember = (userId: number) => {
-        setSelectedMembers((prev) =>
-            prev.includes(userId)
-                ? prev.filter((id) => id !== userId)
-                : [...prev, userId],
-        );
+    const toggleMember = (userId: number, userDetails?: { name: string; avatar_url?: string }) => {
+        setSelectedMembers((prev) => {
+            if (prev.includes(userId)) {
+                // Remove member details when deselecting
+                setSelectedMemberDetails((prevDetails) => {
+                    const newDetails = new Map(prevDetails);
+                    newDetails.delete(userId);
+                    return newDetails;
+                });
+                return prev.filter((id) => id !== userId);
+            } else {
+                // Add member details when selecting
+                if (userDetails) {
+                    setSelectedMemberDetails((prevDetails) => {
+                        const newDetails = new Map(prevDetails);
+                        newDetails.set(userId, userDetails);
+                        return newDetails;
+                    });
+                }
+                return [...prev, userId];
+            }
+        });
+    };
+
+    const handleBulkUsersSelected = (users: BulkMatchedUser[]) => {
+        // Add all matched users to selected members
+        users.forEach((user) => {
+            if (!selectedMembers.includes(user.id)) {
+                setSelectedMembers((prev) => [...prev, user.id]);
+                setSelectedMemberDetails((prevDetails) => {
+                    const newDetails = new Map(prevDetails);
+                    newDetails.set(user.id, {
+                        name: user.name,
+                        avatar_url: user.avatar_url,
+                    });
+                    return newDetails;
+                });
+            }
+        });
+    };
+
+    const removeMember = (userId: number) => {
+        setSelectedMembers((prev) => prev.filter((id) => id !== userId));
+        setSelectedMemberDetails((prevDetails) => {
+            const newDetails = new Map(prevDetails);
+            newDetails.delete(userId);
+            return newDetails;
+        });
     };
 
     const handleCreate = async () => {
@@ -305,6 +355,9 @@ function CreateGroupDialog({
             setName('');
             setDescription('');
             setSelectedMembers([]);
+            setSelectedMemberDetails(new Map());
+            setSearchQuery('');
+            setSearchResults([]);
         } catch (err) {
             console.error('Error creating group:', err);
         } finally {
@@ -313,133 +366,214 @@ function CreateGroupDialog({
     };
 
     return (
-        <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="bg-background sm:max-w-md">
-                <DialogHeader>
-                    <DialogTitle>Create Group</DialogTitle>
-                    <DialogDescription>
-                        Create a new group chat with multiple members
-                    </DialogDescription>
-                </DialogHeader>
+        <>
+            <Dialog open={open} onOpenChange={onOpenChange}>
+                <DialogContent className="bg-background sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Create Group</DialogTitle>
+                        <DialogDescription>
+                            Create a new group chat with multiple members
+                        </DialogDescription>
+                    </DialogHeader>
 
-                <div className="space-y-4">
-                    <div>
-                        <Label htmlFor="group-name">Group Name</Label>
-                        <Input
-                            id="group-name"
-                            placeholder="Enter group name..."
-                            value={name}
-                            onChange={(e) => setName(e.target.value)}
-                        />
-                    </div>
-
-                    <div>
-                        <Label htmlFor="group-description">
-                            Description (optional)
-                        </Label>
-                        <Textarea
-                            id="group-description"
-                            placeholder="Enter group description..."
-                            value={description}
-                            onChange={(e) => setDescription(e.target.value)}
-                            rows={2}
-                        />
-                    </div>
-
-                    <div>
-                        <Label>Add Members</Label>
-                        <div className="relative mt-1">
-                            <Search className="absolute top-1/2 left-3 !h-4 !w-4 -translate-y-1/2 text-muted-foreground" />
+                    <div className="space-y-4">
+                        <div>
+                            <Label htmlFor="group-name">Group Name</Label>
                             <Input
-                                placeholder="Search users..."
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                                className="pl-9"
+                                id="group-name"
+                                placeholder="Enter group name..."
+                                value={name}
+                                onChange={(e) => setName(e.target.value)}
                             />
                         </div>
 
-                        <div className="mt-2 max-h-40 space-y-1 overflow-y-auto">
-                            {isSearching ? (
-                                <div className="flex justify-center py-4">
-                                    <Loader2 className="!h-6 !w-6 animate-spin" />
-                                </div>
-                            ) : searchResults.length > 0 ? (
-                                searchResults.map((user) => (
-                                    <label
-                                        key={user.id}
-                                        className="flex cursor-pointer items-center gap-3 rounded-lg p-2 hover:bg-muted"
-                                    >
-                                        <Checkbox
-                                            checked={selectedMembers.includes(
-                                                user.id,
-                                            )}
-                                            onCheckedChange={() =>
-                                                toggleMember(user.id)
-                                            }
-                                        />
-                                        <Avatar className="!h-8 !w-8">
-                                            <AvatarImage
-                                                src={
-                                                    user.avatar_url ||
-                                                    (user.avatar && user.avatar.trim())
-                                                        ? user.avatar_url ||
-                                                          `/storage/${user.avatar}`
-                                                        : DEFAULT_AVATAR
-                                                }
-                                                alt={user.name}
-                                            />
-                                            <AvatarFallback>
-                                                <img
-                                                    src={DEFAULT_AVATAR}
-                                                    alt={user.name}
-                                                    className="h-full w-full object-cover"
-                                                />
-                                            </AvatarFallback>
-                                        </Avatar>
-                                        <span className="text-sm">
-                                            {user.name}
-                                        </span>
-                                    </label>
-                                ))
-                            ) : null}
+                        <div>
+                            <Label htmlFor="group-description">
+                                Description (optional)
+                            </Label>
+                            <Textarea
+                                id="group-description"
+                                placeholder="Enter group description..."
+                                value={description}
+                                onChange={(e) => setDescription(e.target.value)}
+                                rows={2}
+                            />
                         </div>
 
-                        {selectedMembers.length > 0 && (
-                            <p className="mt-2 text-sm text-muted-foreground">
-                                {selectedMembers.length} member
-                                {selectedMembers.length > 1 ? 's' : ''} selected
-                            </p>
-                        )}
-                    </div>
-                </div>
+                        <div>
+                            <div className="flex items-center justify-between">
+                                <Label>Add Members</Label>
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-auto gap-1 px-2 py-1 text-xs text-primary hover:text-primary"
+                                    onClick={() => setShowBulkMatchModal(true)}
+                                >
+                                    <ClipboardPaste className="!h-3.5 !w-3.5" />
+                                    Paste Names or Emails
+                                </Button>
+                            </div>
+                            <div className="relative mt-1">
+                                <Search className="absolute top-1/2 left-3 !h-4 !w-4 -translate-y-1/2 text-muted-foreground" />
+                                <Input
+                                    placeholder="Search users..."
+                                    value={searchQuery}
+                                    onChange={(e) =>
+                                        setSearchQuery(e.target.value)
+                                    }
+                                    className="pl-9"
+                                />
+                            </div>
 
-                <DialogFooter>
-                    <Button
-                        variant="outline"
-                        onClick={() => onOpenChange(false)}
-                    >
-                        Cancel
-                    </Button>
-                    <Button
-                        onClick={handleCreate}
-                        disabled={
-                            !name.trim() ||
-                            selectedMembers.length === 0 ||
-                            isCreating
-                        }
-                    >
-                        {isCreating ? (
-                            <>
-                                <Loader2 className="mr-2 !h-4 !w-4 animate-spin" />
-                                Creating...
-                            </>
-                        ) : (
-                            'Create Group'
-                        )}
-                    </Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
+                            <div className="mt-2 max-h-40 space-y-1 overflow-y-auto">
+                                {isSearching ? (
+                                    <div className="flex justify-center py-4">
+                                        <Loader2 className="!h-6 !w-6 animate-spin" />
+                                    </div>
+                                ) : searchResults.length > 0 ? (
+                                    searchResults.map((user) => (
+                                        <label
+                                            key={user.id}
+                                            className="flex cursor-pointer items-center gap-3 rounded-lg p-2 hover:bg-muted"
+                                        >
+                                            <Checkbox
+                                                checked={selectedMembers.includes(
+                                                    user.id,
+                                                )}
+                                                onCheckedChange={() =>
+                                                    toggleMember(user.id, {
+                                                        name: user.name,
+                                                        avatar_url:
+                                                            user.avatar_url ||
+                                                            (user.avatar &&
+                                                            user.avatar.trim()
+                                                                ? `/storage/${user.avatar}`
+                                                                : undefined),
+                                                    })
+                                                }
+                                            />
+                                            <Avatar className="!h-8 !w-8">
+                                                <AvatarImage
+                                                    src={
+                                                        user.avatar_url ||
+                                                        (user.avatar &&
+                                                        user.avatar.trim())
+                                                            ? user.avatar_url ||
+                                                              `/storage/${user.avatar}`
+                                                            : DEFAULT_AVATAR
+                                                    }
+                                                    alt={user.name}
+                                                />
+                                                <AvatarFallback>
+                                                    <img
+                                                        src={DEFAULT_AVATAR}
+                                                        alt={user.name}
+                                                        className="h-full w-full object-cover"
+                                                    />
+                                                </AvatarFallback>
+                                            </Avatar>
+                                            <span className="text-sm">
+                                                {user.name}
+                                            </span>
+                                        </label>
+                                    ))
+                                ) : null}
+                            </div>
+
+                            {/* Selected members chips */}
+                            {selectedMembers.length > 0 && (
+                                <div className="mt-3 space-y-2">
+                                    <p className="text-sm font-medium text-muted-foreground">
+                                        Selected ({selectedMembers.length})
+                                    </p>
+                                    <div className="flex flex-wrap gap-2">
+                                        {selectedMembers.map((memberId) => {
+                                            const details =
+                                                selectedMemberDetails.get(
+                                                    memberId,
+                                                );
+                                            return (
+                                                <div
+                                                    key={memberId}
+                                                    className="flex items-center gap-1.5 rounded-full bg-primary/10 py-1 pr-1.5 pl-1.5 text-xs font-medium text-primary"
+                                                >
+                                                    <Avatar className="!h-5 !w-5">
+                                                        <AvatarImage
+                                                            src={
+                                                                details?.avatar_url ||
+                                                                DEFAULT_AVATAR
+                                                            }
+                                                            alt={
+                                                                details?.name ||
+                                                                'User'
+                                                            }
+                                                        />
+                                                        <AvatarFallback className="text-[10px]">
+                                                            {details?.name?.[0] ||
+                                                                '?'}
+                                                        </AvatarFallback>
+                                                    </Avatar>
+                                                    <span className="max-w-[100px] truncate">
+                                                        {details?.name ||
+                                                            `User ${memberId}`}
+                                                    </span>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            removeMember(
+                                                                memberId,
+                                                            )
+                                                        }
+                                                        className="ml-0.5 rounded-full p-0.5 hover:bg-primary/20"
+                                                    >
+                                                        <X className="!h-3 !w-3" />
+                                                    </button>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+
+                    <DialogFooter>
+                        <Button
+                            variant="outline"
+                            onClick={() => onOpenChange(false)}
+                        >
+                            Cancel
+                        </Button>
+                        <Button
+                            onClick={handleCreate}
+                            disabled={
+                                !name.trim() ||
+                                selectedMembers.length === 0 ||
+                                isCreating
+                            }
+                        >
+                            {isCreating ? (
+                                <>
+                                    <Loader2 className="mr-2 !h-4 !w-4 animate-spin" />
+                                    Creating...
+                                </>
+                            ) : (
+                                'Create Group'
+                            )}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            {/* Bulk Match Users Modal */}
+            <BulkMatchUsersModal
+                open={showBulkMatchModal}
+                onOpenChange={setShowBulkMatchModal}
+                onUsersSelected={handleBulkUsersSelected}
+                existingMemberIds={selectedMembers}
+            />
+        </>
     );
 }
 

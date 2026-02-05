@@ -262,6 +262,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/conversations/{conversation}/search', [ChatController::class, 'searchMessages'])->name('search-messages');
         Route::get('/conversations/{conversation}/messages-until', [ChatController::class, 'messagesUntil'])->name('messages-until');
         Route::get('/users/search', [ChatController::class, 'searchUsers'])->name('search-users');
+        Route::post('/users/bulk-match', [ChatController::class, 'bulkMatchUsers'])->name('bulk-match-users');
 
         // Conversation-specific page (URL-based navigation) - must be LAST as it's a catch-all
         Route::get('/{conversation}', [ChatController::class, 'showPage'])->name('conversation');
