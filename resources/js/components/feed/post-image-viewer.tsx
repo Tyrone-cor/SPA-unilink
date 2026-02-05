@@ -178,7 +178,7 @@ export function PostImageViewer({
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
             <DialogContent
-                className="flex h-[100dvh] w-screen max-w-full flex-col overflow-hidden border-0 bg-black/95 p-0 sm:rounded-none"
+                className="flex h-[100dvh] w-screen max-w-full flex-col overflow-hidden border-0 bg-black/5 backdrop-blur-sm p-0 sm:rounded-none"
                 style={{ maxWidth: '100vw', maxHeight: '100dvh' }}
             >
                 <DialogTitle className="sr-only">Post Image Viewer</DialogTitle>
@@ -193,7 +193,7 @@ export function PostImageViewer({
                         variant="ghost"
                         size="icon"
                         onClick={toggleZoom}
-                        className="h-9 w-9 text-white bg-black/30 hover:bg-white/20 sm:h-10 sm:w-10"
+                        className="h-9 w-9 text-white bg-black/5 backdrop-blur-sm hover:bg-white/20 sm:h-10 sm:w-10"
                         title={isZoomed ? "Zoom out" : "Zoom in"}
                     >
                         {isZoomed ? (
@@ -206,7 +206,7 @@ export function PostImageViewer({
                         variant="ghost"
                         size="icon"
                         onClick={handleDownload}
-                        className="h-9 w-9 text-white bg-black/30 hover:bg-white/20 sm:h-10 sm:w-10"
+                        className="h-9 w-9 text-white bg-black/5 backdrop-blur-sm hover:bg-white/20 sm:h-10 sm:w-10"
                         title="Download"
                     >
                         <Download className="!h-4 !w-4 sm:!h-5 sm:!w-5" />
@@ -215,7 +215,7 @@ export function PostImageViewer({
                         variant="ghost"
                         size="icon"
                         onClick={onClose}
-                        className="h-9 w-9 text-white bg-black/30 hover:bg-white/20 sm:h-10 sm:w-10"
+                        className="h-9 w-9 text-white bg-black/5 backdrop-blur-sm hover:bg-white/20 sm:h-10 sm:w-10"
                         title="Close (Esc)"
                     >
                         <X className="!h-4 !w-4 sm:!h-5 sm:!w-5" />
@@ -291,7 +291,7 @@ export function PostImageViewer({
 
                 {/* Thumbnail strip at the bottom */}
                 {hasMultiple && (
-                    <div className="relative h-[100px] flex-shrink-0 border-t border-white/10 bg-black/80 p-2 sm:h-[120px] sm:p-3">
+                    <div className="relative h-[100px] flex-shrink-0 border-t border-white/5 p-2 sm:h-[120px] sm:p-3">
                         <div className="relative mx-auto h-full max-w-full">
                             {/* Left scroll arrow */}
                             {showThumbnailNavigation && canScrollThumbnailsLeft && (
