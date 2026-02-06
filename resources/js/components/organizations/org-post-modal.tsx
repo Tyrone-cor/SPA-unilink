@@ -1,4 +1,9 @@
 import { PostResponsePayload } from '@/components/feed/types';
+import {
+    FileAttachmentPreview,
+    ImageUploadPreview,
+    SectionButton,
+} from '@/components/post';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { UserAvatar } from '@/components/ui/user-avatar';
 import { store as storePost } from '@/routes/posts';
@@ -9,13 +14,12 @@ import {
     Facebook,
     FileText,
     Loader2,
-    LucideIcon,
     Sparkles,
     Tag,
     Users2,
     X,
 } from 'lucide-react';
-import { ChangeEvent, FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 
 interface OrganizationPostComposerOptions {
     organization_id: number;
@@ -123,17 +127,9 @@ export function OrganizationPostModal({
         setSections(INITIAL_SECTIONS);
     };
 
-    const handleFileInput =
-        (field: 'images' | 'attachments') =>
-        (event: ChangeEvent<HTMLInputElement>) => {
-            form.setData(field, Array.from(event.target.files ?? []));
-        };
-
     const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-        if (submitting) {
-            return;
-        }
+        if (submitting) return;
 
         setSubmitting(true);
         form.clearErrors();
@@ -170,7 +166,6 @@ export function OrganizationPostModal({
 
         const { url } = storePost();
 
-        // Use Inertia's router which handles CSRF automatically
         router.post(url, formData, {
             preserveScroll: true,
             preserveState: true,
@@ -182,11 +177,9 @@ export function OrganizationPostModal({
             },
             onSuccess: (page) => {
                 const data = page.props as any;
-
                 if (data?.post) {
                     onPostCreated?.(data.post);
                 }
-
                 resetForm();
                 onOpenChange(false);
             },
@@ -198,19 +191,25 @@ export function OrganizationPostModal({
 
     const closeModal = () => onOpenChange(false);
 
+    const hasContent =
+        form.data.content.trim().length > 0 ||
+        form.data.images.length > 0 ||
+        form.data.attachments.length > 0;
+
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="flex h-full max-h-[90vh] flex-col overflow-hidden border-0 p-0 sm:h-auto sm:max-h-[70vh] sm:max-w-lg">
+            <DialogContent className="flex h-full max-h-[90vh] flex-col overflow-hidden border-0 p-0 sm:h-auto sm:max-h-[75vh] sm:max-w-lg">
                 <div className="flex min-h-0 flex-1 flex-col bg-card">
-                    <div className="flex items-center justify-between border-b p-4">
-                        <DialogTitle className="text-lg font-semibold text-darkest">
+                    {/* Header */}
+                    <div className="flex items-center justify-between border-b border-border/60 px-5 py-3.5">
+                        <DialogTitle className="text-base font-semibold text-darkest">
                             Post to{' '}
                             {options?.organization_name ?? 'Organization'}
                         </DialogTitle>
                         <button
                             type="button"
                             onClick={closeModal}
-                            className="cursor-pointer rounded-full p-1 text-third-darkest transition hover:bg-secondary-hover hover:text-second-darkest"
+                            className="cursor-pointer rounded-full p-1.5 text-third-darkest transition hover:bg-secondary hover:text-second-darkest"
                         >
                             <X className="!h-5 !w-5" />
                         </button>
@@ -220,7 +219,7 @@ export function OrganizationPostModal({
                         onSubmit={handleSubmit}
                         className="flex min-h-0 flex-1 flex-col"
                     >
-                        <div className="flex-1 space-y-4 overflow-y-auto p-4">
+                        <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
                             {/* Author Info */}
                             <div className="flex items-center gap-3">
                                 <UserAvatar
@@ -228,8 +227,8 @@ export function OrganizationPostModal({
                                     name={name}
                                     size="lg"
                                 />
-                                <div className="flex-1">
-                                    <p className="text-sm font-medium text-darkest">
+                                <div className="min-w-0 flex-1">
+                                    <p className="text-sm font-semibold text-darkest">
                                         {name}
                                     </p>
                                     <div className="flex items-center gap-1 text-xs text-second-darkest">
@@ -245,7 +244,7 @@ export function OrganizationPostModal({
 
                             {/* Errors */}
                             {Object.keys(form.errors).length > 0 && (
-                                <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                                <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-800 dark:bg-red-900/20 dark:text-red-400">
                                     {Object.entries(form.errors).map(
                                         ([field, message]) => (
                                             <p key={field}>{message}</p>
@@ -256,8 +255,8 @@ export function OrganizationPostModal({
 
                             {/* Content */}
                             <textarea
-                                className="w-full resize-none border-0 bg-transparent text-lg font-medium text-darkest placeholder:text-third-darkest focus:outline-none"
-                                rows={4}
+                                className="w-full resize-none border-0 bg-transparent text-base text-darkest placeholder:text-third-darkest focus:outline-none"
+                                rows={3}
                                 placeholder="Share an update with your organization..."
                                 value={form.data.content}
                                 onChange={(event) =>
@@ -266,11 +265,11 @@ export function OrganizationPostModal({
                                 required
                             />
 
-                            {/* Optional Sections */}
+                            {/* Title */}
                             {sections.title && (
                                 <input
                                     type="text"
-                                    className="w-full rounded-md border bg-secondary px-3 py-2 text-sm text-darkest shadow-sm focus:border-primary focus:outline-none"
+                                    className="w-full rounded-lg border border-border bg-secondary/50 px-3 py-2.5 text-sm text-darkest placeholder:text-third-darkest focus:border-primary focus:outline-none"
                                     placeholder="Post title"
                                     value={form.data.title}
                                     onChange={(event) =>
@@ -282,13 +281,14 @@ export function OrganizationPostModal({
                                 />
                             )}
 
+                            {/* Visibility */}
                             {sections.visibility && (
-                                <div className="rounded-lg border bg-secondary p-3">
-                                    <label className="text-sm font-semibold text-second-darkest">
+                                <div className="rounded-lg border border-border bg-secondary/50 p-3">
+                                    <label className="text-xs font-semibold uppercase tracking-wide text-third-darkest">
                                         Who can see this?
                                     </label>
                                     <select
-                                        className="mt-2 w-full rounded-md border bg-secondary px-3 py-2 text-sm font-medium text-second-darkest focus:border-primary focus:outline-none"
+                                        className="mt-2 w-full rounded-lg border border-border bg-card px-3 py-2 text-sm font-medium text-darkest focus:border-primary focus:outline-none"
                                         value={form.data.visibility}
                                         onChange={(event) =>
                                             form.setData(
@@ -311,7 +311,7 @@ export function OrganizationPostModal({
                                             entry.value ===
                                             form.data.visibility,
                                     )?.description && (
-                                        <p className="mt-1 text-xs text-second-darkest">
+                                        <p className="mt-1.5 text-xs text-third-darkest">
                                             {
                                                 visibilityOptions.find(
                                                     (entry) =>
@@ -324,129 +324,102 @@ export function OrganizationPostModal({
                                 </div>
                             )}
 
+                            {/* Tags */}
                             {sections.tags && options?.tags?.length ? (
-                                <div className="rounded-lg border bg-secondary p-3">
-                                    <label className="text-sm font-semibold text-second-darkest">
+                                <div className="rounded-lg border border-border bg-secondary/50 p-3">
+                                    <label className="text-xs font-semibold uppercase tracking-wide text-third-darkest">
                                         Post tags
                                     </label>
-                                    <div className="mt-3 grid max-h-48 grid-cols-2 gap-2 overflow-y-auto">
+                                    <div className="mt-2.5 flex max-h-40 flex-wrap gap-2 overflow-y-auto">
                                         {options.tags.map((tag) => {
                                             const active =
                                                 form.data.tags.includes(tag.id);
                                             return (
-                                                <label
+                                                <button
                                                     key={tag.id}
-                                                    className="flex cursor-pointer items-center rounded-lg border p-3 transition hover:bg-secondary-hover"
-                                                >
-                                                    <input
-                                                        type="checkbox"
-                                                        checked={active}
-                                                        onChange={() =>
-                                                            form.setData(
-                                                                'tags',
-                                                                active
-                                                                    ? form.data.tags.filter(
-                                                                          (
-                                                                              id,
-                                                                          ) =>
-                                                                              id !==
-                                                                              tag.id,
-                                                                      )
-                                                                    : [
-                                                                          ...form
-                                                                              .data
-                                                                              .tags,
+                                                    type="button"
+                                                    onClick={() =>
+                                                        form.setData(
+                                                            'tags',
+                                                            active
+                                                                ? form.data.tags.filter(
+                                                                      (id) =>
+                                                                          id !==
                                                                           tag.id,
-                                                                      ],
-                                                            )
-                                                        }
-                                                        className="!h-4 !w-4 rounded border text-primary focus:ring-primary"
+                                                                  )
+                                                                : [
+                                                                      ...form
+                                                                          .data
+                                                                          .tags,
+                                                                      tag.id,
+                                                                  ],
+                                                        )
+                                                    }
+                                                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition ${
+                                                        active
+                                                            ? 'bg-primary/15 text-primary ring-1 ring-primary/25'
+                                                            : 'bg-card text-second-darkest ring-1 ring-border hover:bg-secondary-hover'
+                                                    }`}
+                                                >
+                                                    <span
+                                                        className="inline-block h-2 w-2 rounded-full"
+                                                        style={{
+                                                            backgroundColor:
+                                                                tag.color ||
+                                                                '#7BC74D',
+                                                        }}
                                                     />
-                                                    <div className="ml-3 flex items-center">
-                                                        <span
-                                                            className="mr-2 inline-block !h-3 !w-3 rounded-full"
-                                                            style={{
-                                                                backgroundColor:
-                                                                    tag.color ||
-                                                                    '#7BC74D',
-                                                            }}
-                                                        />
-                                                        <span className="text-sm text-second-darkest">
-                                                            {tag.name}
-                                                        </span>
-                                                    </div>
-                                                </label>
+                                                    {tag.name}
+                                                </button>
                                             );
                                         })}
                                     </div>
                                 </div>
                             ) : null}
 
+                            {/* Images */}
                             {sections.images && (
-                                <div className="rounded-lg border bg-secondary p-3">
-                                    <label className="text-sm font-semibold text-second-darkest">
-                                        Add images
+                                <div className="rounded-lg border border-border bg-secondary/50 p-3">
+                                    <label className="mb-2.5 block text-xs font-semibold uppercase tracking-wide text-third-darkest">
+                                        Photos
                                     </label>
-                                    <input
-                                        type="file"
-                                        multiple
-                                        accept="image/*"
-                                        className="mt-2 w-full cursor-pointer text-sm text-second-darkest file:mr-3 file:rounded-full file:border-0 file:bg-primary-lightest file:px-4 file:py-2 file:text-sm file:font-semibold file:text-primary hover:file:bg-primary-lightest"
-                                        onChange={handleFileInput('images')}
+                                    <ImageUploadPreview
+                                        files={form.data.images}
+                                        onFilesChange={(files) =>
+                                            form.setData('images', files)
+                                        }
+                                        maxFiles={options?.limits?.images ?? 10}
                                     />
-                                    {form.data.images.length > 0 && (
-                                        <ul className="mt-2 space-y-1 text-xs text-second-darkest">
-                                            {form.data.images.map(
-                                                (file, index) => (
-                                                    <li
-                                                        key={`${file.name}-${index}`}
-                                                    >
-                                                        {file.name}
-                                                    </li>
-                                                ),
-                                            )}
-                                        </ul>
-                                    )}
                                 </div>
                             )}
 
+                            {/* Files */}
                             {sections.files && (
-                                <div className="rounded-lg border bg-secondary p-3">
-                                    <label className="text-sm font-semibold text-second-darkest">
-                                        Attach files
+                                <div className="rounded-lg border border-border bg-secondary/50 p-3">
+                                    <label className="mb-2.5 block text-xs font-semibold uppercase tracking-wide text-third-darkest">
+                                        Attachments
                                     </label>
-                                    <input
-                                        type="file"
-                                        multiple
-                                        className="mt-2 w-full cursor-pointer text-sm text-second-darkest file:mr-3 file:rounded-full file:border-0 file:bg-secondary file:px-4 file:py-2 file:text-sm file:font-semibold file:text-second-darkest hover:file:bg-secondary-hover"
-                                        onChange={handleFileInput(
-                                            'attachments',
-                                        )}
+                                    <FileAttachmentPreview
+                                        files={form.data.attachments}
+                                        onFilesChange={(files) =>
+                                            form.setData('attachments', files)
+                                        }
+                                        maxFiles={
+                                            options?.limits?.attachments ?? 10
+                                        }
                                     />
-                                    {form.data.attachments.length > 0 && (
-                                        <ul className="mt-2 space-y-1 text-xs text-second-darkest">
-                                            {form.data.attachments.map(
-                                                (file, index) => (
-                                                    <li
-                                                        key={`${file.name}-${index}`}
-                                                    >
-                                                        {file.name}
-                                                    </li>
-                                                ),
-                                            )}
-                                        </ul>
-                                    )}
                                 </div>
                             )}
 
+                            {/* Facebook embed */}
                             {sections.facebook && (
-                                <div className="rounded-lg border bg-secondary p-3">
-                                    <label className="text-sm font-semibold text-second-darkest">
+                                <div className="rounded-lg border border-border bg-secondary/50 p-3">
+                                    <label className="text-xs font-semibold uppercase tracking-wide text-third-darkest">
                                         Facebook post URL
                                     </label>
                                     <input
                                         type="url"
-                                        className="mt-2 w-full rounded-md border bg-secondary px-3 py-2 text-sm text-second-darkest focus:border-primary focus:outline-none"
+                                        className="mt-2 w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-darkest placeholder:text-third-darkest focus:border-primary focus:outline-none"
                                         placeholder="https://www.facebook.com/..."
                                         value={form.data.facebook_embed_url}
                                         onChange={(event) =>
@@ -461,64 +434,62 @@ export function OrganizationPostModal({
                         </div>
 
                         {/* Footer */}
-                        <div className="border-t p-4">
-                            <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-                                <p className="text-sm font-semibold text-second-darkest">
-                                    Add to your post
-                                </p>
-                                <div className="flex flex-wrap items-center justify-between">
-                                    <SectionButton
-                                        icon={Sparkles}
-                                        label="Title"
-                                        active={sections.title}
-                                        onClick={() => toggleSection('title')}
-                                    />
-                                    <SectionButton
-                                        icon={Users2}
-                                        label="Audience"
-                                        active={sections.visibility}
-                                        onClick={() =>
-                                            toggleSection('visibility')
-                                        }
-                                    />
-                                    <SectionButton
-                                        icon={Tag}
-                                        label="Tags"
-                                        active={sections.tags}
-                                        onClick={() => toggleSection('tags')}
-                                        disabled={!options?.tags?.length}
-                                    />
-                                    <SectionButton
-                                        icon={Camera}
-                                        label="Photos"
-                                        active={sections.images}
-                                        onClick={() => toggleSection('images')}
-                                    />
-                                    <SectionButton
-                                        icon={FileText}
-                                        label="Files"
-                                        active={sections.files}
-                                        onClick={() => toggleSection('files')}
-                                    />
-                                    <SectionButton
-                                        icon={Facebook}
-                                        label="Facebook"
-                                        active={sections.facebook}
-                                        onClick={() =>
-                                            toggleSection('facebook')
-                                        }
-                                    />
-                                </div>
+                        <div className="border-t border-border/60 px-5 py-3.5">
+                            <div className="mb-3 flex flex-wrap items-center gap-1.5">
+                                <span className="mr-1 text-xs font-medium text-third-darkest">
+                                    Add:
+                                </span>
+                                <SectionButton
+                                    icon={Sparkles}
+                                    label="Title"
+                                    active={sections.title}
+                                    onClick={() => toggleSection('title')}
+                                />
+                                <SectionButton
+                                    icon={Users2}
+                                    label="Audience"
+                                    active={sections.visibility}
+                                    onClick={() =>
+                                        toggleSection('visibility')
+                                    }
+                                />
+                                <SectionButton
+                                    icon={Tag}
+                                    label="Tags"
+                                    active={sections.tags}
+                                    onClick={() => toggleSection('tags')}
+                                    disabled={!options?.tags?.length}
+                                />
+                                <SectionButton
+                                    icon={Camera}
+                                    label="Photos"
+                                    active={sections.images}
+                                    onClick={() => toggleSection('images')}
+                                />
+                                <SectionButton
+                                    icon={FileText}
+                                    label="Files"
+                                    active={sections.files}
+                                    onClick={() => toggleSection('files')}
+                                />
+                                <SectionButton
+                                    icon={Facebook}
+                                    label="Facebook"
+                                    active={sections.facebook}
+                                    onClick={() =>
+                                        toggleSection('facebook')
+                                    }
+                                />
                             </div>
 
                             <button
                                 type="submit"
-                                className="inline-flex w-full cursor-pointer items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-lightest disabled:opacity-60"
-                                disabled={submitting}
+                                className="inline-flex w-full cursor-pointer items-center justify-center rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
+                                disabled={submitting || !hasContent}
                             >
                                 {submitting ? (
                                     <span className="inline-flex items-center gap-2">
-                                        <Loader2 className="!h-4 !w-4 animate-spin" />{' '}
+                                        <Loader2 className="!h-4 !w-4 animate-spin" />
                                         Posting...
                                     </span>
                                 ) : (
@@ -530,35 +501,5 @@ export function OrganizationPostModal({
                 </div>
             </DialogContent>
         </Dialog>
-    );
-}
-
-function SectionButton({
-    icon: Icon,
-    label,
-    active,
-    disabled,
-    onClick,
-}: {
-    icon: LucideIcon;
-    label: string;
-    active?: boolean;
-    disabled?: boolean;
-    onClick: () => void;
-}) {
-    return (
-        <button
-            type="button"
-            onClick={onClick}
-            disabled={disabled}
-            className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold transition ${
-                active
-                    ? 'bg-primary/15 text-primary'
-                    : 'text-second-darkest hover:bg-secondary'
-            } ${disabled ? 'cursor-not-allowed opacity-40' : ''}`}
-        >
-            <Icon className="!h-4 !w-4" />
-            {label}
-        </button>
     );
 }
