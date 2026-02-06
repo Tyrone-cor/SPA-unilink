@@ -158,7 +158,7 @@ class OrganizationController extends Controller
             ]);
         }
 
-        $validated['slug'] = Str::slug($validated['name']);
+        $validated['slug'] = $this->generateUniqueSlug($validated['name']);
         $validated['created_by'] = $user->id;
         $validated['status'] = 'active';
 
@@ -180,7 +180,10 @@ class OrganizationController extends Controller
 
         $approvedRequest->markOrganizationCreated($organization);
 
-        return redirect()->route('organizations.show', $organization)
+        // Refresh the model to ensure all attributes (especially slug) are properly loaded
+        $organization->refresh();
+
+        return redirect()->route('organizations.show', ['organization' => $organization])
             ->with('success', 'Organization created successfully!');
     }
 
@@ -975,5 +978,55 @@ class OrganizationController extends Controller
                 'attachments' => 10,
             ],
         ];
+    }
+
+    /**
+     * Generate a unique slug for an organization.
+     */
+    private function generateUniqueSlug(string $name, ?int $organizationId = null): string
+    {
+        // Try multiple approaches to generate a valid slug from the name
+
+        // 1. Try direct slug generation
+        $slug = Str::slug($name);
+
+        // 2. If empty, try transliterating with iconv
+        if (empty($slug) && function_exists('iconv')) {
+            $transliterated = iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $name);
+            if ($transliterated) {
+                $slug = Str::slug($transliterated);
+            }
+        }
+
+        // 3. If still empty, extract any ASCII characters
+        if (empty($slug)) {
+            $asciiOnly = preg_replace('/[^a-zA-Z0-9\s-]/', ' ', $name);
+            $slug = Str::slug($asciiOnly);
+        }
+
+        // 4. Final fallback: use first few words of the name + timestamp
+        if (empty($slug)) {
+            $slug = 'organization-'.time();
+        }
+
+        $originalSlug = $slug;
+        $counter = 1;
+
+        while (true) {
+            $query = Organization::where('slug', $slug);
+
+            if ($organizationId) {
+                $query->where('id', '!=', $organizationId);
+            }
+
+            if (! $query->exists()) {
+                break;
+            }
+
+            $slug = $originalSlug.'-'.$counter;
+            $counter++;
+        }
+
+        return $slug;
     }
 }

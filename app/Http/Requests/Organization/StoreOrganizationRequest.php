@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Organization;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Str;
 
 class StoreOrganizationRequest extends FormRequest
 {
@@ -17,7 +18,26 @@ class StoreOrganizationRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:255', 'unique:organizations,name'],
+            'name' => [
+                'required',
+                'string',
+                'max:255',
+                'unique:organizations,name',
+                function ($attribute, $value, $fail) {
+                    // Check if the name can generate a valid slug
+                    $slug = Str::slug($value);
+                    if (empty($slug)) {
+                        // Try with iconv transliteration
+                        if (function_exists('iconv')) {
+                            $transliterated = iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $value);
+                            $slug = $transliterated ? Str::slug($transliterated) : '';
+                        }
+                    }
+                    if (empty($slug)) {
+                        $fail('The organization name must contain at least some standard letters or numbers. Please avoid using only special Unicode characters (like fancy/stylized text).');
+                    }
+                },
+            ],
             'description' => ['required', 'string', 'max:1000'],
             'about' => ['nullable', 'string', 'max:5000'],
             'email' => ['nullable', 'email', 'max:255'],
