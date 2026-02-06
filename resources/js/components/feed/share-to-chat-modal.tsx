@@ -252,13 +252,13 @@ export function ShareToChatModal({
 
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
-            <DialogContent className="flex max-h-[90vh] flex-col bg-background sm:max-w-md">
+            <DialogContent className="flex max-h-[90vh] flex-col p-2 sm:p-4 sm:max-w-md">
                 <DialogHeader>
                     <DialogTitle>Share to Chat</DialogTitle>
                 </DialogHeader>
 
                 {/* Post Preview */}
-                <div className="rounded-lg border bg-muted/50 p-3">
+                <div className="rounded-lg overflow-hidden border bg-muted/50 p-3">
                     <SharedPostCard
                         cardId={`chat-modal-${post.id}`}
                         author={primaryAuthor}
