@@ -76,7 +76,7 @@ export function OrgHeader({
     };
 
     return (
-        <div className="overflow-hidden sm:rounded-xl bg-card shadow-sm">
+        <div className="overflow-hidden sm:rounded-xl bg-card border dark:border-none shadow-sm">
             {/* Cover Image */}
             <div className="relative h-48 bg-gradient-to-r from-primary/60 to-primary/40 sm:h-64">
                 {organization.cover_image_url && (
@@ -107,7 +107,7 @@ export function OrgHeader({
                 <div className="flex flex-col gap-4">
                     {/* Logo & Name */}
                     <div className="flex gap-4 flex-row sm:items-center sm:gap-4">
-                        <div className="h-24 w-24 shrink-0 rounded-xl z-50 border-4 border-card bg-card shadow-lg sm:h-32 sm:w-32">
+                        <div className="h-24 w-24 shrink-0 rounded-xl z-50 border-4 border border-card bg-card shadow-lg sm:h-32 sm:w-32">
                             {organization.logo_url ? (
                                 <img
                                     src={organization.logo_url}

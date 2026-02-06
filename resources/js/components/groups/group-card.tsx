@@ -23,7 +23,7 @@ export function GroupCard({ group, showActions = true }: GroupCardProps) {
     };
 
     return (
-        <div className="group overflow-hidden rounded-xl bg-card shadow-sm transition-shadow hover:shadow-md">
+        <div className="group overflow-hidden rounded-xl bg-card border dark:border-none shadow-sm transition-shadow hover:shadow-md">
             {/* Cover Image */}
             <div className="relative h-32 bg-gradient-to-r from-primary/60 to-primary/40">
                 {group.cover_image_url && (

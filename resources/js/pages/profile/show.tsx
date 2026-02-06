@@ -105,7 +105,7 @@ function ProfileInfoSection({
     };
 
     return (
-        <div className="overflow-hidden bg-card shadow-sm sm:rounded-xl">
+        <div className="overflow-hidden bg-card border dark:border-none shadow-sm sm:rounded-xl">
             <div className="border border-b p-4 sm:p-6">
                 <button
                     onClick={() => setIsExpanded(!isExpanded)}
@@ -658,7 +658,7 @@ export default function ProfileShow({
 
             <div className="space-y-1 sm:mt-3 sm:space-y-3">
                 {/* Profile Header */}
-                <div className="overflow-hidden bg-card shadow-sm sm:rounded-xl">
+                <div className="overflow-hidden bg-card border dark:border-none shadow-sm sm:rounded-xl">
                     {/* Cover Photo */}
                     <div className="relative h-48 sm:h-64">
                         {user.background_photo ? (
@@ -845,7 +845,7 @@ export default function ProfileShow({
                 </div>
 
                 {/* Tab Navigation */}
-                <div className="sticky top-0 z-10 bg-card shadow-sm sm:rounded-xl">
+                <div className="sticky top-0 z-10 bg-card border dark:border-none shadow-sm sm:rounded-xl">
                     <div className="px-4 py-3 sm:px-6 sm:py-4">
                         <nav
                             className="flex space-x-8 overflow-x-auto"
@@ -1056,7 +1056,7 @@ export default function ProfileShow({
                     {activeTab === 'qrcode' && user.is_own_profile && (
                         <div className="space-y-1 sm:space-y-3">
                             {!qrCode.isProfileComplete ? (
-                                <div className="overflow-hidden bg-card shadow-sm sm:rounded-xl">
+                                <div className="overflow-hidden bg-card border dark:border-none shadow-sm sm:rounded-xl">
                                     <div className="bg-gradient-to-r from-yellow-500 to-orange-500 p-6 text-white">
                                         <div className="flex items-center space-x-4">
                                             <svg
@@ -1141,7 +1141,7 @@ export default function ProfileShow({
                                     </div>
                                 </div>
                             ) : (
-                                <div className="overflow-hidden bg-card shadow-sm sm:rounded-xl">
+                                <div className="overflow-hidden bg-card border dark:border-none shadow-sm sm:rounded-xl">
                                     <div className="bg-gradient-to-r from-primary to-green-600 p-6 text-white">
                                         <div className="flex items-center space-x-4">
                                             <svg

@@ -1361,7 +1361,7 @@ export function PostCard({
     onViewOriginal?: () => void;
 }) {
     return (
-        <article className="post-card theme-transition overflow-hidden bg-card shadow-sm sm:rounded-lg">
+        <article className="post-card theme-transition border dark:border-none overflow-hidden bg-card shadow-sm sm:rounded-lg">
             {/* Post Header */}
             <div className="px-2 pt-3 pb-0 sm:px-3">
                 <PostHeader

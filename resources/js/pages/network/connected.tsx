@@ -335,7 +335,7 @@ export default function Connected({
 
             <div className="mx-auto max-w-6xl space-y-4 p-4 px-2 sm:px-0 sm:space-y-6 sm:p-6">
                 {/* Header */}
-                <div className="rounded-xl bg-card p-4 shadow-sm sm:p-6">
+                <div className="rounded-xl bg-card border dark:border-none p-4 shadow-sm sm:p-6">
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                         <div>
                             <h1 className="text-2xl font-bold text-foreground sm:text-3xl">
@@ -425,7 +425,7 @@ export default function Connected({
 
                                 {/* Search Results Dropdown */}
                                 {showResults && (
-                                    <div className="absolute top-full right-0 left-0 z-50 mt-1 max-h-96 overflow-y-auto rounded-lg border bg-card shadow-lg">
+                                    <div className="absolute top-full right-0 left-0 z-50 mt-1 max-h-96 overflow-y-auto rounded-lg border dark:border-none bg-card shadow-lg">
                                         {isSearching ? (
                                             <div className="space-y-3 p-4">
                                                 {[1, 2, 3].map((i) => (
@@ -473,7 +473,7 @@ export default function Connected({
                 </div>
 
                 {/* Tab Content */}
-                <div className="rounded-xl bg-card shadow-sm">
+                <div className="rounded-xl bg-card border dark:border-none shadow-sm">
                     {/* Users Tab */}
                     {currentTab === 'users' && followingUsers && (
                         <>

@@ -325,7 +325,7 @@ function ScholarshipCard({
     };
 
     return (
-        <div className="overflow-hidden rounded-lg border bg-card shadow-sm transition-shadow hover:shadow-md">
+        <div className="overflow-hidden rounded-lg border dark:border-none bg-card shadow-sm transition-shadow hover:shadow-md">
             {/* Header */}
             <div className="border-b p-4">
                 <div className="mb-2 flex items-start justify-between">

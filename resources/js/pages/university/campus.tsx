@@ -59,7 +59,7 @@ export default function CampusShow({
             <div className="mt-2 sm:mt-6 sm:mx-0 space-y-3 sm:space-y-6">
                 <div className='mx-2'>
                     {/* Campus Header */}
-                    <div className="overflow-hidden mb-2 rounded-lg bg-card shadow-sm">
+                    <div className="overflow-hidden mb-2 rounded-lg bg-card border dark:border-none shadow-sm">
                         {/* Campus Image */}
                         <div className="relative h-48 bg-secondary sm:h-64">
                             <img
@@ -149,7 +149,7 @@ export default function CampusShow({
                 <Tabs
                     value={activeTab}
                     onValueChange={setActiveTab}
-                    className="sm:rounded-lg bg-card shadow-sm"
+                    className="sm:rounded-lg bg-card border dark:border-none shadow-sm"
                 >
                     <TabsList className="h-auto w-full justify-start overflow-x-auto rounded-none border-b bg-transparent p-0">
                         <TabsTrigger
@@ -227,7 +227,7 @@ interface StatCardProps {
 function StatCard({ icon, bgColor, label, value, colSpan }: StatCardProps) {
     return (
         <div
-            className={`rounded-lg bg-card p-2 sm:p-4 shadow-sm ${colSpan ? 'col-span-2 lg:col-span-1' : ''}`}
+            className={`rounded-lg bg-card border dark:border-none p-2 sm:p-4 shadow-sm ${colSpan ? 'col-span-2 lg:col-span-1' : ''}`}
         >
             <div className="flex items-center gap-4">
                 <div className={`rounded-full p-3 ${bgColor}`}>{icon}</div>
@@ -302,7 +302,7 @@ function OrganizationsTab({
                         )}
                         {/* Logo */}
                         <div className="absolute -bottom-4 left-3 sm:-bottom-6 sm:left-4">
-                            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-card shadow-md sm:h-12 sm:w-12">
+                            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-card border dark:border-none shadow-md sm:h-12 sm:w-12">
                                 {org.logo ? (
                                     <img
                                         src={org.logo}
@@ -373,7 +373,7 @@ function GroupsTab({ groups }: { groups: CampusGroup[] }) {
             {groups.map((group) => (
                 <div
                     key={group.id}
-                    className="overflow-hidden rounded-lg bg-card shadow-sm transition-shadow hover:shadow-md"
+                    className="overflow-hidden rounded-lg bg-card border dark:border-none shadow-sm transition-shadow hover:shadow-md"
                 >
                     {/* Cover Image */}
                     <div className="relative h-24 bg-gradient-to-r from-green-500 to-blue-600 sm:h-32">
@@ -403,7 +403,7 @@ function GroupsTab({ groups }: { groups: CampusGroup[] }) {
                         {/* Group Logo and Info */}
                         <div className="-mt-3 mb-3 flex items-start gap-2 sm:-mt-4 sm:gap-3">
                             <div className="shrink-0">
-                                <div className="flex h-10 w-10 items-center justify-center rounded-lg border-2 border-card bg-card shadow-md sm:h-12 sm:w-12">
+                                <div className="flex h-10 w-10 items-center justify-center rounded-lg border-2 border-card bg-card border dark:border-none shadow-md sm:h-12 sm:w-12">
                                     {group.logo ? (
                                         <img
                                             src={group.logo}
@@ -525,7 +525,7 @@ function UserCard({ user }: UserCardProps) {
     };
 
     return (
-        <div className="rounded-lg bg-card p-3 text-center shadow-sm transition-shadow hover:shadow-md sm:p-4">
+        <div className="rounded-lg bg-card border dark:border-none p-3 text-center shadow-sm transition-shadow hover:shadow-md sm:p-4">
             {/* Profile Picture */}
             <div className="relative mb-3">
                 <img
@@ -615,7 +615,7 @@ function OfficerCard({ officer }: OfficerCardProps) {
     };
 
     return (
-        <div className="rounded-lg bg-card p-3 shadow-sm transition-shadow hover:shadow-md sm:p-4">
+        <div className="rounded-lg bg-card border dark:border-none p-3 shadow-sm transition-shadow hover:shadow-md sm:p-4">
             {/* Profile Picture */}
             <div className="relative mb-3">
                 <img

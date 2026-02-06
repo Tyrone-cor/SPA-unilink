@@ -71,7 +71,7 @@ export default function CampusesIndex({
 
                 {/* Campus Overview Stats */}
                 {campuses.length > 0 && (
-                    <div className="rounded-lg bg-card p-4 shadow-sm sm:p-6">
+                    <div className="rounded-lg bg-card border dark:border-none p-4 shadow-sm sm:p-6">
                         <h2 className="mb-6 text-xl font-bold text-foreground">
                             Campus Overview
                         </h2>
@@ -123,7 +123,7 @@ interface CampusCardProps {
 
 function CampusCard({ campus, priority = false }: CampusCardProps) {
     return (
-        <div className="overflow-hidden rounded-lg bg-card shadow-sm transition-shadow hover:shadow-md">
+        <div className="overflow-hidden rounded-lg bg-card border dark:border-none shadow-sm transition-shadow hover:shadow-md">
             {/* Campus Image */}
             <div className="relative h-48 bg-secondary">
                 <img

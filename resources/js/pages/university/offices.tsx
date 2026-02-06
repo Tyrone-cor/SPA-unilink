@@ -45,7 +45,7 @@ export default function OfficesIndex({ school, offices }: OfficesIndexProps) {
                 </div>
 
                 {/* Additional Information */}
-                <div className="rounded-lg bg-card p-4 shadow-sm sm:p-6">
+                <div className="rounded-lg bg-card border dark:border-none p-4 shadow-sm sm:p-6">
                     <h2 className="mb-4 text-xl font-bold text-foreground">
                         General Information
                     </h2>
@@ -122,7 +122,7 @@ export default function OfficesIndex({ school, offices }: OfficesIndexProps) {
                 </div>
 
                 {/* Quick Links */}
-                <div className="rounded-lg bg-card p-4 shadow-sm sm:p-6">
+                <div className="rounded-lg bg-card border dark:border-none p-4 shadow-sm sm:p-6">
                     <h2 className="mb-4 text-xl font-bold text-foreground">
                         Quick Links
                     </h2>
@@ -146,7 +146,7 @@ export default function OfficesIndex({ school, offices }: OfficesIndexProps) {
                 </div>
 
                 {/* Need Help Section */}
-                <div className="rounded-lg bg-card p-4 shadow-sm sm:p-6">
+                <div className="rounded-lg bg-card border dark:border-none p-4 shadow-sm sm:p-6">
                     <h2 className="mb-4 text-xl font-bold text-foreground">
                         Need Help?
                     </h2>
@@ -166,7 +166,7 @@ interface OfficeCardProps {
 
 function OfficeCard({ office }: OfficeCardProps) {
     return (
-        <div className="rounded-lg bg-card p-4 shadow-sm transition-shadow hover:shadow-md sm:p-6">
+        <div className="rounded-lg bg-card border dark:border-none p-4 shadow-sm transition-shadow hover:shadow-md sm:p-6">
             {/* Office Icon */}
             <div className="mb-4 flex items-center gap-4">
                 <div className="rounded-full bg-primary p-3">

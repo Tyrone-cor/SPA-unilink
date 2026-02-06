@@ -107,7 +107,7 @@ export default function OrganizationsIndex({
                 </div>
 
                 {/* Filters */}
-                <div className="rounded-xl shadow-sm bg-card p-4">
+                <div className="rounded-xl shadow-sm bg-card border dark:border-none p-4">
                     <form
                         onSubmit={handleSearch}
                         className="flex flex-col gap-4 md:flex-row"

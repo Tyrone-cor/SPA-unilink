@@ -18,7 +18,7 @@ export default function UniversityIndex({
 
             <div className="mt-2 sm:mt-6 mx-2 sm:mx-0 space-y-3 sm:space-y-6">
                 {/* University Header */}
-                <div className="rounded-lg bg-card p-4 shadow-sm sm:p-6">
+                <div className="rounded-lg bg-card border dark:border-none p-4 shadow-sm sm:p-6">
                     <div className="flex items-center gap-4">
                         <div>
                             <div className="flex items-center gap-4">   
@@ -110,7 +110,7 @@ export default function UniversityIndex({
                 {/* University Information */}
                 <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                     {/* About Section */}
-                    <div className="rounded-lg bg-card p-4 shadow-sm sm:p-6">
+                    <div className="rounded-lg bg-card border dark:border-none p-4 shadow-sm sm:p-6">
                         <h2 className="mb-4 text-xl font-bold text-foreground">
                             About
                         </h2>
@@ -138,7 +138,7 @@ export default function UniversityIndex({
                     </div>
 
                     {/* University Highlights */}
-                    <div className="rounded-lg bg-card p-4 shadow-sm sm:p-6">
+                    <div className="rounded-lg bg-card border dark:border-none p-4 shadow-sm sm:p-6">
                         <h2 className="mb-4 text-xl font-bold text-foreground">
                             University Highlights
                         </h2>
@@ -188,7 +188,7 @@ interface StatCardProps {
 
 function StatCard({ icon, label, value, bgColor }: StatCardProps) {
     return (
-        <div className="rounded-lg bg-card p-2 shadow-sm sm:p-6">
+        <div className="rounded-lg bg-card border dark:border-none p-2 shadow-sm sm:p-6">
             <div className="flex items-center gap-4">
                 <div className={`rounded-full p-3 ${bgColor}`}>{icon}</div>
                 <div>
@@ -215,7 +215,7 @@ function QuickLinkCard({ href, icon, title, description }: QuickLinkCardProps) {
     return (
         <Link
             href={href}
-            className="rounded-lg bg-card p-4 shadow-sm transition-shadow hover:shadow-md sm:p-6"
+            className="rounded-lg bg-card border dark:border-none p-4 shadow-sm transition-shadow hover:shadow-md sm:p-6"
         >
             <div className="flex items-center gap-4">
                 <div className="rounded-full bg-primary p-3">{icon}</div>
