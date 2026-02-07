@@ -256,7 +256,7 @@ export function OrganizationPostModal({
                             {/* Content */}
                             <textarea
                                 className="w-full resize-none border-0 bg-transparent text-base text-darkest placeholder:text-third-darkest focus:outline-none"
-                                rows={3}
+                                rows={7}
                                 placeholder="Share an update with your organization..."
                                 value={form.data.content}
                                 onChange={(event) =>
@@ -472,14 +472,14 @@ export function OrganizationPostModal({
                                     active={sections.files}
                                     onClick={() => toggleSection('files')}
                                 />
-                                <SectionButton
+                                {/* <SectionButton
                                     icon={Facebook}
                                     label="Facebook"
                                     active={sections.facebook}
                                     onClick={() =>
                                         toggleSection('facebook')
                                     }
-                                />
+                                /> */}
                             </div>
 
                             <button

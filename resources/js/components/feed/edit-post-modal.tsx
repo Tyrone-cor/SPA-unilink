@@ -344,7 +344,7 @@ export function EditPostModal({
                             {/* Content */}
                             <textarea
                                 className="w-full resize-none border-0 bg-transparent text-base text-darkest placeholder:text-third-darkest focus:outline-none"
-                                rows={4}
+                                rows={7}
                                 placeholder="Update your post..."
                                 value={form.data.content}
                                 onChange={(event) =>
@@ -567,14 +567,14 @@ export function EditPostModal({
                                         toggleSection('files')
                                     }
                                 />
-                                <SectionButton
+                                {/* <SectionButton
                                     icon={Facebook}
                                     label="Facebook"
                                     active={sections.facebook}
                                     onClick={() =>
                                         toggleSection('facebook')
                                     }
-                                />
+                                /> */}
                             </div>
 
                             <div className="flex gap-2">

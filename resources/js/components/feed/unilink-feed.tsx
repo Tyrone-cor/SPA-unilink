@@ -1091,7 +1091,7 @@ function CreatePostComposer({
 
     return (
         <>
-            <article className="theme-transition bg-card mt-1 sm:mt-3 p-3 shadow-sm sm:rounded-lg sm:p-4">
+            <article className="theme-transition bg-card border dark:border-none mt-1 sm:mt-3 p-3 shadow-sm sm:rounded-lg sm:p-4">
                 <div className="flex items-center gap-3">
                     <UserAvatar avatar={avatar} name={name} size="md" />
                     <button
@@ -1195,7 +1195,7 @@ function FeedFilters({
 }) {
     return (
         <section className="theme-transition bg-card shadow-sm sm:rounded-lg">
-            <div className="space-y-3 p-3 sm:space-y-0 sm:p-4 sm:px-5">
+            <div className="space-y-3 p-3 border dark:border-none sm:rounded-lg sm:space-y-0 sm:p-4 sm:px-5">
                 <div className="flex gap-3 flex-row sm:items-center">
                     <div className="relative flex-1">
                         <Search className="pointer-events-none absolute top-1/2 left-4 !h-4 !w-4 -translate-y-1/2 text-third-darkest" />

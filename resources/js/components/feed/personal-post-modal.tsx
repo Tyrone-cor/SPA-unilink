@@ -229,28 +229,7 @@ export function PersonalPostModal({
                                     <p className="text-sm font-semibold text-darkest">
                                         {name}
                                     </p>
-                                    <select
-                                        className="mt-0.5 w-full border-0 bg-transparent p-0 text-xs text-second-darkest focus:ring-0 focus:outline-none"
-                                        value={form.data.organization_id}
-                                        onChange={(event) =>
-                                            form.setData(
-                                                'organization_id',
-                                                event.target.value,
-                                            )
-                                        }
-                                    >
-                                        <option value="">Personal</option>
-                                        {(options?.organizations ?? []).map(
-                                            (organization) => (
-                                                <option
-                                                    key={organization.id}
-                                                    value={organization.id}
-                                                >
-                                                    {organization.name}
-                                                </option>
-                                            ),
-                                        )}
-                                    </select>
+                                    <p className='text-xs text-second-darkest'>Personal Post</p>
                                 </div>
                             </div>
 
@@ -268,7 +247,7 @@ export function PersonalPostModal({
                             {/* Content textarea */}
                             <textarea
                                 className="w-full resize-none border-0 bg-transparent text-base text-darkest placeholder:text-third-darkest focus:outline-none"
-                                rows={3}
+                                rows={7}
                                 placeholder="Any updates from school?"
                                 value={form.data.content}
                                 onChange={(event) =>

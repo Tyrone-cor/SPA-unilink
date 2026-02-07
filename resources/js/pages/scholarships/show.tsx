@@ -146,7 +146,7 @@ export default function ScholarshipShow({
                 </div>
 
                 <div className="mx-auto max-w-5xl">
-                    <div className="overflow-hidden rounded-2xl border bg-card shadow-lg">
+                    <div className="overflow-hidden rounded-2xl border dark:border-none bg-card shadow-lg">
                         <div className="px-3 sm:px-6 py-4 sm:py-8">
                             {/* Header */}
                             <header className="mb-6">
