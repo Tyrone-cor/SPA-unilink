@@ -7,6 +7,8 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
+use Illuminate\Routing\Exceptions\InvalidSignatureException;
+use Inertia\Inertia;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -37,5 +39,13 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        // Handle expired or invalid email verification links
+        $exceptions->render(function (InvalidSignatureException $e) {
+            if (request()->is('email/verify/*')) {
+                return Inertia::render('auth/verify-email-expired', [
+                    'status' => session('status'),
+                    'error' => 'This verification link has expired or is invalid.',
+                ])->toResponse(request())->setStatusCode(403);
+            }
+        });
     })->create();
