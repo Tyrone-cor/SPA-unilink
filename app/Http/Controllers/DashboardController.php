@@ -306,7 +306,6 @@ class DashboardController extends Controller
                 'reactions as angrys_count' => fn ($query) => $query->where('type', 'angry'),
             ])
             ->active()
-            ->notExpired()
             ->visibleToUser($user)
             ->latest('created_at');
 

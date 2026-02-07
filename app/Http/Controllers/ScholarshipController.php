@@ -18,8 +18,7 @@ class ScholarshipController extends Controller
     public function index(Request $request): Response
     {
         $query = Scholarship::with('creator')
-            ->active()
-            ->notExpired();
+            ->active();
 
         // Search functionality
         if ($request->filled('search')) {
