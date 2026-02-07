@@ -1,5 +1,6 @@
 import { GlobalSearch } from '@/components/global-search';
 import { NotificationDropdown } from '@/components/notifications';
+import { useLogoutConfirmation } from '@/contexts/logout-context';
 import { useNotifications } from '@/hooks/use-notifications';
 import { useConversations } from '@/hooks/use-chat';
 import { UserAvatar } from '@/components/ui/user-avatar';
@@ -36,6 +37,7 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
         props: { auth },
         url,
     } = usePage<SharedData>();
+    const { openLogoutConfirmation } = useLogoutConfirmation();
     const [isDark, setIsDark] = useState<boolean>(() => {
         if (typeof window === 'undefined') {
             return false;
@@ -403,17 +405,16 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
                                                 />
                                             </div>
                                         </button>
-                                        <Link
-                                            href="/logout"
-                                            method="post"
-                                            as="button"
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setUserMenuOpen(false);
+                                                openLogoutConfirmation();
+                                            }}
                                             className="block w-full cursor-pointer px-4 py-2 text-left text-sm text-red-600 transition hover:bg-red-50 dark:hover:bg-red-500/10"
-                                            onClick={() =>
-                                                setUserMenuOpen(false)
-                                            }
                                         >
                                             Logout
-                                        </Link>
+                                        </button>
                                     </div>
                                 </div>
                             )}

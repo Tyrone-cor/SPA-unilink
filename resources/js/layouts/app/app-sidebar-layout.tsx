@@ -1,4 +1,6 @@
+import { LogoutConfirmationModal } from '@/components/logout-confirmation-modal';
 import { UsernameConfirmationModal } from '@/components/username-confirmation-modal';
+import { LogoutProvider, useLogoutConfirmation } from '@/contexts/logout-context';
 import { useDialogBackdropManagement } from '@/hooks/use-dialog-backdrop-management';
 import { cn } from '@/lib/utils';
 import { type BreadcrumbItem } from '@/types';
@@ -12,12 +14,14 @@ interface AppSidebarLayoutProps {
     hideRightSidebar?: boolean;
 }
 
-export default function AppSidebarLayout({
+function AppSidebarLayoutContent({
     children,
     breadcrumbs = [],
     hideRightSidebar = false,
 }: PropsWithChildren<AppSidebarLayoutProps>) {
     const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+    const { isLogoutConfirmationOpen, closeLogoutConfirmation } =
+        useLogoutConfirmation();
 
     // Manage dialog backdrop opacity for multiple dialogs
     useDialogBackdropManagement();
@@ -74,6 +78,22 @@ export default function AppSidebarLayout({
 
             {/* Username confirmation modal - shown on first login */}
             <UsernameConfirmationModal />
+
+            {/* Logout confirmation modal */}
+            <LogoutConfirmationModal
+                open={isLogoutConfirmationOpen}
+                onOpenChange={closeLogoutConfirmation}
+            />
         </div>
+    );
+}
+
+export default function AppSidebarLayout(
+    props: PropsWithChildren<AppSidebarLayoutProps>,
+) {
+    return (
+        <LogoutProvider>
+            <AppSidebarLayoutContent {...props} />
+        </LogoutProvider>
     );
 }

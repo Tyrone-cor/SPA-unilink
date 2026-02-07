@@ -1,4 +1,5 @@
 import { cn, resolveUrl } from '@/lib/utils';
+import { useLogoutConfirmation } from '@/contexts/logout-context';
 import { type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
 import { ChevronRight, LogOut } from 'lucide-react';
@@ -700,6 +701,7 @@ export function UnilinkLeftSidebar({
         props: { auth },
         url,
     } = usePage<SharedData>();
+    const { openLogoutConfirmation } = useLogoutConfirmation();
 
     const [sections, setSections] = useState({
         university: false,
@@ -1474,15 +1476,16 @@ export function UnilinkLeftSidebar({
 
             <div className=" flex rounded-lg items-center border-t px-4 py-4 hover:bg-secondary hover:text-primary">
                 <LogOut className="!h-6 !w-6" />
-                <Link
-                    href="/logout"
-                    method="post"
-                    as="button"
+                <button
+                    type="button"
+                    onClick={() => {
+                        onClose?.();
+                        openLogoutConfirmation();
+                    }}
                     className="flex w-full items-center px-3 py-2 text-left text-sm font-medium text-darkest transition hover:text-primary"
-                    onClick={onClose}
                 >
                     Logout
-                </Link>
+                </button>
             </div>
         </div>
     );
