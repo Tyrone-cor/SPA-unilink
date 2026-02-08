@@ -311,7 +311,7 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
 
                            <button
                                 type="button"
-                                className="flex cursor-pointer items-center sm:gap-2 rounded-full bg-card sm:py-2 sm:px-2 text-left shadow-sm transition hover:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
+                                className="flex cursor-pointer items-center sm:gap-2 rounded-full bg-card sm:py-1 sm:px-1 text-left shadow-sm transition hover:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
                                 onClick={() => setUserMenuOpen((prev) => !prev)}
                             >
                                 {/* Avatar wrapper */}
