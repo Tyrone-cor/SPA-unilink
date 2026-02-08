@@ -43,6 +43,7 @@ export default function Login({
                                     id="email"
                                     type="email"
                                     name="email"
+                                    className='bg-transparent border-white/30'
                                     required
                                     autoFocus
                                     tabIndex={1}
@@ -69,6 +70,7 @@ export default function Login({
                                     id="password"
                                     type="password"
                                     name="password"
+                                    className='bg-transparent border-white/30'
                                     required
                                     tabIndex={2}
                                     autoComplete="current-password"

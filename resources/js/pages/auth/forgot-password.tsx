@@ -35,6 +35,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
                                     id="email"
                                     type="email"
                                     name="email"
+                                    className='bg-transparent border-white/30'
                                     autoComplete="off"
                                     autoFocus
                                     placeholder="email@example.com"

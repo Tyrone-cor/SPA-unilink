@@ -31,6 +31,7 @@ export default function Register() {
                                 <Input
                                     id="name"
                                     type="text"
+                                    className='bg-transparent border-white/30'
                                     required
                                     autoFocus
                                     tabIndex={1}
@@ -50,6 +51,7 @@ export default function Register() {
                                     id="email"
                                     type="email"
                                     required
+                                    className='bg-transparent border-white/30'
                                     tabIndex={2}
                                     autoComplete="email"
                                     name="email"
@@ -63,6 +65,7 @@ export default function Register() {
                                 <Input
                                     id="password"
                                     type="password"
+                                    className='bg-transparent border-white/30'
                                     required
                                     tabIndex={3}
                                     autoComplete="new-password"
@@ -79,6 +82,7 @@ export default function Register() {
                                 <Input
                                     id="password_confirmation"
                                     type="password"
+                                    className='bg-transparent border-white/30'
                                     required
                                     tabIndex={4}
                                     autoComplete="new-password"

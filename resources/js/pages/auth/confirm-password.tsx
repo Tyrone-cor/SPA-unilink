@@ -24,6 +24,7 @@ export default function ConfirmPassword() {
                                 id="password"
                                 type="password"
                                 name="password"
+                                className='bg-transparent border-white/30'
                                 placeholder="Password"
                                 autoComplete="current-password"
                                 autoFocus
