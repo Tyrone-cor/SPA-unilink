@@ -71,27 +71,49 @@ export default function AuthSplitLayout({
                     </div>
                 )}
             </div>
-            <div className="w-full lg:p-8">
-                <div className="mx-auto w-full sm:w-[350px] rounded-2xl sm:p-6 flex flex-col justify-center space-y-6
-                sm:bg-white/10 sm:backdrop-blur-xl sm:backdrop-saturate-150
-                sm:shadow-xl sm:shadow-black/30">
-                    <Link
-                        href={home()}
-                        className="relative z-20 flex items-center justify-center lg:hidden"
-                    >
-                        <AppLogoIcon className="h-10 sm:h-12 fill-current text-[#7BC74D]" />
-                    </Link>
+                <div className="w-full lg:p-8 flex justify-center">
+                    <div className="relative w-full sm:w-[350px]">
+                        {/* Outer border-only glow */}
+                        <div
+                        className="
+                            absolute inset-1 rounded-2xl
+                            pointer-events-none
 
-                    <div className="flex flex-col gap-2 items-center text-center">
-                        <h1 className="text-xl font-medium text-zinc-100">
-                            {title}
-                        </h1>
-                        <p className="text-sm text-balance text-zinc-400">
-                            {description}
-                        </p>
+                            sm:shadow-[0_0_20px_6px_rgba(255,255,255,0.4)]
+                            dark:sm:shadow-[0_0_30px_8px_rgba(120, 200, 120, 0.45)
+                            sm:animate-[pulse_2s_ease-in-out_infinite]
+                        "
+                        />
+
+                        {/* Glass login card (completely unaffected) */}
+                        <div
+                        className="
+                            relative z-10
+                            w-full rounded-2xl sm:p-6
+                            flex flex-col justify-center space-y-6
+
+                            sm:bg-white/10
+                            sm:backdrop-blur-xl sm:backdrop-saturate-150
+                            dark:sm:bg-white/5
+                            ">
+                        <Link
+                            href={home()}
+                            className="relative z-20 flex items-center justify-center lg:hidden"
+                        >
+                            <AppLogoIcon className="h-10 sm:h-12 fill-current text-[#7BC74D]" />
+                        </Link>
+
+                        <div className="flex flex-col gap-2 items-center text-center">
+                            <h1 className="text-xl font-medium text-zinc-100">
+                                {title}
+                            </h1>
+                            <p className="text-sm text-balance text-zinc-400">
+                                {description}
+                            </p>
+                        </div>
+
+                        {children}
                     </div>
-
-                    {children}
                 </div>
             </div>
         </div>
