@@ -283,4 +283,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->where('id', '[0-9]+');
 });
 
+// Google OAuth routes
+Route::get('auth/google', [App\Http\Controllers\GoogleAuthController::class, 'redirect'])
+    ->name('google.redirect');
+Route::get('auth/google/callback', [App\Http\Controllers\GoogleAuthController::class, 'callback'])
+    ->name('google.callback');
+
 require __DIR__.'/settings.php';
