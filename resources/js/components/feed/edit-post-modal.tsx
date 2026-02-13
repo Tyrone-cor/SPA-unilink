@@ -523,9 +523,6 @@ export function EditPostModal({
                         {/* Footer */}
                         <div className="border-t border-border/60 px-5 py-3.5">
                             <div className="mb-3 flex flex-wrap items-center gap-1.5">
-                                <span className="mr-1 text-xs font-medium text-third-darkest">
-                                    Sections:
-                                </span>
                                 <SectionButton
                                     icon={Sparkles}
                                     label="Title"
