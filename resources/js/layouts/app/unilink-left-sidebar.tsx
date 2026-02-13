@@ -5,6 +5,7 @@ import { Link, usePage } from '@inertiajs/react';
 import { ChevronRight, LogOut } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { SvgIcon } from '@/components/ui/svg-icon';
+import AppLogoIcon from '@/components/app-logo-icon';
 
 interface UnilinkLeftSidebarProps {
     variant: 'desktop' | 'mobile';
@@ -823,8 +824,8 @@ export function UnilinkLeftSidebar({
     );
 
     const navContent = (
-        <div className="theme-transition flex h-full flex-col">
-            <div className="flex-1 space-y-2 overflow-y-auto px-4 py-4">
+        <div className="theme-transition flex h-full max-h-[calc(100vh-4.2rem)] flex-col">
+            <div className="flex-1 space-y-2 overflow-y-auto px-4 py-1 sm:py-4">
                 {profileLink}
 
                 {renderCollapsible(
@@ -1516,13 +1517,22 @@ export function UnilinkLeftSidebar({
                 )}
                 onClick={(event) => event.stopPropagation()}
             >
-                <div className="flex items-center justify-between border-b px-4 py-4">
-                    <p className="text-sm font-semibold text-darkest">
-                        Navigation
-                    </p>
+                <div className="flex items-center justify-between border-b px-4 py-1">
+                    <Link
+                        href="/dashboard"
+                        className="flex cursor-pointer items-center text-2xl font-bold text-darkest"
+                    >
+                        <AppLogoIcon className="!h-13 !w-13 text-primary -mr-2" />
+                        <span className="text-primary">
+                            Acad
+                        </span>
+                        <span className="text-darkest">
+                            Sphere
+                        </span>
+                    </Link>
                     <button
                         type="button"
-                        className="cursor-pointer text-sm font-medium text-second-darkest hover:text-primary"
+                        className="cursor-pointer text-second-darkest hover:text-primary"
                         onClick={onClose}
                     >
                         Close

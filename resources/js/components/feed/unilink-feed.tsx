@@ -1930,13 +1930,13 @@ function EmptyFeedState() {
 
 function FeedFooter() {
     const currentYear = new Date().getFullYear();
-    const appName = 'UniLink';
+    const appName = 'AcadSphere';
     const appVersion = 'v1.2.0';
 
     return (
         <footer className="theme-transition flex flex-col items-center gap-2 px-4 text-center">
             {/* Logo */}
-            <AppLogoIcon className="!h-8 !w-8 text-primary opacity-50" />
+            <AppLogoIcon className="!h-15 !w-15 text-primary opacity-50" />
 
             {/* App Name & Version */}
             <div className="space-y-1">

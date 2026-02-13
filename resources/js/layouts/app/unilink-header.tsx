@@ -14,13 +14,13 @@ import {
     SquareMenu,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-
+import AppLogoIcon from '@/components/app-logo-icon';
 interface UnilinkHeaderProps {
     onToggleSidebar: () => void;
 }
 
 const mainNav = [
-    { label: 'Home', href: '/' },
+    // { label: 'Home', href: '/' },
     { label: 'My Organizations', href: '/organizations/my' },
     { label: 'My Groups', href: '/groups/my' },
 ];
@@ -125,8 +125,8 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
 
     return (
         <nav className="theme-transition fixed top-0 z-50 w-full border-b bg-secondary">
-            <div className="mx-auto max-w-screen-2xl px-2 sm:px-4">
-                <div className="flex h-14 items-center justify-between sm:h-16">
+            <div className="mx-auto max-w-screen-2xl px-2 md:px-4">
+                <div className="flex h-14 items-center justify-between md:h-16">
                     <div className={cn(
                         'flex items-center xl:gap-4 transition-opacity duration-200',
                         isMobileSearchExpanded ? 'pointer-events-none opacity-0 md:pointer-events-auto md:opacity-100' : ''
@@ -150,27 +150,12 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
                                 isMobileSearchExpanded && 'hidden md:flex'
                             )}
                         >
-                            <svg
-                                xmlns="http://www.w3.org/2000/svg"
-                                viewBox="0 0 300 351"
-                                className="!h-6 !w-6"
-                                aria-hidden
-                            >
-                                <g
-                                    transform="translate(0,351) scale(0.1,-0.1)"
-                                    fill="#7bc74d"
-                                    stroke="none"
-                                >
-                                    <path d="M60 3290 l0 -160 73 0 c117 0 206 -32 313 -111 90 -66 147 -149 190 -274 l27 -80 2 -645 c1 -355 6 -661 10 -680 23 -107 92 -270 139 -327 8 -10 33 -41 55 -69 85 -110 262 -218 436 -266 92 -26 268 -27 380 -4 98 21 261 99 330 158 85 73 169 163 190 204 11 21 26 45 32 52 7 7 13 19 13 27 0 7 4 15 8 17 15 6 51 106 72 197 18 81 20 121 18 318 l-3 226 -156 -199 c-119 -153 -158 -210 -163 -240 -34 -184 -143 -327 -312 -411 -90 -45 -95 -46 -191 -47 -83 -1 -111 3 -182 28 -47 15 -101 38 -120 51 -79 49 -174 175 -214 282 -22 57 -22 69 -28 718 -3 363 -9 676 -13 695 -22 101 -85 245 -147 335 -48 70 -191 204 -249 235 -14 7 -27 16 -30 20 -3 3 -36 21 -73 39 -100 47 -204 71 -314 71 l-93 0 0 -160z" />
-                                    <path d="M2785 3416 c-91 -23 -197 -64 -203 -78 -2 -4 -9 -8 -16 -8 -23 0 -161 -98 -219 -155 -32 -32 -80 -87 -107 -123 -59 -77 -157 -271 -165 -326 -3 -22 -13 -60 -23 -85 -15 -41 -17 -102 -20 -516 -2 -260 1 -466 5 -460 25 29 81 104 98 130 10 17 39 55 65 85 26 30 69 84 96 119 l49 64 6 241 c5 223 14 304 40 361 5 11 15 39 23 62 14 41 78 138 133 201 35 41 145 115 218 147 31 14 85 31 120 37 l65 13 0 157 0 158 -37 -1 c-21 -1 -78 -11 -128 -23z" />
-                                    <path d="M78 2853 c-16 -4 -18 -52 -18 -751 0 -594 3 -764 14 -832 78 -471 372 -873 786 -1074 249 -121 451 -164 715 -153 135 6 323 41 400 76 22 10 64 27 94 39 70 28 231 117 262 145 13 12 42 35 64 52 59 44 184 170 247 250 57 71 158 232 158 250 0 6 11 30 24 55 49 93 83 212 111 385 20 123 22 1555 3 1555 -7 0 -40 -13 -73 -28 -101 -48 -190 -160 -218 -277 -6 -22 -13 -303 -17 -625 -7 -634 -5 -606 -67 -795 -21 -66 -95 -204 -151 -285 -98 -140 -275 -291 -433 -368 -275 -133 -600 -145 -884 -32 -299 118 -556 393 -661 706 -53 158 -54 183 -59 854 -3 344 -7 643 -11 665 -20 127 -162 221 -286 188z" />
-                                </g>
-                            </svg>
-                            <span className="inline-block text-primary">
-                                ni
+                            <AppLogoIcon className="!h-13 !w-13 text-primary hidden md:inline-block -mx-2" />
+                            <span className="text-primary hidden md:inline-block">
+                                Acad
                             </span>
-                            <span className="inline-block text-darkest">
-                                Link
+                            <span className="text-darkest hidden md:inline-block">
+                                Sphere
                             </span>
                         </Link>
 
@@ -291,7 +276,7 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
                             type="button"
                             onClick={toggleTheme}
                             className={cn(
-                                'relative hidden sm:inline-flex h-6 w-11 bg-primary cursor-pointer items-center rounded-full transition-colors focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:outline-none',
+                                'relative hidden lg:inline-flex h-6 w-11 bg-primary cursor-pointer items-center rounded-full transition-colors focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:outline-none',
                                 isDark
                                     ? 'bg-primary'
                                     : 'hover:bg-secondary-hover',
@@ -384,7 +369,7 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
                                                 toggleTheme();
                                                 setUserMenuOpen(false);
                                             }}
-                                            className="flex w-full cursor-pointer items-center justify-between px-4 py-2 text-left text-sm text-darkest transition hover:bg-secondary-hover hover:text-primary sm:hidden"
+                                            className="flex w-full cursor-pointer items-center justify-between px-4 py-2 text-left text-sm text-darkest transition hover:bg-secondary-hover hover:text-primary lg:hidden"
                                         >
                                             <span>Dark Mode</span>
                                             <div
