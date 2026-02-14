@@ -11,6 +11,7 @@ import {
     ChevronDown,
     MessageCircle,
     Search,
+    Shield,
     SquareMenu,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -336,6 +337,18 @@ export function UnilinkHeader({ onToggleSidebar }: UnilinkHeaderProps) {
                                         </p>
                                     </div>
                                     <div className="border-t">
+                                        {auth.user.is_admin && (
+                                            <Link
+                                                href="/admin"
+                                                className="flex cursor-pointer items-center px-4 py-2 text-sm text-darkest transition hover:bg-secondary-hover hover:text-primary"
+                                                onClick={() =>
+                                                    setUserMenuOpen(false)
+                                                }
+                                            >
+                                                <Shield className="mr-2 h-4 w-4" />
+                                                Admin Panel
+                                            </Link>
+                                        )}
                                         <Link
                                             href="/settings/profile"
                                             className="block cursor-pointer px-4 py-2 text-sm text-darkest transition hover:bg-secondary-hover hover:text-primary"

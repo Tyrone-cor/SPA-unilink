@@ -54,6 +54,8 @@ class HandleInertiaRequests extends Middleware
                     'background_photo' => $user->background_photo ? \Storage::disk('public')->url($user->background_photo) : null,
                     'username_confirmed' => $user->hasConfirmedUsername(),
                     'profile_url' => $user->profile_url,
+                    'is_admin' => $user->isAdmin(),
+                    'two_factor_enabled' => $user->hasTwoFactorEnabled(),
                 ] : null,
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',

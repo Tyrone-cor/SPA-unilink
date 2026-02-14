@@ -52,6 +52,8 @@ class User extends Authenticatable implements MustVerifyEmail
         'notification_preferences',
         'notifications_enabled',
         'browser_notifications_enabled',
+        'suspended_at',
+        'suspension_reason',
     ];
 
     /**
@@ -86,6 +88,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'notification_preferences' => 'array',
             'notifications_enabled' => 'boolean',
             'browser_notifications_enabled' => 'boolean',
+            'suspended_at' => 'datetime',
         ];
     }
 
@@ -352,6 +355,40 @@ class User extends Authenticatable implements MustVerifyEmail
     public function hasManagementAccess(): bool
     {
         return in_array($this->role, ['admin']);
+    }
+
+    /**
+     * Get the RBAC roles assigned to this user.
+     */
+    public function roles(): BelongsToMany
+    {
+        return $this->belongsToMany(Role::class)->withTimestamps();
+    }
+
+    /**
+     * Check if user has a specific RBAC role by slug.
+     */
+    public function hasRole(string $roleSlug): bool
+    {
+        return $this->roles()->where('slug', $roleSlug)->exists();
+    }
+
+    /**
+     * Check if user has a specific permission via any role.
+     */
+    public function hasPermission(string $permissionSlug): bool
+    {
+        return $this->roles()
+            ->whereHas('permissions', fn ($q) => $q->where('slug', $permissionSlug))
+            ->exists();
+    }
+
+    /**
+     * Check if user has two-factor authentication enabled.
+     */
+    public function hasTwoFactorEnabled(): bool
+    {
+        return $this->two_factor_confirmed_at !== null;
     }
 
     public function school()
