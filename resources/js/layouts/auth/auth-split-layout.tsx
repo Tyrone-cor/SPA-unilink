@@ -40,15 +40,20 @@ export default function AuthSplitLayout({
     }, []);
 
     return (
-        <div className="relative bg-gradient-to-br from-[#020500] via-[#0c1f01] to-[#020500] grid h-dvh flex-col items-center justify-center px-8 sm:px-0 lg:max-w-none lg:grid-cols-2 lg:px-0">
+        <div className="relative bg-gradient-to-br from-[#0d0e0f] via-[#181a1c] to-[#0d0e0f] grid h-dvh flex-col items-center justify-center px-8 sm:px-0 lg:max-w-none lg:grid-cols-2 lg:px-0">
             <div className="relative hidden h-full flex-col p-10 text-white lg:flex">
                 <div className="absolute inset-0" />
                 <Link
                     href={home()}
-                    className="relative z-20 flex items-center text-lg font-medium"
+                    className="relative z-20 flex items-center -mb-12 text-2xl font-bold"
                 >
-                    <AppLogoIcon className="mr-2 size-8 fill-current text-white" />
-                    {name}
+                    <AppLogoIcon className="!h-13 !w-13 text-primary hidden md:inline-block -mx-2" />
+                        <span className="text-primary hidden md:inline-block">
+                            Acad
+                        </span>
+                        <span className="text-white hidden md:inline-block">
+                            Sphere
+                    </span>
                 </Link>
 
                 {/* Lottie Animation Container */}
@@ -59,7 +64,7 @@ export default function AuthSplitLayout({
                 />
                     
                 {quote && (
-                    <div className="relative z-20 mt-auto">
+                    <div className="relative -mt-12 z-20">
                         <blockquote className="space-y-2">
                             <p className="text-lg">
                                 &ldquo;{quote.message}&rdquo;
@@ -100,7 +105,7 @@ export default function AuthSplitLayout({
                             href={home()}
                             className="relative z-20 flex items-center justify-center lg:hidden"
                         >
-                            <AppLogoIcon className="h-10 sm:h-12 fill-current text-[#7BC74D]" />
+                            <AppLogoIcon className="h-24 sm:h-12 fill-current text-[#7BC74D]" />
                         </Link>
 
                         <div className="flex flex-col gap-2 items-center text-center">
