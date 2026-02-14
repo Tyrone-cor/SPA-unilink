@@ -29,6 +29,7 @@ import {
     X,
 } from 'lucide-react';
 import { type PropsWithChildren, useState } from 'react';
+import AppLogoIcon from '@/components/app-logo-icon';
 
 interface AdminSidebarLayoutProps {
     title?: string;
@@ -131,14 +132,24 @@ export default function AdminSidebarLayout({
                     {sidebarOpen && (
                         <Link
                             href="/admin"
-                            className="flex items-center gap-2"
+                            className="flex items-center gap-1"
                         >
-                            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary">
-                                <Shield className="h-4 w-4 text-white" />
+                            <AppLogoIcon className="!h-15 !w-15 text-primary inline-block -mx-2" />
+
+                            <div className="flex flex-col leading-tight">
+                                <div className="flex text-2xl font-bold items-baseline">
+                                    <span className="text-primary">
+                                        Acad
+                                    </span>
+                                    <span className="text-darkest">
+                                        Sphere
+                                    </span>
+                                </div>
+
+                                <span className="text-sm text-third-darkest text-foreground">
+                                    Admin Panel
+                                </span>
                             </div>
-                            <span className="text-sm font-semibold text-foreground">
-                                Admin Panel
-                            </span>
                         </Link>
                     )}
                     <button
@@ -146,9 +157,9 @@ export default function AdminSidebarLayout({
                         className="rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
                     >
                         {sidebarOpen ? (
-                            <ChevronLeft className="h-4 w-4" />
+                            <ChevronLeft className="h-5 w-5" />
                         ) : (
-                            <ChevronRight className="h-4 w-4" />
+                            <ChevronRight className="h-5 w-5" />
                         )}
                     </button>
                 </div>
@@ -185,7 +196,7 @@ export default function AdminSidebarLayout({
                                         >
                                             <item.icon
                                                 className={cn(
-                                                    'h-4 w-4 shrink-0',
+                                                    'h-5 w-5 shrink-0',
                                                     active
                                                         ? 'text-primary'
                                                         : 'text-muted-foreground group-hover:text-foreground',
@@ -219,7 +230,7 @@ export default function AdminSidebarLayout({
                         )}
                         title={!sidebarOpen ? 'Back to App' : undefined}
                     >
-                        <ChevronLeft className="h-4 w-4" />
+                        <ChevronLeft className="h-5 w-5" />
                         {sidebarOpen && <span>Back to App</span>}
                     </Link>
                 </div>
@@ -243,19 +254,32 @@ export default function AdminSidebarLayout({
                 )}
             >
                 <div className="flex h-16 items-center justify-between border-b border-border px-4">
-                    <Link href="/admin" className="flex items-center gap-2">
-                        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary">
-                            <Shield className="h-4 w-4 text-white" />
+                    <Link
+                        href="/admin"
+                        className="flex items-center gap-1"
+                    >
+                        <AppLogoIcon className="!h-15 !w-15 text-primary inline-block -mx-2" />
+
+                        <div className="flex flex-col leading-tight">
+                            <div className="flex text-2xl font-bold items-baseline">
+                                <span className="text-primary">
+                                    Acad
+                                </span>
+                                <span className="text-darkest">
+                                    Sphere
+                                </span>
+                            </div>
+
+                            <span className="text-sm text-foreground">
+                                Admin Panel
+                            </span>
                         </div>
-                        <span className="text-sm font-semibold text-foreground">
-                            Admin Panel
-                        </span>
                     </Link>
                     <button
                         onClick={() => setMobileSidebarOpen(false)}
                         className="rounded-md p-1.5 text-muted-foreground hover:bg-accent"
                     >
-                        <X className="h-4 w-4" />
+                        <X className="h-5 w-5" />
                     </button>
                 </div>
 
@@ -284,7 +308,7 @@ export default function AdminSidebarLayout({
                                         >
                                             <item.icon
                                                 className={cn(
-                                                    'h-4 w-4 shrink-0',
+                                                    'h-5 w-5 shrink-0',
                                                     active
                                                         ? 'text-primary'
                                                         : 'text-muted-foreground group-hover:text-foreground',
@@ -304,7 +328,7 @@ export default function AdminSidebarLayout({
                         href="/"
                         className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-foreground"
                     >
-                        <ChevronLeft className="h-4 w-4" />
+                        <ChevronLeft className="h-5 w-5" />
                         <span>Back to App</span>
                     </Link>
                 </div>
